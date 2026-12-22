@@ -1,0 +1,703 @@
+use crate::config::{
+    AppConfig, AudioMode, CodecPreference, LatencyPreset, SavedDevice, ThemeMode, MAX_LATENCY_MS,
+    MIN_LATENCY_MS,
+};
+use crate::logging;
+use crate::pipeline::{ConnectionState, StreamingPipeline};
+use crate::platform::{
+    autostart, firewall,
+    hotkey::HotkeyHandle,
+    tray::{SystemTray, TrayAction},
+};
+use crate::protocol::discovery::{
+    manual_device, DiscoveredDevice, DiscoveryManager, ProtocolCapability,
+};
+use crate::ui::theme::{apply_theme, card_frame};
+use egui::{Color32, RichText};
+use std::time::Duration;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ActiveTab {
+    Speakers,
+    AudioAndLatency,
+    WindowsAndFirewall,
+    Diagnostics,
+}
+
+pub struct HomePodApp {
+    config: AppConfig,
+    discovery: DiscoveryManager,
+    pipeline: StreamingPipeline,
+    tray: Option<SystemTray>,
+    hotkey: Option<HotkeyHandle>,
+    active_tab: ActiveTab,
+    selected_device: Option<DiscoveredDevice>,
+    manual_host: String,
+    manual_port: String,
+    manual_label: String,
+    manual_error: Option<String>,
+    firewall_installed: bool,
+    status_toast: Option<String>,
+    allow_close: bool,
+}
+
+impl HomePodApp {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        icon_rgba: Vec<u8>,
+        icon_w: u32,
+        icon_h: u32,
+    ) -> Self {
+        let mut config = AppConfig::load();
+        config.start_with_windows = autostart::is_start_with_windows_enabled();
+        apply_theme(&cc.egui_ctx, config.theme);
+
+        let tray = match SystemTray::init(icon_rgba, icon_w, icon_h) {
+            Ok(t) => Some(t),
+            Err(err) => {
+                logging::record_event("WARN", format!("System tray unavailable: {err}"));
+                None
+            }
+        };
+
+        let hotkey = match HotkeyHandle::register_default() {
+            Ok(h) => {
+                logging::record_event(
+                    "INFO",
+                    format!("Global hotkey registered: {}", h.description()),
+                );
+                Some(h)
+            }
+            Err(err) => {
+                logging::record_event("WARN", err);
+                None
+            }
+        };
+
+        let selected_device = config.last_device.as_ref().map(|d| DiscoveredDevice {
+            id: d
+                .device_id
+                .clone()
+                .unwrap_or_else(|| format!("saved:{}:{}", d.host, d.port)),
+            name: d.name.clone(),
+            model: d.model.clone(),
+            host: d.host.clone(),
+            port: d.port,
+            requires_password: false,
+            capability: ProtocolCapability::ManualUnknown,
+            is_manual: false,
+        });
+
+        let firewall_installed = firewall::check_rule_exists();
+
+        logging::record_event(
+            "INFO",
+            "HomePod for Windows v0.1.0 initialized (local-only, zero telemetry).",
+        );
+
+        Self {
+            config,
+            discovery: DiscoveryManager::start(),
+            pipeline: StreamingPipeline::new(),
+            tray,
+            hotkey,
+            active_tab: ActiveTab::Speakers,
+            selected_device,
+            manual_host: String::new(),
+            manual_port: "5000".to_string(),
+            manual_label: String::new(),
+            manual_error: None,
+            firewall_installed,
+            status_toast: None,
+            allow_close: false,
+        }
+    }
+
+    fn connect_device(&mut self, dev: DiscoveredDevice) {
+        self.selected_device = Some(dev.clone());
+        self.config.last_device = Some(SavedDevice {
+            name: dev.name.clone(),
+            host: dev.host.clone(),
+            port: dev.port,
+            model: dev.model.clone(),
+            device_id: Some(dev.id.clone()),
+        });
+        let _ = self.config.save();
+
+        self.pipeline.start(
+            dev,
+            self.config.target_sample_rate,
+            self.config.codec,
+            self.config.latency_ms,
+            self.config.volume,
+            self.config.muted,
+            self.config.audio_mode,
+            self.config.auto_reconnect,
+        );
+    }
+
+    fn toggle_connect(&mut self) {
+        if self.pipeline.state().is_active() {
+            self.pipeline.stop();
+        } else if let Some(dev) = self.selected_device.clone() {
+            self.connect_device(dev);
+        } else if let Some(first) = self.discovery.snapshot().into_iter().next() {
+            self.connect_device(first);
+        }
+    }
+
+    fn toggle_mute(&mut self) {
+        self.config.muted = !self.config.muted;
+        self.pipeline.set_volume(self.config.volume, self.config.muted);
+        let _ = self.config.save();
+    }
+
+    fn poll_background_events(&mut self, ctx: &egui::Context) {
+        if let Some(ref tray) = self.tray {
+            while let Some(action) = tray.poll_action() {
+                match action {
+                    TrayAction::Open => {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    }
+                    TrayAction::ToggleConnect => self.toggle_connect(),
+                    TrayAction::ToggleMute => self.toggle_mute(),
+                    TrayAction::Exit => {
+                        self.pipeline.stop();
+                        self.allow_close = true;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                }
+            }
+        }
+
+        if let Some(ref hk) = self.hotkey {
+            if hk.poll_triggered() {
+                self.toggle_mute();
+                self.status_toast = Some(if self.config.muted {
+                    "Muted via global hotkey".into()
+                } else {
+                    "Unmuted via global hotkey".into()
+                });
+            }
+        }
+    }
+}
+
+impl eframe::App for HomePodApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.poll_background_events(ctx);
+
+        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close {
+            if self.config.minimize_to_tray && self.tray.is_some() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            } else {
+                self.pipeline.stop();
+            }
+        }
+
+        let repaint_interval = if self.pipeline.state().is_active() {
+            Duration::from_millis(120)
+        } else {
+            Duration::from_millis(400)
+        };
+        ctx.request_repaint_after(repaint_interval);
+
+        let conn_state = self.pipeline.state();
+        let stats = self.pipeline.stats();
+
+        egui::TopBottomPanel::top("header_bar").show(ctx, |ui| {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.heading(RichText::new("HomePod for Windows").strong());
+                ui.add_space(8.0);
+                let (dot_color, status_text) = match &conn_state {
+                    ConnectionState::Streaming { .. } => {
+                        (Color32::from_rgb(52, 199, 89), conn_state.label())
+                    }
+                    ConnectionState::Connecting(_) | ConnectionState::Reconnecting { .. } => {
+                        (Color32::from_rgb(255, 159, 10), conn_state.label())
+                    }
+                    ConnectionState::Error(_) => {
+                        (Color32::from_rgb(255, 69, 58), "Connection Error".into())
+                    }
+                    ConnectionState::Disconnected => (Color32::GRAY, "Disconnected".into()),
+                };
+                ui.colored_label(dot_color, format!("● {status_text}"));
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let next_theme = match self.config.theme {
+                        ThemeMode::Dark => ("Light", ThemeMode::Light),
+                        ThemeMode::Light => ("Dark", ThemeMode::Dark),
+                        ThemeMode::System => ("Dark", ThemeMode::Dark),
+                    };
+                    if ui.small_button(format!("Theme: {}", next_theme.0)).clicked() {
+                        self.config.theme = next_theme.1;
+                        apply_theme(ctx, self.config.theme);
+                        let _ = self.config.save();
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.active_tab, ActiveTab::Speakers, "Speakers");
+                ui.selectable_value(
+                    &mut self.active_tab,
+                    ActiveTab::AudioAndLatency,
+                    "Audio & Latency",
+                );
+                ui.selectable_value(
+                    &mut self.active_tab,
+                    ActiveTab::WindowsAndFirewall,
+                    "Windows & Firewall",
+                );
+                ui.selectable_value(
+                    &mut self.active_tab,
+                    ActiveTab::Diagnostics,
+                    "Diagnostics & Logs",
+                );
+            });
+            ui.add_space(4.0);
+        });
+
+        egui::TopBottomPanel::bottom("footer_bar").show(ctx, |ui| {
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(
+                        "Open-source MIT • Local Wi-Fi only • Not affiliated with Apple Inc.",
+                    )
+                    .small()
+                    .weak(),
+                );
+                if let Some(ref toast) = self.status_toast {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(toast).small());
+                    });
+                }
+            });
+            ui.add_space(4.0);
+        });
+
+        egui::CentralPanel::default().show(ctx, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                if let ConnectionState::Error(ref err_msg) = conn_state {
+                    card_frame(ui).show(ui, |ui| {
+                        ui.colored_label(
+                            Color32::from_rgb(255, 99, 90),
+                            RichText::new("Connection Notice").strong(),
+                        );
+                        ui.label(err_msg);
+                    });
+                    ui.add_space(10.0);
+                }
+
+                match self.active_tab {
+                    ActiveTab::Speakers => self.render_speakers_tab(ui, &conn_state),
+                    ActiveTab::AudioAndLatency => self.render_audio_tab(ui, &conn_state),
+                    ActiveTab::WindowsAndFirewall => self.render_windows_tab(ui),
+                    ActiveTab::Diagnostics => self.render_diagnostics_tab(ui, &stats),
+                }
+            });
+        });
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.pipeline.stop();
+        let _ = self.config.save();
+    }
+}
+
+impl HomePodApp {
+    fn render_speakers_tab(&mut self, ui: &mut egui::Ui, conn_state: &ConnectionState) {
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Protocol Compatibility (AirPlay / RAOP)").strong());
+            ui.label(
+                "This MIT-licensed v0.1.0 release implements standard AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM). \
+                 AirPlay 1/RAOP receivers (Shairport Sync, AirPort Express, compatible speakers) work directly. \
+                 Modern HomePod / HomePod mini firmware may require AirPlay 2 HomeKit/FairPlay authentication and reject legacy RAOP.",
+            );
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let mut vol = self.config.volume;
+                let mute_label = if self.config.muted { "Unmute" } else { "Mute" };
+                if ui.button(mute_label).clicked() {
+                    self.toggle_mute();
+                }
+                ui.label("Volume");
+                if ui
+                    .add(egui::Slider::new(&mut vol, 0.0..=1.0).show_value(false))
+                    .changed()
+                {
+                    self.config.volume = vol;
+                    self.pipeline.set_volume(vol, self.config.muted);
+                }
+                ui.label(format!("{}%", (self.config.volume * 100.0).round() as u32));
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .add_enabled(conn_state.is_active(), egui::Button::new("Test Audio"))
+                        .on_hover_text("Play a stereo chime through the live streaming pipeline")
+                        .clicked()
+                    {
+                        self.pipeline.play_test_tone();
+                        self.status_toast = Some("Playing test tone through pipeline...".into());
+                    }
+                    if conn_state.is_active() && ui.button("Disconnect").clicked() {
+                        self.pipeline.stop();
+                    }
+                });
+            });
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Discovered Network Speakers (mDNS)").strong());
+            ui.add_space(6.0);
+
+            let devices = self.discovery.snapshot();
+            if devices.is_empty() {
+                ui.label(
+                    RichText::new(
+                        "Scanning local Wi-Fi for _raop._tcp.local. and _airplay._tcp.local. devices...",
+                    )
+                    .weak(),
+                );
+            } else {
+                for dev in devices {
+                    let is_selected = self
+                        .selected_device
+                        .as_ref()
+                        .map(|s| s.host == dev.host && s.port == dev.port)
+                        .unwrap_or(false);
+
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(&dev.name).strong());
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} • {}:{} • {}",
+                                    dev.model,
+                                    dev.host,
+                                    dev.port,
+                                    dev.capability.badge()
+                                ))
+                                .small()
+                                .weak(),
+                            );
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let label = if is_selected && conn_state.is_active() {
+                                "Disconnect"
+                            } else {
+                                "Connect"
+                            };
+                            if ui.button(label).clicked() {
+                                if is_selected && conn_state.is_active() {
+                                    self.pipeline.stop();
+                                } else {
+                                    self.connect_device(dev.clone());
+                                }
+                            }
+                        });
+                    });
+                    ui.separator();
+                }
+            }
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Manual IP Connection").strong());
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label("IP / Host:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.manual_host)
+                        .hint_text("192.168.1.50")
+                        .desired_width(140.0),
+                );
+                ui.label("Port:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.manual_port)
+                        .hint_text("5000")
+                        .desired_width(58.0),
+                );
+                ui.label("Name:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.manual_label)
+                        .hint_text("Optional")
+                        .desired_width(110.0),
+                );
+                if ui.button("Connect").clicked() {
+                    match self.manual_port.trim().parse::<u16>() {
+                        Ok(port) => match manual_device(
+                            &self.manual_host,
+                            port,
+                            Some(&self.manual_label),
+                        ) {
+                            Ok(dev) => {
+                                self.manual_error = None;
+                                self.connect_device(dev);
+                            }
+                            Err(err) => self.manual_error = Some(err),
+                        },
+                        Err(_) => {
+                            self.manual_error = Some("Port must be a valid number (1-65535).".into())
+                        }
+                    }
+                }
+            });
+            if let Some(ref err) = self.manual_error {
+                ui.colored_label(Color32::from_rgb(255, 99, 90), err);
+            }
+        });
+    }
+
+    fn render_audio_tab(&mut self, ui: &mut egui::Ui, conn_state: &ConnectionState) {
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Audio Output Mode").strong());
+            ui.add_space(4.0);
+            for mode in [AudioMode::StreamOnly, AudioMode::LocalAndStream] {
+                if ui
+                    .radio_value(&mut self.config.audio_mode, mode, mode.label())
+                    .changed()
+                {
+                    let _ = self.config.save();
+                }
+            }
+            ui.label(
+                RichText::new(
+                    "In 'Stream only' mode, your PC speakers are muted during streaming and cleanly restored on disconnect or exit.",
+                )
+                .small()
+                .weak(),
+            );
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Latency Presets & Buffer").strong());
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                for preset in [
+                    LatencyPreset::Gaming,
+                    LatencyPreset::Video,
+                    LatencyPreset::Music,
+                ] {
+                    if ui
+                        .selectable_label(self.config.latency_preset == preset, preset.label())
+                        .clicked()
+                    {
+                        self.config.apply_preset(preset);
+                        self.pipeline.set_latency_ms(self.config.latency_ms);
+                        let _ = self.config.save();
+                    }
+                }
+            });
+            ui.add_space(6.0);
+            let mut ms = self.config.latency_ms;
+            if ui
+                .add(
+                    egui::Slider::new(&mut ms, MIN_LATENCY_MS..=MAX_LATENCY_MS)
+                        .suffix(" ms")
+                        .text("Buffer Latency"),
+                )
+                .changed()
+            {
+                self.config.set_custom_latency_ms(ms);
+                self.pipeline.set_latency_ms(self.config.latency_ms);
+                let _ = self.config.save();
+            }
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Encoding & Sample Rate").strong());
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                for codec in [CodecPreference::Alac, CodecPreference::PcmL16] {
+                    if ui
+                        .radio_value(&mut self.config.codec, codec, codec.label())
+                        .changed()
+                    {
+                        let _ = self.config.save();
+                    }
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label("Target Sample Rate:");
+                for sr in [44_100u32, 48_000u32] {
+                    if ui
+                        .radio_value(
+                            &mut self.config.target_sample_rate,
+                            sr,
+                            format!("{:.1} kHz", sr as f32 / 1000.0),
+                        )
+                        .changed()
+                    {
+                        let _ = self.config.save();
+                    }
+                }
+            });
+            if conn_state.is_active() {
+                ui.label(
+                    RichText::new("Reconnect to apply codec or sample rate changes.")
+                        .small()
+                        .weak(),
+                );
+            }
+        });
+    }
+
+    fn render_windows_tab(&mut self, ui: &mut egui::Ui) {
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Windows Behavior").strong());
+            ui.add_space(4.0);
+
+            if ui
+                .checkbox(
+                    &mut self.config.start_with_windows,
+                    "Start with Windows (HKCU Run registry key)",
+                )
+                .changed()
+            {
+                match autostart::set_start_with_windows(self.config.start_with_windows) {
+                    Ok(()) => {
+                        let _ = self.config.save();
+                        self.status_toast = Some("Startup setting updated.".into());
+                    }
+                    Err(err) => {
+                        self.config.start_with_windows = !self.config.start_with_windows;
+                        self.status_toast = Some(err);
+                    }
+                }
+            }
+
+            if ui
+                .checkbox(
+                    &mut self.config.minimize_to_tray,
+                    "Minimize to system tray when closing window",
+                )
+                .changed()
+            {
+                let _ = self.config.save();
+            }
+
+            if ui
+                .checkbox(
+                    &mut self.config.auto_reconnect,
+                    "Auto-reconnect if Wi-Fi or speaker drops",
+                )
+                .changed()
+            {
+                let _ = self.config.save();
+            }
+
+            ui.add_space(4.0);
+            let hk_text = self
+                .hotkey
+                .as_ref()
+                .map(|h| format!("Global Mute Hotkey: {} (active)", h.description()))
+                .unwrap_or_else(|| "Global Mute Hotkey: unavailable (conflict)".into());
+            ui.label(RichText::new(hk_text).small().weak());
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Windows Defender Firewall (Private Network)").strong());
+            ui.add_space(4.0);
+            ui.label(
+                "mDNS discovery (UDP 5353) and RAOP control/retransmit packets require inbound UDP \
+                 on your Private home Wi-Fi profile. You can configure or remove the scoped rule below:",
+            );
+            ui.add_space(6.0);
+            let status_txt = if self.firewall_installed {
+                "Rule status: Installed (Private profile, UDP only)"
+            } else {
+                "Rule status: Not installed"
+            };
+            ui.label(RichText::new(status_txt).small());
+            ui.add_space(6.0);
+
+            ui.horizontal(|ui| {
+                if ui.button("Setup Firewall Rule (UAC)").clicked() {
+                    match firewall::install_private_firewall_rule_uac() {
+                        Ok(()) => {
+                            self.firewall_installed = true;
+                            self.status_toast = Some("Firewall rule requested via UAC.".into());
+                        }
+                        Err(err) => self.status_toast = Some(err),
+                    }
+                }
+                if ui.button("Remove Firewall Rule (Uninstall Cleanup)").clicked() {
+                    match firewall::remove_private_firewall_rule_uac() {
+                        Ok(()) => {
+                            self.firewall_installed = false;
+                            self.status_toast =
+                                Some("Firewall rule cleanup requested via UAC.".into());
+                        }
+                        Err(err) => self.status_toast = Some(err),
+                    }
+                }
+                if ui.button("Refresh Status").clicked() {
+                    self.firewall_installed = firewall::check_rule_exists();
+                }
+            });
+        });
+    }
+
+    fn render_diagnostics_tab(
+        &mut self,
+        ui: &mut egui::Ui,
+        stats: &crate::pipeline::PipelineStats,
+    ) {
+        card_frame(ui).show(ui, |ui| {
+            ui.label(RichText::new("Live Pipeline Telemetry (Local Only)").strong());
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(format!("Packets sent: {}", stats.packets_sent));
+                ui.separator();
+                ui.label(format!("Ring buffer: {} ms", stats.buffer_fill_ms));
+                ui.separator();
+                ui.label(format!("Overruns: {}", stats.overruns));
+                ui.separator();
+                ui.label(format!("Underruns: {}", stats.underruns));
+                ui.separator();
+                ui.label(format!(
+                    "PC audio muted: {}",
+                    if stats.local_muted { "Yes" } else { "No" }
+                ));
+            });
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Recent Events").strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Copy Redacted Logs").clicked() {
+                        let redacted = logging::export_redacted_logs();
+                        ui.output_mut(|o| o.copied_text = redacted);
+                        self.status_toast =
+                            Some("Copied logs with IPs & device IDs redacted.".into());
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            let lines = logging::recent_lines();
+            egui::ScrollArea::vertical()
+                .max_height(240.0)
+                .stick_to_bottom(true)
+                .show(ui, |ui| {
+                    for line in lines {
+                        ui.label(RichText::new(line).monospace().small());
+                    }
+                });
+        });
+    }
+}

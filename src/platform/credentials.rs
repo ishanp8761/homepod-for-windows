@@ -1,0 +1,132 @@
+use thiserror::Error;
+
+const CREDENTIAL_PREFIX: &str = "HomePodForWindows:";
+
+#[derive(Debug, Error)]
+pub enum CredentialError {
+    #[error("invalid credential key")]
+    InvalidKey,
+    #[error("Windows Credential Manager error: {0}")]
+    Platform(String),
+    #[error("credential storage is only available on Windows")]
+    UnsupportedPlatform,
+}
+
+fn target_name(device_id: &str) -> Result<String, CredentialError> {
+    let clean = device_id.trim();
+    if clean.is_empty() || clean.len() > 128 {
+        return Err(CredentialError::InvalidKey);
+    }
+    Ok(format!("{CREDENTIAL_PREFIX}{clean}"))
+}
+
+#[cfg(target_os = "windows")]
+pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialError> {
+    use windows::core::PWSTR;
+    use windows::Win32::Security::Credentials::{
+        CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
+    };
+
+    let target = target_name(device_id)?;
+    let mut target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut user_wide: Vec<u16> = "HomePodForWindows"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut blob = secret.to_vec();
+
+    let cred = CREDENTIALW {
+        Flags: 0,
+        Type: CRED_TYPE_GENERIC,
+        TargetName: PWSTR(target_wide.as_mut_ptr()),
+        Comment: PWSTR::null(),
+        LastWritten: Default::default(),
+        CredentialBlobSize: blob.len() as u32,
+        CredentialBlob: blob.as_mut_ptr(),
+        Persist: CRED_PERSIST_LOCAL_MACHINE,
+        AttributeCount: 0,
+        Attributes: std::ptr::null_mut(),
+        TargetAlias: PWSTR::null(),
+        UserName: PWSTR(user_wide.as_mut_ptr()),
+    };
+
+    unsafe {
+        CredWriteW(&cred, 0).map_err(|e| CredentialError::Platform(e.to_string()))?;
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn store_secret(device_id: &str, _secret: &[u8]) -> Result<(), CredentialError> {
+    let _ = target_name(device_id)?;
+    Err(CredentialError::UnsupportedPlatform)
+}
+
+#[cfg(target_os = "windows")]
+pub fn read_secret(device_id: &str) -> Result<Option<Vec<u8>>, CredentialError> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::ERROR_NOT_FOUND;
+    use windows::Win32::Security::Credentials::{CredFree, CredReadW, CREDENTIALW, CRED_TYPE_GENERIC};
+
+    let target = target_name(device_id)?;
+    let target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut cred_ptr: *mut CREDENTIALW = std::ptr::null_mut();
+
+    unsafe {
+        if let Err(err) = CredReadW(
+            PCWSTR(target_wide.as_ptr()),
+            CRED_TYPE_GENERIC,
+            0,
+            &mut cred_ptr,
+        ) {
+            if err.code() == ERROR_NOT_FOUND.to_hresult() {
+                return Ok(None);
+            }
+            return Err(CredentialError::Platform(err.to_string()));
+        }
+
+        if cred_ptr.is_null() {
+            return Ok(None);
+        }
+        let cred = &*cred_ptr;
+        let data = if cred.CredentialBlob.is_null() || cred.CredentialBlobSize == 0 {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(cred.CredentialBlob, cred.CredentialBlobSize as usize)
+                .to_vec()
+        };
+        CredFree(cred_ptr as *const std::ffi::c_void);
+        Ok(Some(data))
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn read_secret(device_id: &str) -> Result<Option<Vec<u8>>, CredentialError> {
+    let _ = target_name(device_id)?;
+    Ok(None)
+}
+
+#[cfg(target_os = "windows")]
+pub fn delete_secret(device_id: &str) -> Result<(), CredentialError> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::ERROR_NOT_FOUND;
+    use windows::Win32::Security::Credentials::{CredDeleteW, CRED_TYPE_GENERIC};
+
+    let target = target_name(device_id)?;
+    let target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+
+    unsafe {
+        if let Err(err) = CredDeleteW(PCWSTR(target_wide.as_ptr()), CRED_TYPE_GENERIC, 0) {
+            if err.code() != ERROR_NOT_FOUND.to_hresult() {
+                return Err(CredentialError::Platform(err.to_string()));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn delete_secret(device_id: &str) -> Result<(), CredentialError> {
+    let _ = target_name(device_id)?;
+    Ok(())
+}
