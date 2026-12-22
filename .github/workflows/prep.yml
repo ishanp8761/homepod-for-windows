@@ -1,0 +1,57 @@
+name: Prep Verify
+
+on:
+  push:
+    branches: [ci-prep]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ci-prep
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+
+      - name: Format and generate Cargo.lock
+        shell: pwsh
+        run: |
+          cargo fmt
+          cargo generate-lockfile
+          $status = git status --porcelain
+          if ($status) {
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "style: rustfmt and Cargo.lock [skip ci]"
+            git push origin ci-prep
+          }
+
+      - name: Run Clippy, Test, and Build with diagnostics
+        shell: pwsh
+        run: |
+          $failed = $false
+          function RunStep($label, $cmd) {
+            Write-Host "=== $label ==="
+            $out = Invoke-Expression "$cmd 2>&1"
+            $code = $LASTEXITCODE
+            $out | ForEach-Object { Write-Host $_ }
+            if ($code -ne 0) {
+              $script:failed = $true
+              $lines = ($out | Select-Object -First 30) -join " | "
+              $lines = $lines -replace "`r|`n", " "
+              Write-Host "::error title=$label::$lines"
+            }
+          }
+          RunStep "fmt" "cargo fmt --check"
+          RunStep "clippy" "cargo clippy --all-targets --message-format=short -- -D warnings"
+          RunStep "test" "cargo test --no-fail-fast"
+          RunStep "build" "cargo build --release --target x86_64-pc-windows-msvc --message-format=short"
+          if ($failed) { exit 1 }
