@@ -337,7 +337,7 @@ impl RaopSession {
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
-    pub fn teardown(mut self) {
+    pub fn teardown(self) {
         let _ = send_request(
             &mut &self.tcp_stream,
             "TEARDOWN",

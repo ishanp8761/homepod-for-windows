@@ -154,33 +154,40 @@ impl HomePodApp {
     }
 
     fn poll_background_events(&mut self, ctx: &egui::Context) {
+        let mut tray_actions = Vec::new();
         if let Some(ref tray) = self.tray {
             while let Some(action) = tray.poll_action() {
-                match action {
-                    TrayAction::Open => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-                    }
-                    TrayAction::ToggleConnect => self.toggle_connect(),
-                    TrayAction::ToggleMute => self.toggle_mute(),
-                    TrayAction::Exit => {
-                        self.pipeline.stop();
-                        self.allow_close = true;
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
+                tray_actions.push(action);
+            }
+        }
+        for action in tray_actions {
+            match action {
+                TrayAction::Open => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
+                TrayAction::ToggleConnect => self.toggle_connect(),
+                TrayAction::ToggleMute => self.toggle_mute(),
+                TrayAction::Exit => {
+                    self.pipeline.stop();
+                    self.allow_close = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             }
         }
 
-        if let Some(ref hk) = self.hotkey {
-            if hk.poll_triggered() {
-                self.toggle_mute();
-                self.status_toast = Some(if self.config.muted {
-                    "Muted via global hotkey".into()
-                } else {
-                    "Unmuted via global hotkey".into()
-                });
-            }
+        let hotkey_triggered = self
+            .hotkey
+            .as_ref()
+            .map(|hk| hk.poll_triggered())
+            .unwrap_or(false);
+        if hotkey_triggered {
+            self.toggle_mute();
+            self.status_toast = Some(if self.config.muted {
+                "Muted via global hotkey".into()
+            } else {
+                "Unmuted via global hotkey".into()
+            });
         }
     }
 }
