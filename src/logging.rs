@@ -1,7 +1,7 @@
-use chrono::Local;
 use regex::Regex;
 use std::collections::VecDeque;
 use std::sync::{Mutex, OnceLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_LOG_LINES: usize = 500;
 
@@ -11,8 +11,32 @@ fn buffer() -> &'static Mutex<VecDeque<String>> {
     LOG_BUFFER.get_or_init(|| Mutex::new(VecDeque::with_capacity(MAX_LOG_LINES)))
 }
 
+fn format_utc_timestamp() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = (secs / 86_400) as i64;
+    let tod = secs % 86_400;
+    let hour = tod / 3_600;
+    let min = (tod % 3_600) / 60;
+    let sec = tod % 60;
+
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    format!("{year:04}-{m:02}-{d:02} {hour:02}:{min:02}:{sec:02}Z")
+}
+
 pub fn record_event(level: &str, message: impl AsRef<str>) {
-    let ts = Local::now().format("%Y-%m-%d %H:%M:%S");
+    let ts = format_utc_timestamp();
     let line = format!("[{ts}] [{level}] {}", message.as_ref());
     if let Ok(mut guard) = buffer().lock() {
         if guard.len() >= MAX_LOG_LINES {
@@ -98,5 +122,12 @@ mod tests {
         assert!(redacted.contains("[REDACTED_IPV4]"));
         assert!(redacted.contains("[REDACTED_DEVICE_ID]"));
         assert!(redacted.contains("[REDACTED_SECRET]"));
+    }
+
+    #[test]
+    fn formats_utc_timestamp() {
+        let ts = format_utc_timestamp();
+        assert_eq!(ts.len(), 20);
+        assert!(ts.ends_with('Z'));
     }
 }

@@ -24,6 +24,8 @@ allow = [
     "Unicode-DFS-2016",
     "CC0-1.0",
     "BSL-1.0",
+    "Unlicense",
+    "0BSD",
 ]
 confidence-threshold = 0.8
 

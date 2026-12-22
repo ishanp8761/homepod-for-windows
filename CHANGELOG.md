@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-22
+
+### Fixed
+- Resolved Windows MSVC compilation and Clippy (`-D warnings`) findings across `resampler.rs`, `discovery.rs`, `rtp.rs`, `wasapi.rs`, `credentials.rs`, `theme.rs`, `raop.rs`, and `app.rs`.
+- Replaced unmaintained `chrono` (`RUSTSEC-2026-0543`) with a zero-dependency UTC timestamp formatter in `src/logging.rs`.
+- Added `deny.toml`, committed `Cargo.lock`, and upgraded GitHub Actions workflows to Node.js 24-compatible action versions with direct `cargo-audit`, `cargo-deny`, and Gitleaks secret scanning.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
