@@ -1,0 +1,150 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SampleFormat {
+    F32,
+    I16,
+    I32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureFormat {
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub format: SampleFormat,
+}
+
+pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>) {
+    out.clear();
+    let ch = src.channels as usize;
+    if ch == 0 {
+        return;
+    }
+
+    let bytes_per_sample = match src.format {
+        SampleFormat::F32 | SampleFormat::I32 => 4usize,
+        SampleFormat::I16 => 2usize,
+    };
+    let frame_bytes = match ch.checked_mul(bytes_per_sample) {
+        Some(v) if v > 0 => v,
+        _ => return,
+    };
+
+    let frames = raw.len() / frame_bytes;
+    out.reserve(frames.saturating_mul(2));
+
+    for frame_idx in 0..frames {
+        let base = frame_idx * frame_bytes;
+        let sample_at = |c: usize| -> f32 {
+            let offset = base + c * bytes_per_sample;
+            match src.format {
+                SampleFormat::F32 => {
+                    let v = f32::from_le_bytes([
+                        raw[offset],
+                        raw[offset + 1],
+                        raw[offset + 2],
+                        raw[offset + 3],
+                    ]);
+                    if v.is_finite() {
+                        v.clamp(-1.0, 1.0)
+                    } else {
+                        0.0
+                    }
+                }
+                SampleFormat::I16 => {
+                    let v = i16::from_le_bytes([raw[offset], raw[offset + 1]]);
+                    (v as f32) / 32768.0
+                }
+                SampleFormat::I32 => {
+                    let v = i32::from_le_bytes([
+                        raw[offset],
+                        raw[offset + 1],
+                        raw[offset + 2],
+                        raw[offset + 3],
+                    ]);
+                    (v as f32) / 2_147_483_648.0
+                }
+            }
+        };
+
+        let (left, right) = match ch {
+            1 => {
+                let mono = sample_at(0);
+                (mono, mono)
+            }
+            2 => (sample_at(0), sample_at(1)),
+            _ => {
+                let fl = sample_at(0);
+                let fr = sample_at(1);
+                let fc = sample_at(2) * 0.707_106_77;
+                let mut l = fl + fc;
+                let mut r = fr + fc;
+                if ch >= 6 {
+                    l += sample_at(4) * 0.5;
+                    r += sample_at(5) * 0.5;
+                }
+                (l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0))
+            }
+        };
+
+        out.push(left);
+        out.push(right);
+    }
+}
+
+pub fn stereo_f32_to_i16(input: &[f32], out: &mut Vec<i16>) {
+    out.clear();
+    out.reserve(input.len());
+    for &s in input {
+        let clamped = if s.is_finite() {
+            s.clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+        let scaled = (clamped * 32767.0).round() as i16;
+        out.push(scaled);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_mono_i16_to_stereo_f32() {
+        let mut raw = Vec::new();
+        raw.extend_from_slice(&16384i16.to_le_bytes());
+        raw.extend_from_slice(&(-16384i16).to_le_bytes());
+        let mut out = Vec::new();
+        convert_to_stereo_f32(
+            &raw,
+            CaptureFormat {
+                sample_rate: 48_000,
+                channels: 1,
+                format: SampleFormat::I16,
+            },
+            &mut out,
+        );
+        assert_eq!(out.len(), 4);
+        assert!((out[0] - 0.5).abs() < 1e-4);
+        assert!((out[1] - 0.5).abs() < 1e-4);
+        assert!((out[2] + 0.5).abs() < 1e-4);
+        assert!((out[3] + 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn sanitizes_nan_and_inf_in_f32_stream() {
+        let mut raw = Vec::new();
+        raw.extend_from_slice(&f32::NAN.to_le_bytes());
+        raw.extend_from_slice(&f32::INFINITY.to_le_bytes());
+        let mut out = Vec::new();
+        convert_to_stereo_f32(
+            &raw,
+            CaptureFormat {
+                sample_rate: 44_100,
+                channels: 2,
+                format: SampleFormat::F32,
+            },
+            &mut out,
+        );
+        assert_eq!(out, vec![0.0, 0.0]);
+    }
+}
