@@ -1,0 +1,37 @@
+# HomePod for Windows
+
+ローカル Wi-Fi 経由で Windows PC のシステム音声（Spotify、ブラウザ、ゲーム、Discord など）を AirPlay/RAOP スピーカーへワイヤレス送信する、純粋な Rust 製の軽量・オープンソース Windows デスクトップアプリ（`HomePodForWindows.exe`）です。
+
+- **クラウド依存なし、テレメトリなし、広告なし**
+- **外部ランタイム不要**（Electron、Node.js、Python、iTunes 不要）
+- **単一のネイティブ Windows バイナリ**（Windows 11 風ライト/ダークテーマ、システムトレイ対応）
+
+> **免責事項：**「Apple」「HomePod」「HomePod mini」「AirPlay」は Apple Inc. の商標です。本プロジェクトは独立したオープンソースソフトウェアであり、**Apple Inc. とは提携していません。**
+
+---
+
+## プロトコル互換性 (AirPlay / RAOP)
+
+Apple **AirPlay 2** は独自の HomeKit Accessory Protocol (HAP) ペアリング/暗号化および FairPlay 認証を使用します。**`v1.1.0` は純粋な Rust で標準的な AirPlay 1 / RAOP（RTSP + RTP/UDP + ALAC/PCM）送信機を実装しています。**
+
+| デバイス | プロトコル | v1.1.0 状況 | 備考 |
+| --- | --- | --- | --- |
+| **Shairport Sync** | RAOP (AirPlay 1) | 対応 | mDNS または手動 IP（`5000`/`7000`）で動作。 |
+| **AirPort Express** / AirPlay 1 スピーカー | RAOP (AirPlay 1) | 対応 | ALAC または PCM L16 に対応。 |
+| **OwnTone / AirPlay 1 レシーバー** | RAOP (AirPlay 1) | 対応 | 標準 RTSP/RTP/ALAC ハンドシェイク。 |
+| **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **制限あり** | 最新ファームウェアは `403 Forbidden` で拒否する場合があります。 |
+| **HomePod ステレオペア / マルチルーム** | AirPlay 2 (PTP + HAP) | v1.1.0 非対応 | PTP 同期と HAP 暗号化が必要です。 |
+
+---
+
+## ソースコードからのビルド
+
+```powershell
+cargo build --release --target x86_64-pc-windows-msvc
+```
+
+ビルドされたバイナリは `target\x86_64-pc-windows-msvc\release\HomePodForWindows.exe` に出力されます。
+
+## ライセンス
+
+MIT ライセンス — [LICENSE](../LICENSE) および [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) を参照してください。
