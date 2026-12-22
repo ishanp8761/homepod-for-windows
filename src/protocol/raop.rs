@@ -1,0 +1,369 @@
+use crate::audio::encoder::AudioEncoder;
+use crate::audio::RAOP_FRAMES_PER_PACKET;
+use crate::config::CodecPreference;
+use crate::protocol::rtp::{
+    build_audio_packet, build_resend_response, build_sync_packet, parse_resend_request,
+    RetransmitBuffer,
+};
+use crate::protocol::rtsp::{parse_transport_port, read_response, send_request, RtspError};
+use rand::Rng;
+use std::io::BufReader;
+use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
+use std::time::{Duration, Instant};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum RaopError {
+    #[error("could not resolve target address {0}")]
+    ResolveFailed(String),
+    #[error("network I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("RTSP protocol error: {0}")]
+    Rtsp(#[from] RtspError),
+    #[error(
+        "receiver rejected RAOP handshake with HTTP/RTSP {status} ({reason}). \
+         Modern HomePod / AirPlay 2 devices often require HAP/FairPlay authentication \
+         which is not supported in this MIT-licensed RAOP v0.1.0 release."
+    )]
+    AuthOrAirPlay2Required { status: u16, reason: String },
+    #[error("receiver returned RTSP error {status}: {reason}")]
+    ServerRejected { status: u16, reason: String },
+    #[error("receiver SETUP response missing server_port in Transport header")]
+    MissingServerPort,
+}
+
+pub struct RaopSession {
+    tcp_stream: TcpStream,
+    remote_ip: IpAddr,
+    rtsp_uri: String,
+    session_id: String,
+    cseq: u32,
+    audio_sock: UdpSocket,
+    control_sock: UdpSocket,
+    _timing_sock: UdpSocket,
+    server_audio_addr: SocketAddr,
+    server_control_addr: Option<SocketAddr>,
+    ssrc: u32,
+    seq: u16,
+    rtp_timestamp: u32,
+    first_audio_packet: bool,
+    first_sync_packet: bool,
+    last_sync_sent: Instant,
+    latency_frames: u32,
+    retransmit: RetransmitBuffer,
+    rtp_scratch: Vec<u8>,
+    resend_scratch: Vec<u8>,
+}
+
+impl RaopSession {
+    pub fn connect(
+        host: &str,
+        port: u16,
+        sample_rate: u32,
+        codec: CodecPreference,
+        latency_ms: u32,
+        initial_volume_db: f32,
+    ) -> Result<Self, RaopError> {
+        let addr_str = format!("{host}:{port}");
+        let remote_addr = addr_str
+            .to_socket_addrs()?
+            .next()
+            .ok_or_else(|| RaopError::ResolveFailed(addr_str.clone()))?;
+
+        let tcp_stream = TcpStream::connect_timeout(&remote_addr, Duration::from_secs(5))?;
+        tcp_stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+        tcp_stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+        let local_ip = tcp_stream.local_addr()?.ip();
+
+        let mut rng = rand::thread_rng();
+        let session_num: u32 = rng.gen_range(100_000..u32::MAX);
+        let ssrc: u32 = rng.gen();
+        let seq: u16 = rng.gen();
+        let rtp_timestamp: u32 = rng.gen();
+        let rtsp_uri = format!("rtsp://{local_ip}/{session_num}");
+
+        let bind_ip = match local_ip {
+            IpAddr::V4(_) => "0.0.0.0:0",
+            IpAddr::V6(_) => "[::]:0",
+        };
+        let audio_sock = UdpSocket::bind(bind_ip)?;
+        let control_sock = UdpSocket::bind(bind_ip)?;
+        let timing_sock = UdpSocket::bind(bind_ip)?;
+        control_sock.set_nonblocking(true)?;
+        timing_sock.set_nonblocking(true)?;
+
+        let local_control_port = control_sock.local_addr()?.port();
+        let local_timing_port = timing_sock.local_addr()?.port();
+
+        let mut cseq = 1u32;
+        let dacp_id = format!("{:016X}", rng.gen::<u64>());
+        let active_remote = format!("{}", rng.gen_range(100_000_000u32..u32::MAX));
+        let client_instance = format!("{:016X}", rng.gen::<u64>());
+
+        let mut reader = BufReader::new(tcp_stream.try_clone()?);
+
+        send_request(
+            &mut &tcp_stream,
+            "OPTIONS",
+            "*",
+            cseq,
+            &[
+                ("Client-Instance", &client_instance),
+                ("DACP-ID", &dacp_id),
+                ("Active-Remote", &active_remote),
+            ],
+            None,
+        )?;
+        let opt_resp = read_response(&mut reader)?;
+        check_rtsp_status(&opt_resp.status_code, &opt_resp.reason)?;
+        cseq += 1;
+
+        let encoder = AudioEncoder::new(codec, sample_rate);
+        let ip_ver = match local_ip {
+            IpAddr::V4(_) => "IP4",
+            IpAddr::V6(_) => "IP6",
+        };
+        let sdp = format!(
+            "v=0\r\n\
+             o=iTunes {session_num} 0 IN {ip_ver} {local_ip}\r\n\
+             s=HomePod for Windows\r\n\
+             c=IN {ip_ver} {remote_ip}\r\n\
+             t=0 0\r\n\
+             m=audio 0 RTP/AVP 96\r\n\
+             {codec_lines}",
+            remote_ip = remote_addr.ip(),
+            codec_lines = encoder.sdp_codec_lines()
+        );
+
+        send_request(
+            &mut &tcp_stream,
+            "ANNOUNCE",
+            &rtsp_uri,
+            cseq,
+            &[
+                ("Content-Type", "application/sdp"),
+                ("Client-Instance", &client_instance),
+                ("DACP-ID", &dacp_id),
+                ("Active-Remote", &active_remote),
+            ],
+            Some(sdp.as_bytes()),
+        )?;
+        let ann_resp = read_response(&mut reader)?;
+        check_rtsp_status(&ann_resp.status_code, &ann_resp.reason)?;
+        cseq += 1;
+
+        let transport_hdr = format!(
+            "RTP/AVP/UDP;unicast;interleaved=0-1;mode=record;control_port={local_control_port};timing_port={local_timing_port}"
+        );
+        send_request(
+            &mut &tcp_stream,
+            "SETUP",
+            &rtsp_uri,
+            cseq,
+            &[
+                ("Transport", &transport_hdr),
+                ("Client-Instance", &client_instance),
+                ("DACP-ID", &dacp_id),
+                ("Active-Remote", &active_remote),
+            ],
+            None,
+        )?;
+        let setup_resp = read_response(&mut reader)?;
+        check_rtsp_status(&setup_resp.status_code, &setup_resp.reason)?;
+        cseq += 1;
+
+        let transport_reply = setup_resp
+            .header("transport")
+            .ok_or(RaopError::MissingServerPort)?;
+        let server_port = parse_transport_port(transport_reply, "server_port")
+            .ok_or(RaopError::MissingServerPort)?;
+        let server_control_port = parse_transport_port(transport_reply, "control_port");
+        let session_id = setup_resp
+            .header("session")
+            .unwrap_or("1")
+            .split(';')
+            .next()
+            .unwrap_or("1")
+            .trim()
+            .to_string();
+
+        let rtp_info = format!("seq={seq};rtptime={rtp_timestamp}");
+        send_request(
+            &mut &tcp_stream,
+            "RECORD",
+            &rtsp_uri,
+            cseq,
+            &[
+                ("Session", &session_id),
+                ("Range", "npt=0-"),
+                ("RTP-Info", &rtp_info),
+            ],
+            None,
+        )?;
+        let rec_resp = read_response(&mut reader)?;
+        check_rtsp_status(&rec_resp.status_code, &rec_resp.reason)?;
+        cseq += 1;
+
+        let latency_frames = ((sample_rate as u64 * latency_ms as u64) / 1000) as u32;
+        let mut session = Self {
+            tcp_stream,
+            remote_ip: remote_addr.ip(),
+            rtsp_uri,
+            session_id,
+            cseq,
+            audio_sock,
+            control_sock,
+            _timing_sock: timing_sock,
+            server_audio_addr: SocketAddr::new(remote_addr.ip(), server_port),
+            server_control_addr: server_control_port
+                .map(|p| SocketAddr::new(remote_addr.ip(), p)),
+            ssrc,
+            seq,
+            rtp_timestamp,
+            first_audio_packet: true,
+            first_sync_packet: true,
+            last_sync_sent: Instant::now()
+                .checked_sub(Duration::from_secs(5))
+                .unwrap_or_else(Instant::now),
+            latency_frames,
+            retransmit: RetransmitBuffer::new(256),
+            rtp_scratch: Vec::with_capacity(2048),
+            resend_scratch: Vec::with_capacity(2048),
+        };
+
+        let _ = session.set_volume_db(initial_volume_db);
+        Ok(session)
+    }
+
+    pub fn update_latency_ms(&mut self, sample_rate: u32, latency_ms: u32) {
+        self.latency_frames = ((sample_rate as u64 * latency_ms as u64) / 1000) as u32;
+    }
+
+    pub fn send_audio_frame(&mut self, encoded_payload: &[u8]) -> Result<(), RaopError> {
+        if self.first_sync_packet || self.last_sync_sent.elapsed() >= Duration::from_secs(1) {
+            if let Some(ctrl_addr) = self.server_control_addr {
+                let sync = build_sync_packet(
+                    self.rtp_timestamp,
+                    self.latency_frames,
+                    self.first_sync_packet,
+                );
+                let _ = self.control_sock.send_to(&sync, ctrl_addr);
+            }
+            self.first_sync_packet = false;
+            self.last_sync_sent = Instant::now();
+        }
+
+        build_audio_packet(
+            self.seq,
+            self.rtp_timestamp,
+            self.ssrc,
+            self.first_audio_packet,
+            encoded_payload,
+            &mut self.rtp_scratch,
+        );
+        self.first_audio_packet = false;
+
+        self.retransmit.store(self.seq, &self.rtp_scratch);
+        self.audio_sock
+            .send_to(&self.rtp_scratch, self.server_audio_addr)?;
+
+        self.seq = self.seq.wrapping_add(1);
+        self.rtp_timestamp = self
+            .rtp_timestamp
+            .wrapping_add(RAOP_FRAMES_PER_PACKET as u32);
+
+        self.service_retransmit_requests();
+        Ok(())
+    }
+
+    fn service_retransmit_requests(&mut self) {
+        let mut buf = [0u8; 64];
+        for _ in 0..8 {
+            match self.control_sock.recv_from(&mut buf) {
+                Ok((len, src)) if src.ip() == self.remote_ip => {
+                    if let Some((first_seq, count)) = parse_resend_request(&buf[..len]) {
+                        for offset in 0..count {
+                            let target_seq = first_seq.wrapping_add(offset);
+                            if let Some(orig) = self.retransmit.get(target_seq) {
+                                build_resend_response(orig, &mut self.resend_scratch);
+                                let _ = self.control_sock.send_to(&self.resend_scratch, src);
+                            }
+                        }
+                    }
+                }
+                _ => break,
+            }
+        }
+    }
+
+    pub fn set_volume_db(&mut self, db: f32) -> Result<(), RaopError> {
+        let clamped = if db.is_finite() {
+            db.clamp(-144.0, 0.0)
+        } else {
+            -144.0
+        };
+        let body = format!("volume: {clamped:.6}\r\n");
+        let mut reader = BufReader::new(self.tcp_stream.try_clone()?);
+        send_request(
+            &mut &self.tcp_stream,
+            "SET_PARAMETER",
+            &self.rtsp_uri,
+            self.cseq,
+            &[
+                ("Session", &self.session_id),
+                ("Content-Type", "text/parameters"),
+            ],
+            Some(body.as_bytes()),
+        )?;
+        self.cseq += 1;
+        let resp = read_response(&mut reader)?;
+        check_rtsp_status(&resp.status_code, &resp.reason)
+    }
+
+    pub fn flush(&mut self) -> Result<(), RaopError> {
+        let rtp_info = format!("seq={};rtptime={}", self.seq, self.rtp_timestamp);
+        let mut reader = BufReader::new(self.tcp_stream.try_clone()?);
+        send_request(
+            &mut &self.tcp_stream,
+            "FLUSH",
+            &self.rtsp_uri,
+            self.cseq,
+            &[("Session", &self.session_id), ("RTP-Info", &rtp_info)],
+            None,
+        )?;
+        self.cseq += 1;
+        self.first_audio_packet = true;
+        self.retransmit.clear();
+        let resp = read_response(&mut reader)?;
+        check_rtsp_status(&resp.status_code, &resp.reason)
+    }
+
+    pub fn teardown(mut self) {
+        let _ = send_request(
+            &mut &self.tcp_stream,
+            "TEARDOWN",
+            &self.rtsp_uri,
+            self.cseq,
+            &[("Session", &self.session_id)],
+            None,
+        );
+        if let Ok(clone) = self.tcp_stream.try_clone() {
+            let mut reader = BufReader::new(clone);
+            let _ = read_response(&mut reader);
+        }
+    }
+}
+
+fn check_rtsp_status(status: &u16, reason: &str) -> Result<(), RaopError> {
+    match *status {
+        200..=299 => Ok(()),
+        401 | 403 | 470 => Err(RaopError::AuthOrAirPlay2Required {
+            status: *status,
+            reason: reason.to_string(),
+        }),
+        _ => Err(RaopError::ServerRejected {
+            status: *status,
+            reason: reason.to_string(),
+        }),
+    }
+}

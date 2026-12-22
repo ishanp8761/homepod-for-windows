@@ -1,0 +1,201 @@
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Write};
+use thiserror::Error;
+
+const MAX_HEADER_LINES: usize = 64;
+const MAX_LINE_LEN: usize = 4096;
+const MAX_BODY_BYTES: usize = 64 * 1024;
+
+#[derive(Debug, Error)]
+pub enum RtspError {
+    #[error("I/O error on RTSP control connection: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("malformed RTSP status line: {0}")]
+    MalformedStatus(String),
+    #[error("malformed RTSP header or limit exceeded")]
+    MalformedHeaders,
+    #[error("RTSP body exceeds safe size limit ({0} bytes)")]
+    BodyTooLarge(usize),
+    #[error("unexpected end of RTSP stream")]
+    UnexpectedEof,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RtspResponse {
+    pub status_code: u16,
+    pub reason: String,
+    pub headers: HashMap<String, String>,
+    pub body: Vec<u8>,
+}
+
+impl RtspResponse {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .get(&name.to_ascii_lowercase())
+            .map(String::as_str)
+    }
+}
+
+pub fn send_request<W: Write>(
+    stream: &mut W,
+    method: &str,
+    uri: &str,
+    cseq: u32,
+    headers: &[(&str, &str)],
+    body: Option<&[u8]>,
+) -> Result<(), RtspError> {
+    let mut buf = Vec::with_capacity(512);
+    write!(buf, "{method} {uri} RTSP/1.0\r\n")?;
+    write!(buf, "CSeq: {cseq}\r\n")?;
+    write!(buf, "User-Agent: HomePodForWindows/0.1.0\r\n")?;
+    for (k, v) in headers {
+        let clean_k = k.replace(['\r', '\n'], "");
+        let clean_v = v.replace(['\r', '\n'], "");
+        write!(buf, "{clean_k}: {clean_v}\r\n")?;
+    }
+    if let Some(b) = body {
+        write!(buf, "Content-Length: {}\r\n", b.len())?;
+    }
+    write!(buf, "\r\n")?;
+    if let Some(b) = body {
+        buf.extend_from_slice(b);
+    }
+    stream.write_all(&buf)?;
+    stream.flush()?;
+    Ok(())
+}
+
+pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse, RtspError> {
+    let status_line = read_bounded_line(reader)?;
+    if status_line.is_empty() {
+        return Err(RtspError::UnexpectedEof);
+    }
+
+    let mut parts = status_line.splitn(3, ' ');
+    let version = parts
+        .next()
+        .ok_or_else(|| RtspError::MalformedStatus(status_line.clone()))?;
+    if !version.starts_with("RTSP/1.") {
+        return Err(RtspError::MalformedStatus(status_line));
+    }
+    let code_str = parts
+        .next()
+        .ok_or_else(|| RtspError::MalformedStatus(status_line.clone()))?;
+    let status_code: u16 = code_str
+        .parse()
+        .map_err(|_| RtspError::MalformedStatus(status_line.clone()))?;
+    let reason = parts.next().unwrap_or("").trim().to_string();
+
+    let mut headers = HashMap::new();
+    for _ in 0..MAX_HEADER_LINES {
+        let line = read_bounded_line(reader)?;
+        if line.is_empty() {
+            break;
+        }
+        let (k, v) = line.split_once(':').ok_or(RtspError::MalformedHeaders)?;
+        headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+    }
+
+    let content_len: usize = headers
+        .get("content-length")
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(0);
+
+    if content_len > MAX_BODY_BYTES {
+        return Err(RtspError::BodyTooLarge(content_len));
+    }
+
+    let mut body = vec![0u8; content_len];
+    if content_len > 0 {
+        reader.read_exact(&mut body)?;
+    }
+
+    Ok(RtspResponse {
+        status_code,
+        reason,
+        headers,
+        body,
+    })
+}
+
+fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspError> {
+    let mut raw = Vec::new();
+    let mut total = 0usize;
+    loop {
+        let avail = reader.fill_buf()?;
+        if avail.is_empty() {
+            if raw.is_empty() {
+                return Ok(String::new());
+            }
+            break;
+        }
+        if let Some(pos) = avail.iter().position(|&b| b == b'\n') {
+            let take = pos + 1;
+            total += take;
+            if total > MAX_LINE_LEN {
+                return Err(RtspError::MalformedHeaders);
+            }
+            raw.extend_from_slice(&avail[..take]);
+            reader.consume(take);
+            break;
+        } else {
+            let len = avail.len();
+            total += len;
+            if total > MAX_LINE_LEN {
+                return Err(RtspError::MalformedHeaders);
+            }
+            raw.extend_from_slice(avail);
+            reader.consume(len);
+        }
+    }
+    let s = String::from_utf8_lossy(&raw)
+        .trim_end_matches(['\r', '\n'])
+        .to_string();
+    Ok(s)
+}
+
+pub fn parse_transport_port(transport: &str, key: &str) -> Option<u16> {
+    for part in transport.split(';') {
+        let trimmed = part.trim();
+        if let Some((k, v)) = trimmed.split_once('=') {
+            if k.eq_ignore_ascii_case(key) {
+                let first = v.split('-').next().unwrap_or(v).trim();
+                return first.parse::<u16>().ok();
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn parses_valid_rtsp_response_and_transport() {
+        let raw = b"RTSP/1.0 200 OK\r\nCSeq: 3\r\nTransport: RTP/AVP/UDP;unicast;mode=record;server_port=6000;control_port=6001;timing_port=6002\r\nSession: 123456\r\n\r\n";
+        let mut reader = BufReader::new(Cursor::new(&raw[..]));
+        let resp = read_response(&mut reader).expect("parse response");
+        assert_eq!(resp.status_code, 200);
+        assert_eq!(resp.header("session"), Some("123456"));
+        let tr = resp.header("transport").unwrap();
+        assert_eq!(parse_transport_port(tr, "server_port"), Some(6000));
+        assert_eq!(parse_transport_port(tr, "control_port"), Some(6001));
+        assert_eq!(parse_transport_port(tr, "timing_port"), Some(6002));
+    }
+
+    #[test]
+    fn rejects_malformed_status_and_oversized_body() {
+        let bad = b"HTTP/1.1 200 OK\r\n\r\n";
+        let mut reader = BufReader::new(Cursor::new(&bad[..]));
+        assert!(read_response(&mut reader).is_err());
+
+        let huge = b"RTSP/1.0 200 OK\r\nContent-Length: 99999999\r\n\r\n";
+        let mut reader2 = BufReader::new(Cursor::new(&huge[..]));
+        assert!(matches!(
+            read_response(&mut reader2),
+            Err(RtspError::BodyTooLarge(_))
+        ));
+    }
+}
