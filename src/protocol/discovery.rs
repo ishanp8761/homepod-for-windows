@@ -227,7 +227,7 @@ impl DiscoveryManager {
             .lock()
             .map(|g| g.values().cloned().collect())
             .unwrap_or_default();
-        list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        list.sort_by_key(|a| a.name.to_lowercase());
         list
     }
 }

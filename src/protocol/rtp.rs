@@ -110,9 +110,7 @@ impl RetransmitBuffer {
     }
 
     pub fn clear(&mut self) {
-        for slot in &mut self.slots {
-            *slot = None;
-        }
+        self.slots.fill(None);
     }
 }
 

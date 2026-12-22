@@ -1,7 +1,13 @@
+/// Stateful, zero-allocation-per-call linear/Hermite stereo resampler.
+///
+/// Converts interleaved stereo `f32` audio from any source rate (e.g., 48 kHz, 96 kHz, 44.1 kHz)
+/// to a target rate (44.1 kHz or 48 kHz). Uses 4-point Catmull-Rom / Hermite interpolation
+/// for clean audio quality with minimal CPU overhead.
 pub struct StereoResampler {
     in_rate: u32,
     out_rate: u32,
     phase: f64,
+    // 4-frame stereo history window [x[-1], x[0], x[1], x[2]] for Hermite continuity across chunks
     history: [[f32; 2]; 3],
     has_history: bool,
 }
@@ -33,6 +39,7 @@ impl StereoResampler {
         self.has_history = false;
     }
 
+    /// Resample interleaved stereo `input` into `out` (cleared and reused by caller).
     pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
         out.clear();
         let in_frames = input.len() / 2;
@@ -40,6 +47,7 @@ impl StereoResampler {
             return;
         }
 
+        // Fast pass-through when rates already match.
         if self.in_rate == self.out_rate {
             out.extend_from_slice(&input[..in_frames * 2]);
             return;
@@ -85,10 +93,11 @@ impl StereoResampler {
 
         self.phase -= limit;
 
+        // Save last 3 input frames into history for the next chunk.
         if in_frames >= 3 {
-            for k in 0..3 {
+            for (k, slot) in self.history.iter_mut().enumerate() {
                 let f = in_frames - 3 + k;
-                self.history[k] = [input[f * 2], input[f * 2 + 1]];
+                *slot = [input[f * 2], input[f * 2 + 1]];
             }
         } else {
             for f in 0..in_frames {
@@ -125,6 +134,7 @@ mod tests {
     #[test]
     fn downsamples_48k_to_44k1_with_accurate_frame_count() {
         let mut rs = StereoResampler::new(48_000, 44_100);
+        // 1 second of 440 Hz stereo sine wave at 48 kHz
         let mut input = Vec::with_capacity(48_000 * 2);
         for i in 0..48_000 {
             let v = (2.0 * std::f32::consts::PI * 440.0 * (i as f32) / 48_000.0).sin() * 0.8;
@@ -134,6 +144,12 @@ mod tests {
         let mut out = Vec::new();
         rs.process(&input, &mut out);
         let out_frames = out.len() / 2;
-        assert!((out_frames as i32 - 44_100).abs() <= 2);
+        assert!(
+            (out_frames as i32 - 44_100).abs() <= 2,
+            "expected ~44100 frames, got {out_frames}"
+        );
+        // Verify amplitude stayed well within bounds
+        let peak = out.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
+        assert!((peak - 0.8).abs() < 0.05);
     }
 }
