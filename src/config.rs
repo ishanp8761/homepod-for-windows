@@ -1,0 +1,274 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use thiserror::Error;
+
+pub const MIN_LATENCY_MS: u32 = 100;
+pub const MAX_LATENCY_MS: u32 = 2000;
+
+#[derive(Debug, Error)]
+pub enum ConfigError {
+    #[error("could not resolve application configuration directory")]
+    NoConfigDir,
+    #[error("I/O error accessing configuration: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("failed to parse configuration TOML: {0}")]
+    Parse(#[from] toml::de::Error),
+    #[error("failed to serialize configuration TOML: {0}")]
+    Serialize(#[from] toml::ser::Error),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum AudioMode {
+    #[default]
+    StreamOnly,
+    LocalAndStream,
+}
+
+impl AudioMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::StreamOnly => "Stream only (mute PC speakers)",
+            Self::LocalAndStream => "Local + Stream",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum LatencyPreset {
+    Gaming,
+    Video,
+    #[default]
+    Music,
+    Custom,
+}
+
+impl LatencyPreset {
+    pub fn default_ms(self) -> u32 {
+        match self {
+            Self::Gaming => 150,
+            Self::Video => 350,
+            Self::Music => 1000,
+            Self::Custom => 500,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Gaming => "Gaming (150 ms)",
+            Self::Video => "Video (350 ms)",
+            Self::Music => "Music (1000 ms)",
+            Self::Custom => "Custom",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ThemeMode {
+    #[default]
+    System,
+    Dark,
+    Light,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum CodecPreference {
+    #[default]
+    Alac,
+    PcmL16,
+}
+
+impl CodecPreference {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Alac => "ALAC (Lossless, recommended)",
+            Self::PcmL16 => "Uncompressed PCM (L16)",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedDevice {
+    pub name: String,
+    pub host: String,
+    pub port: u16,
+    pub model: String,
+    pub device_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppConfig {
+    pub last_device: Option<SavedDevice>,
+    pub auto_reconnect: bool,
+    pub audio_mode: AudioMode,
+    pub latency_preset: LatencyPreset,
+    pub latency_ms: u32,
+    pub volume: f32,
+    pub muted: bool,
+    pub codec: CodecPreference,
+    pub target_sample_rate: u32,
+    pub theme: ThemeMode,
+    pub start_with_windows: bool,
+    pub minimize_to_tray: bool,
+    pub global_hotkey: String,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            last_device: None,
+            auto_reconnect: true,
+            audio_mode: AudioMode::StreamOnly,
+            latency_preset: LatencyPreset::Music,
+            latency_ms: LatencyPreset::Music.default_ms(),
+            volume: 0.75,
+            muted: false,
+            codec: CodecPreference::Alac,
+            target_sample_rate: 44_100,
+            theme: ThemeMode::System,
+            start_with_windows: false,
+            minimize_to_tray: true,
+            global_hotkey: "Ctrl+Shift+H".to_string(),
+        }
+    }
+}
+
+impl AppConfig {
+    pub fn sanitize(&mut self) {
+        self.latency_ms = self.latency_ms.clamp(MIN_LATENCY_MS, MAX_LATENCY_MS);
+        if !self.volume.is_finite() {
+            self.volume = 0.75;
+        }
+        self.volume = self.volume.clamp(0.0, 1.0);
+        if self.target_sample_rate != 44_100 && self.target_sample_rate != 48_000 {
+            self.target_sample_rate = 44_100;
+        }
+        if self.global_hotkey.trim().is_empty() {
+            self.global_hotkey = "Ctrl+Shift+H".to_string();
+        }
+    }
+
+    pub fn apply_preset(&mut self, preset: LatencyPreset) {
+        self.latency_preset = preset;
+        if preset != LatencyPreset::Custom {
+            self.latency_ms = preset.default_ms();
+        }
+    }
+
+    pub fn set_custom_latency_ms(&mut self, ms: u32) {
+        self.latency_ms = ms.clamp(MIN_LATENCY_MS, MAX_LATENCY_MS);
+        self.latency_preset = match self.latency_ms {
+            150 => LatencyPreset::Gaming,
+            350 => LatencyPreset::Video,
+            1000 => LatencyPreset::Music,
+            _ => LatencyPreset::Custom,
+        };
+    }
+
+    pub fn raop_volume_db(&self) -> f32 {
+        linear_volume_to_raop_db(self.volume, self.muted)
+    }
+
+    pub fn config_path() -> Result<PathBuf, ConfigError> {
+        let proj = directories::ProjectDirs::from("io", "homepodforwindows", "HomePodForWindows")
+            .ok_or(ConfigError::NoConfigDir)?;
+        Ok(proj.config_dir().join("config.toml"))
+    }
+
+    pub fn load_from_path(path: &PathBuf) -> Result<Self, ConfigError> {
+        if !path.exists() {
+            return Ok(Self::default());
+        }
+        let raw = fs::read_to_string(path)?;
+        let mut cfg: Self = toml::from_str(&raw)?;
+        cfg.sanitize();
+        Ok(cfg)
+    }
+
+    pub fn save_to_path(&self, path: &PathBuf) -> Result<(), ConfigError> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut sanitized = self.clone();
+        sanitized.sanitize();
+        let serialized = toml::to_string_pretty(&sanitized)?;
+        fs::write(path, serialized)?;
+        Ok(())
+    }
+
+    pub fn load() -> Self {
+        match Self::config_path().and_then(|p| Self::load_from_path(&p)) {
+            Ok(cfg) => cfg,
+            Err(err) => {
+                tracing::warn!("Failed to load config, using defaults: {err}");
+                Self::default()
+            }
+        }
+    }
+
+    pub fn save(&self) -> Result<(), ConfigError> {
+        let path = Self::config_path()?;
+        self.save_to_path(&path)
+    }
+}
+
+pub fn linear_volume_to_raop_db(volume: f32, muted: bool) -> f32 {
+    if muted || !volume.is_finite() || volume <= 0.0001 {
+        return -144.0;
+    }
+    let clamped = volume.clamp(0.0, 1.0);
+    -30.0 + (clamped * 30.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_clamps_out_of_range_values() {
+        let mut cfg = AppConfig {
+            latency_ms: 99_999,
+            volume: f32::NAN,
+            target_sample_rate: 12_345,
+            global_hotkey: "   ".into(),
+            ..AppConfig::default()
+        };
+        cfg.sanitize();
+        assert_eq!(cfg.latency_ms, MAX_LATENCY_MS);
+        assert!((cfg.volume - 0.75).abs() < f32::EPSILON);
+        assert_eq!(cfg.target_sample_rate, 44_100);
+        assert_eq!(cfg.global_hotkey, "Ctrl+Shift+H");
+    }
+
+    #[test]
+    fn raop_volume_mapping_is_bounded() {
+        assert_eq!(linear_volume_to_raop_db(0.5, true), -144.0);
+        assert_eq!(linear_volume_to_raop_db(0.0, false), -144.0);
+        assert!((linear_volume_to_raop_db(1.0, false) - 0.0).abs() < 1e-5);
+        assert!((linear_volume_to_raop_db(0.5, false) - (-15.0)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn roundtrip_config_file() {
+        let dir = std::env::temp_dir().join(format!("hpfw_cfg_test_{}", std::process::id()));
+        let path = dir.join("config.toml");
+        let mut cfg = AppConfig::default();
+        cfg.set_custom_latency_ms(420);
+        cfg.audio_mode = AudioMode::LocalAndStream;
+        cfg.last_device = Some(SavedDevice {
+            name: "Living Room".into(),
+            host: "192.168.1.42".into(),
+            port: 7000,
+            model: "AudioAccessory5,1".into(),
+            device_id: Some("AA:BB:CC:DD:EE:FF".into()),
+        });
+        cfg.save_to_path(&path).expect("save config");
+        let loaded = AppConfig::load_from_path(&path).expect("load config");
+        assert_eq!(loaded.latency_ms, 420);
+        assert_eq!(loaded.latency_preset, LatencyPreset::Custom);
+        assert_eq!(loaded.audio_mode, AudioMode::LocalAndStream);
+        assert_eq!(loaded.last_device, cfg.last_device);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
