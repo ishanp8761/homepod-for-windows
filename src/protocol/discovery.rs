@@ -168,10 +168,9 @@ impl DiscoveryManager {
 
         let daemon = match ServiceDaemon::new() {
             Ok(d) => {
-                for &(svc_type, is_raop) in &[
-                    (RAOP_SERVICE_TYPE, true),
-                    (AIRPLAY_SERVICE_TYPE, false),
-                ] {
+                for &(svc_type, is_raop) in
+                    &[(RAOP_SERVICE_TYPE, true), (AIRPLAY_SERVICE_TYPE, false)]
+                {
                     if let Ok(receiver) = d.browse(svc_type) {
                         let map = Arc::clone(&devices);
                         if let Ok(handle) = thread::Builder::new()

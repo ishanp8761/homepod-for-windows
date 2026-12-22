@@ -164,8 +164,8 @@ mod windows_impl {
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
         eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
-        MMDeviceEnumerator, AUDCLNT_E_DEVICE_INVALIDATED, AUDCLNT_E_SERVICE_NOT_RUNNING,
-        AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, AUDIO_CLIENT_BUFFERFLAGS_SILENT,
+        MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_E_DEVICE_INVALIDATED,
+        AUDCLNT_E_SERVICE_NOT_RUNNING, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
         WAVEFORMATEX, WAVEFORMATEXTENSIBLE,
     };
     use windows::Win32::System::Com::{
@@ -277,8 +277,7 @@ mod windows_impl {
                 Ok(()) => break,
                 Err(err) => {
                     let code = err.code();
-                    if code == AUDCLNT_E_DEVICE_INVALIDATED
-                        || code == AUDCLNT_E_SERVICE_NOT_RUNNING
+                    if code == AUDCLNT_E_DEVICE_INVALIDATED || code == AUDCLNT_E_SERVICE_NOT_RUNNING
                     {
                         tracing::warn!(
                             "WASAPI endpoint changed or interrupted ({err}); re-initializing..."
@@ -370,7 +369,7 @@ mod windows_impl {
                     )?;
 
                     let frames = num_frames as usize;
-                    let is_silent = (flags & AUDIO_CLIENT_BUFFERFLAGS_SILENT.0 as u32) != 0;
+                    let is_silent = (flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
 
                     if is_silent || data_ptr.is_null() {
                         let needed = frames.saturating_mul(2);
@@ -392,9 +391,7 @@ mod windows_impl {
                         let out_frames = resampled_scratch.len() / 2;
                         if out_frames > 0 {
                             gen.generate_stereo(out_frames, tone_scratch);
-                            for (dst, &t) in
-                                resampled_scratch.iter_mut().zip(tone_scratch.iter())
-                            {
+                            for (dst, &t) in resampled_scratch.iter_mut().zip(tone_scratch.iter()) {
                                 *dst = (*dst + t).clamp(-1.0, 1.0);
                             }
                             if gen.is_finished() {

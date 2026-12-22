@@ -148,38 +148,46 @@ impl HomePodApp {
 
     fn toggle_mute(&mut self) {
         self.config.muted = !self.config.muted;
-        self.pipeline.set_volume(self.config.volume, self.config.muted);
+        self.pipeline
+            .set_volume(self.config.volume, self.config.muted);
         let _ = self.config.save();
     }
 
     fn poll_background_events(&mut self, ctx: &egui::Context) {
+        let mut tray_actions = Vec::new();
         if let Some(ref tray) = self.tray {
             while let Some(action) = tray.poll_action() {
-                match action {
-                    TrayAction::Open => {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-                    }
-                    TrayAction::ToggleConnect => self.toggle_connect(),
-                    TrayAction::ToggleMute => self.toggle_mute(),
-                    TrayAction::Exit => {
-                        self.pipeline.stop();
-                        self.allow_close = true;
-                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
+                tray_actions.push(action);
+            }
+        }
+        for action in tray_actions {
+            match action {
+                TrayAction::Open => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
+                TrayAction::ToggleConnect => self.toggle_connect(),
+                TrayAction::ToggleMute => self.toggle_mute(),
+                TrayAction::Exit => {
+                    self.pipeline.stop();
+                    self.allow_close = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             }
         }
 
-        if let Some(ref hk) = self.hotkey {
-            if hk.poll_triggered() {
-                self.toggle_mute();
-                self.status_toast = Some(if self.config.muted {
-                    "Muted via global hotkey".into()
-                } else {
-                    "Unmuted via global hotkey".into()
-                });
-            }
+        let hotkey_triggered = self
+            .hotkey
+            .as_ref()
+            .map(|hk| hk.poll_triggered())
+            .unwrap_or(false);
+        if hotkey_triggered {
+            self.toggle_mute();
+            self.status_toast = Some(if self.config.muted {
+                "Muted via global hotkey".into()
+            } else {
+                "Unmuted via global hotkey".into()
+            });
         }
     }
 }
@@ -232,7 +240,10 @@ impl eframe::App for HomePodApp {
                         ThemeMode::Light => ("Dark", ThemeMode::Dark),
                         ThemeMode::System => ("Dark", ThemeMode::Dark),
                     };
-                    if ui.small_button(format!("Theme: {}", next_theme.0)).clicked() {
+                    if ui
+                        .small_button(format!("Theme: {}", next_theme.0))
+                        .clicked()
+                    {
                         self.config.theme = next_theme.1;
                         apply_theme(ctx, self.config.theme);
                         let _ = self.config.save();
@@ -435,19 +446,18 @@ impl HomePodApp {
                 );
                 if ui.button("Connect").clicked() {
                     match self.manual_port.trim().parse::<u16>() {
-                        Ok(port) => match manual_device(
-                            &self.manual_host,
-                            port,
-                            Some(&self.manual_label),
-                        ) {
-                            Ok(dev) => {
-                                self.manual_error = None;
-                                self.connect_device(dev);
+                        Ok(port) => {
+                            match manual_device(&self.manual_host, port, Some(&self.manual_label)) {
+                                Ok(dev) => {
+                                    self.manual_error = None;
+                                    self.connect_device(dev);
+                                }
+                                Err(err) => self.manual_error = Some(err),
                             }
-                            Err(err) => self.manual_error = Some(err),
-                        },
+                        }
                         Err(_) => {
-                            self.manual_error = Some("Port must be a valid number (1-65535).".into())
+                            self.manual_error =
+                                Some("Port must be a valid number (1-65535).".into())
                         }
                     }
                 }

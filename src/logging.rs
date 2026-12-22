@@ -43,8 +43,10 @@ pub fn redact_sensitive_text(input: &str) -> String {
     static RE_RAOP_ID: OnceLock<Regex> = OnceLock::new();
 
     let re_secret = RE_SECRET.get_or_init(|| {
-        Regex::new(r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin)\s*[:=]\s*[^\s,;]+")
-            .expect("valid secret regex")
+        Regex::new(
+            r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin)\s*[:=]\s*[^\s,;]+",
+        )
+        .expect("valid secret regex")
     });
     let re_mac = RE_MAC.get_or_init(|| {
         Regex::new(r"(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b").expect("valid mac regex")
@@ -56,9 +58,8 @@ pub fn redact_sensitive_text(input: &str) -> String {
     let re_ipv6 = RE_IPV6.get_or_init(|| {
         Regex::new(r"(?i)\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b").expect("valid ipv6 regex")
     });
-    let re_raop_id = RE_RAOP_ID.get_or_init(|| {
-        Regex::new(r"(?i)\b[0-9a-f]{12}@").expect("valid raop prefix regex")
-    });
+    let re_raop_id = RE_RAOP_ID
+        .get_or_init(|| Regex::new(r"(?i)\b[0-9a-f]{12}@").expect("valid raop prefix regex"));
 
     let s = re_secret.replace_all(input, "$1=[REDACTED_SECRET]");
     let s = re_mac.replace_all(&s, "[REDACTED_DEVICE_ID]");

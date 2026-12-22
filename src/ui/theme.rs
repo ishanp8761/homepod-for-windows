@@ -27,17 +27,17 @@ pub fn apply_theme(ctx: &egui::Context, mode: ThemeMode) {
         visuals.window_fill = Color32::from_rgb(32, 32, 36);
         visuals.extreme_bg_color = Color32::from_rgb(18, 18, 21);
         visuals.selection.bg_fill = Color32::from_rgb(0, 103, 192);
-        visuals.selection.stroke = Stroke::new(1.0, Color32::from_rgb(96, 205, 255));
+        visuals.selection.stroke = Stroke::new(1.0_f32, Color32::from_rgb(96, 205, 255));
         visuals.widgets.noninteractive.bg_stroke =
-            Stroke::new(1.0, Color32::from_rgb(52, 52, 58));
+            Stroke::new(1.0_f32, Color32::from_rgb(52, 52, 58));
     } else {
         visuals.panel_fill = Color32::from_rgb(243, 243, 246);
         visuals.window_fill = Color32::from_rgb(255, 255, 255);
         visuals.extreme_bg_color = Color32::from_rgb(236, 236, 240);
         visuals.selection.bg_fill = Color32::from_rgb(0, 103, 192);
-        visuals.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+        visuals.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
         visuals.widgets.noninteractive.bg_stroke =
-            Stroke::new(1.0, Color32::from_rgb(218, 218, 224));
+            Stroke::new(1.0_f32, Color32::from_rgb(218, 218, 224));
     }
 
     ctx.set_visuals(visuals);
@@ -57,7 +57,7 @@ pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
     };
     egui::Frame::none()
         .fill(fill)
-        .stroke(Stroke::new(1.0, stroke_color))
+        .stroke(Stroke::new(1.0_f32, stroke_color))
         .rounding(Rounding::same(10.0))
         .inner_margin(egui::Margin::same(14.0))
 }

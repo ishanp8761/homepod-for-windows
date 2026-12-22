@@ -24,7 +24,7 @@ fn target_name(device_id: &str) -> Result<String, CredentialError> {
 pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialError> {
     use windows::core::PWSTR;
     use windows::Win32::Security::Credentials::{
-        CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
+        CredWriteW, CREDENTIALW, CRED_FLAGS, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
     };
 
     let target = target_name(device_id)?;
@@ -36,7 +36,7 @@ pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialErro
     let mut blob = secret.to_vec();
 
     let cred = CREDENTIALW {
-        Flags: 0,
+        Flags: CRED_FLAGS(0),
         Type: CRED_TYPE_GENERIC,
         TargetName: PWSTR(target_wide.as_mut_ptr()),
         Comment: PWSTR::null(),
@@ -66,7 +66,9 @@ pub fn store_secret(device_id: &str, _secret: &[u8]) -> Result<(), CredentialErr
 pub fn read_secret(device_id: &str) -> Result<Option<Vec<u8>>, CredentialError> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_NOT_FOUND;
-    use windows::Win32::Security::Credentials::{CredFree, CredReadW, CREDENTIALW, CRED_TYPE_GENERIC};
+    use windows::Win32::Security::Credentials::{
+        CredFree, CredReadW, CREDENTIALW, CRED_TYPE_GENERIC,
+    };
 
     let target = target_name(device_id)?;
     let target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();

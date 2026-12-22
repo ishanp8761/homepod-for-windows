@@ -30,11 +30,7 @@ pub fn build_audio_packet(
     out.extend_from_slice(payload);
 }
 
-pub fn build_sync_packet(
-    rtp_timestamp_now: u32,
-    latency_frames: u32,
-    is_first: bool,
-) -> [u8; 20] {
+pub fn build_sync_packet(rtp_timestamp_now: u32, latency_frames: u32, is_first: bool) -> [u8; 20] {
     let mut pkt = [0u8; 20];
     pkt[0] = if is_first { 0x90 } else { 0x80 };
     pkt[1] = 0x80 | RTP_PAYLOAD_SYNC;

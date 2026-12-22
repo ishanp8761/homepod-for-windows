@@ -41,8 +41,8 @@ pub fn check_rule_exists() -> bool {
 
 #[cfg(target_os = "windows")]
 pub fn install_private_firewall_rule_uac() -> Result<(), String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("Failed to resolve executable path: {e}"))?;
+    let exe =
+        std::env::current_exe().map_err(|e| format!("Failed to resolve executable path: {e}"))?;
     let args = build_add_rule_args(&exe)?;
     run_netsh_elevated(&args)
 }

@@ -10,8 +10,14 @@ pub fn set_start_with_windows(enable: bool) -> Result<(), String> {
         KEY_SET_VALUE, REG_SZ,
     };
 
-    let subkey_wide: Vec<u16> = RUN_SUBKEY.encode_utf16().chain(std::iter::once(0)).collect();
-    let name_wide: Vec<u16> = VALUE_NAME.encode_utf16().chain(std::iter::once(0)).collect();
+    let subkey_wide: Vec<u16> = RUN_SUBKEY
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let name_wide: Vec<u16> = VALUE_NAME
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
     let mut hkey = HKEY::default();
 
     unsafe {
@@ -68,8 +74,14 @@ pub fn is_start_with_windows_enabled() -> bool {
         RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
     };
 
-    let subkey_wide: Vec<u16> = RUN_SUBKEY.encode_utf16().chain(std::iter::once(0)).collect();
-    let name_wide: Vec<u16> = VALUE_NAME.encode_utf16().chain(std::iter::once(0)).collect();
+    let subkey_wide: Vec<u16> = RUN_SUBKEY
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let name_wide: Vec<u16> = VALUE_NAME
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
     let mut hkey = HKEY::default();
 
     unsafe {
@@ -84,7 +96,8 @@ pub fn is_start_with_windows_enabled() -> bool {
         {
             return false;
         }
-        let exists = RegQueryValueExW(hkey, PCWSTR(name_wide.as_ptr()), None, None, None, None).is_ok();
+        let exists =
+            RegQueryValueExW(hkey, PCWSTR(name_wide.as_ptr()), None, None, None, None).is_ok();
         let _ = RegCloseKey(hkey);
         exists
     }
