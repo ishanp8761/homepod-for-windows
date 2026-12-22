@@ -9,6 +9,11 @@ All notable changes to this project will be documented in this file.
 - Replaced unmaintained `chrono` (`RUSTSEC-2026-0543`) with a zero-dependency UTC timestamp formatter in `src/logging.rs`.
 - Added `deny.toml`, committed `Cargo.lock`, and upgraded GitHub Actions workflows to Node.js 24-compatible action versions with direct `cargo-audit`, `cargo-deny`, and Gitleaks secret scanning.
 
+## [1.0.0] - 2026-12-22
+
+### Released
+- First major release of HomePod for Windows with WASAPI loopback capture, ALAC/PCM encoding, RAOP (AirPlay 1) streaming, mDNS discovery, system tray integration, and Windows 11 UI.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
