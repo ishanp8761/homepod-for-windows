@@ -28,8 +28,7 @@ pub fn apply_theme(ctx: &egui::Context, mode: ThemeMode) {
         visuals.extreme_bg_color = Color32::from_rgb(18, 18, 21);
         visuals.selection.bg_fill = Color32::from_rgb(0, 103, 192);
         visuals.selection.stroke = Stroke::new(1.0, Color32::from_rgb(96, 205, 255));
-        visuals.widgets.noninteractive.bg_stroke =
-            Stroke::new(1.0, Color32::from_rgb(52, 52, 58));
+        visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, Color32::from_rgb(52, 52, 58));
     } else {
         visuals.panel_fill = Color32::from_rgb(243, 243, 246);
         visuals.window_fill = Color32::from_rgb(255, 255, 255);

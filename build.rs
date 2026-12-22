@@ -10,7 +10,10 @@ fn main() {
             "FileDescription",
             "Wireless Windows system audio streamer for AirPlay/RAOP speakers",
         );
-        res.set("LegalCopyright", "MIT License — Not affiliated with Apple Inc.");
+        res.set(
+            "LegalCopyright",
+            "MIT License — Not affiliated with Apple Inc.",
+        );
         if let Err(err) = res.compile() {
             println!("cargo:warning=Failed to embed Windows version resource: {err}");
         }

@@ -51,9 +51,9 @@ impl AudioEncoder {
                         .extend_from_slice(&sample.to_ne_bytes());
                 }
                 out.resize(self.max_alac_size, 0);
-                let encoded_len =
-                    self.alac
-                        .encode(&self.input_desc, &self.pcm_bytes_scratch, out);
+                let encoded_len = self
+                    .alac
+                    .encode(&self.input_desc, &self.pcm_bytes_scratch, out);
                 out.truncate(encoded_len);
                 encoded_len
             }

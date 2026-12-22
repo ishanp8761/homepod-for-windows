@@ -215,8 +215,7 @@ impl RaopSession {
             control_sock,
             _timing_sock: timing_sock,
             server_audio_addr: SocketAddr::new(remote_addr.ip(), server_port),
-            server_control_addr: server_control_port
-                .map(|p| SocketAddr::new(remote_addr.ip(), p)),
+            server_control_addr: server_control_port.map(|p| SocketAddr::new(remote_addr.ip(), p)),
             ssrc,
             seq,
             rtp_timestamp,

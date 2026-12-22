@@ -148,7 +148,8 @@ impl HomePodApp {
 
     fn toggle_mute(&mut self) {
         self.config.muted = !self.config.muted;
-        self.pipeline.set_volume(self.config.volume, self.config.muted);
+        self.pipeline
+            .set_volume(self.config.volume, self.config.muted);
         let _ = self.config.save();
     }
 
@@ -232,7 +233,10 @@ impl eframe::App for HomePodApp {
                         ThemeMode::Light => ("Dark", ThemeMode::Dark),
                         ThemeMode::System => ("Dark", ThemeMode::Dark),
                     };
-                    if ui.small_button(format!("Theme: {}", next_theme.0)).clicked() {
+                    if ui
+                        .small_button(format!("Theme: {}", next_theme.0))
+                        .clicked()
+                    {
                         self.config.theme = next_theme.1;
                         apply_theme(ctx, self.config.theme);
                         let _ = self.config.save();
@@ -435,19 +439,18 @@ impl HomePodApp {
                 );
                 if ui.button("Connect").clicked() {
                     match self.manual_port.trim().parse::<u16>() {
-                        Ok(port) => match manual_device(
-                            &self.manual_host,
-                            port,
-                            Some(&self.manual_label),
-                        ) {
-                            Ok(dev) => {
-                                self.manual_error = None;
-                                self.connect_device(dev);
+                        Ok(port) => {
+                            match manual_device(&self.manual_host, port, Some(&self.manual_label)) {
+                                Ok(dev) => {
+                                    self.manual_error = None;
+                                    self.connect_device(dev);
+                                }
+                                Err(err) => self.manual_error = Some(err),
                             }
-                            Err(err) => self.manual_error = Some(err),
-                        },
+                        }
                         Err(_) => {
-                            self.manual_error = Some("Port must be a valid number (1-65535).".into())
+                            self.manual_error =
+                                Some("Port must be a valid number (1-65535).".into())
                         }
                     }
                 }

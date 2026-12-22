@@ -245,7 +245,8 @@ fn run_pipeline_worker(
     let mut i16_frame = Vec::with_capacity(packet_samples);
     let mut encoded_buf = Vec::with_capacity(2048);
 
-    let packet_interval = Duration::from_secs_f64(RAOP_FRAMES_PER_PACKET as f64 / sample_rate as f64);
+    let packet_interval =
+        Duration::from_secs_f64(RAOP_FRAMES_PER_PACKET as f64 / sample_rate as f64);
 
     loop {
         if attempt == 0 {

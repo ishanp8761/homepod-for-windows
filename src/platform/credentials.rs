@@ -66,7 +66,9 @@ pub fn store_secret(device_id: &str, _secret: &[u8]) -> Result<(), CredentialErr
 pub fn read_secret(device_id: &str) -> Result<Option<Vec<u8>>, CredentialError> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_NOT_FOUND;
-    use windows::Win32::Security::Credentials::{CredFree, CredReadW, CREDENTIALW, CRED_TYPE_GENERIC};
+    use windows::Win32::Security::Credentials::{
+        CredFree, CredReadW, CREDENTIALW, CRED_TYPE_GENERIC,
+    };
 
     let target = target_name(device_id)?;
     let target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();

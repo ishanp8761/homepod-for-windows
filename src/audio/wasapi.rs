@@ -277,8 +277,7 @@ mod windows_impl {
                 Ok(()) => break,
                 Err(err) => {
                     let code = err.code();
-                    if code == AUDCLNT_E_DEVICE_INVALIDATED
-                        || code == AUDCLNT_E_SERVICE_NOT_RUNNING
+                    if code == AUDCLNT_E_DEVICE_INVALIDATED || code == AUDCLNT_E_SERVICE_NOT_RUNNING
                     {
                         tracing::warn!(
                             "WASAPI endpoint changed or interrupted ({err}); re-initializing..."
@@ -392,9 +391,7 @@ mod windows_impl {
                         let out_frames = resampled_scratch.len() / 2;
                         if out_frames > 0 {
                             gen.generate_stereo(out_frames, tone_scratch);
-                            for (dst, &t) in
-                                resampled_scratch.iter_mut().zip(tone_scratch.iter())
-                            {
+                            for (dst, &t) in resampled_scratch.iter_mut().zip(tone_scratch.iter()) {
                                 *dst = (*dst + t).clamp(-1.0, 1.0);
                             }
                             if gen.is_finished() {

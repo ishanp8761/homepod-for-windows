@@ -11,8 +11,16 @@ impl HotkeyHandle {
     pub fn register_default() -> Result<Self, String> {
         let manager = GlobalHotKeyManager::new().map_err(|e| e.to_string())?;
         let candidates = [
-            (Modifiers::CONTROL | Modifiers::SHIFT, Code::KeyH, "Ctrl+Shift+H"),
-            (Modifiers::CONTROL | Modifiers::ALT, Code::KeyH, "Ctrl+Alt+H"),
+            (
+                Modifiers::CONTROL | Modifiers::SHIFT,
+                Code::KeyH,
+                "Ctrl+Shift+H",
+            ),
+            (
+                Modifiers::CONTROL | Modifiers::ALT,
+                Code::KeyH,
+                "Ctrl+Alt+H",
+            ),
         ];
 
         for (mods, code, label) in candidates {

@@ -98,7 +98,8 @@ impl MockReceiver {
                             }
 
                             if reject_with_403 && method == "ANNOUNCE" {
-                                let resp = format!("RTSP/1.0 403 Forbidden\r\nCSeq: {cseq}\r\n\r\n");
+                                let resp =
+                                    format!("RTSP/1.0 403 Forbidden\r\nCSeq: {cseq}\r\n\r\n");
                                 let _ = stream.write_all(resp.as_bytes());
                                 break;
                             }
