@@ -20,6 +20,8 @@ jobs:
           components: rustfmt, clippy
           targets: x86_64-pc-windows-msvc
 
+      - uses: Swatinem/rust-cache@v2
+
       - name: Format and generate Cargo.lock
         shell: pwsh
         run: |
@@ -40,12 +42,13 @@ jobs:
           $failed = $false
           function RunStep($label, $cmd) {
             Write-Host "=== $label ==="
-            $out = Invoke-Expression "$cmd 2>&1"
+            $out = Invoke-Expression "$cmd 2>&1" | ForEach-Object { "$_" }
             $code = $LASTEXITCODE
             $out | ForEach-Object { Write-Host $_ }
             if ($code -ne 0) {
               $script:failed = $true
-              $lines = ($out | Select-Object -First 30) -join " | "
+              $filtered = $out | Where-Object { $_ -notmatch "^\s*(Compiling|Downloading|Downloaded|Updating|Locking|Adding)\s" }
+              $lines = ($filtered | Select-Object -Last 35) -join " | "
               $lines = $lines -replace "`r|`n", " "
               Write-Host "::error title=$label::$lines"
             }
