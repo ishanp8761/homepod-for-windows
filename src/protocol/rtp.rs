@@ -15,15 +15,14 @@ pub fn build_audio_packet(
     payload: &[u8],
     out: &mut Vec<u8>,
 ) {
-    out.clear();
-    out.reserve(12 + payload.len());
-    out.push(0x80);
     let pt = if is_first_after_flush {
         0x80 | RTP_PAYLOAD_AUDIO
     } else {
         RTP_PAYLOAD_AUDIO
     };
-    out.push(pt);
+    out.clear();
+    out.reserve(12 + payload.len());
+    out.extend_from_slice(&[0x80, pt]);
     out.extend_from_slice(&seq.to_be_bytes());
     out.extend_from_slice(&rtp_timestamp.to_be_bytes());
     out.extend_from_slice(&ssrc.to_be_bytes());
