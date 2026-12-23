@@ -10,19 +10,25 @@ A lightweight, open-source, standalone Windows desktop application (`HomePodForW
 
 ---
 
+## Translations
+
+- [العربية](docs/README.ar.md) · [Čeština](docs/README.cs.md) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [हिन्दी](docs/README.hi.md) · [Bahasa Indonesia](docs/README.id.md) · [Italiano](docs/README.it.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Nederlands](docs/README.nl.md) · [Polski](docs/README.pl.md) · [Português](docs/README.pt.md) · [Русский](docs/README.ru.md) · [Svenska](docs/README.sv.md) · [Türkçe](docs/README.tr.md) · [Українська](docs/README.uk.md) · [Tiếng Việt](docs/README.vi.md) · [简体中文](docs/README.zh-CN.md)
+
+---
+
 ## Protocol Honesty & Compatibility Matrix
 
 Apple **AirPlay 2** uses proprietary HomeKit Accessory Protocol (HAP) pairing/encryption and FairPlay authentication. Existing open-source AirPlay 2 senders (such as `airplay2-rs` and `owntone-server`) are GPL-licensed, which is incompatible with a single MIT-licensed binary.
 
-In accordance with strict technical honesty, **`v0.1.0` implements a legitimate, pure-Rust AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) sender** without faking AirPlay 2 or inventing custom cryptography.
+In accordance with strict technical honesty, **`v1.1.0` implements a legitimate, pure-Rust AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) sender** without faking AirPlay 2 or inventing custom cryptography.
 
-| Target Device | Protocol | v0.1.0 Status | Notes |
+| Target Device | Protocol | v1.1.0 Status | Notes |
 | --- | --- | --- | --- |
 | **Shairport Sync** (Linux / Raspberry Pi) | RAOP (AirPlay 1) | Supported | Works directly via mDNS or manual IP (`5000`/`7000`). |
 | **AirPort Express** / Legacy AirPlay 1 Speakers | RAOP (AirPlay 1) | Supported | Works directly with ALAC or PCM L16. |
 | **OwnTone / AirPlay 1 Receivers** | RAOP (AirPlay 1) | Supported | Standard RTSP/RTP/ALAC handshake. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **Limited / Auth-Gated** | Modern HomePod firmware typically requires AirPlay 2 HAP pairing and rejects unauthenticated RAOP with `403 Forbidden`. The app explicitly detects and surfaces this error rather than faking support. |
-| **HomePod Stereo Pairs / Multi-Room Groups** | AirPlay 2 (PTP + HAP) | Not Supported in v0.1.0 | Requires AirPlay 2 PTP timing & HAP encryption. |
+| **HomePod Stereo Pairs / Multi-Room Groups** | AirPlay 2 (PTP + HAP) | Not Supported in v1.1.0 | Requires AirPlay 2 PTP timing & HAP encryption. |
 
 ---
 
