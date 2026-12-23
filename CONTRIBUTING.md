@@ -13,7 +13,8 @@ Thank you for helping improve HomePod for Windows!
 ```powershell
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-cargo test
+cargo test --all-targets
 cargo audit
+cargo deny check advisories licenses bans sources
 cargo build --release --target x86_64-pc-windows-msvc
 ```
