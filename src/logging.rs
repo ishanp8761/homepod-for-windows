@@ -54,8 +54,20 @@ pub fn recent_lines() -> Vec<String> {
 }
 
 pub fn export_redacted_logs() -> String {
-    let lines = recent_lines();
-    let joined = lines.join("\n");
+    let joined = buffer()
+        .lock()
+        .map(|g| {
+            let cap = g.iter().map(|s| s.len() + 1).sum();
+            let mut out = String::with_capacity(cap);
+            for (i, line) in g.iter().enumerate() {
+                if i > 0 {
+                    out.push('\n');
+                }
+                out.push_str(line);
+            }
+            out
+        })
+        .unwrap_or_default();
     redact_sensitive_text(&joined)
 }
 
