@@ -98,7 +98,14 @@ impl RetransmitBuffer {
 
     pub fn store(&mut self, seq: u16, packet: &[u8]) {
         let idx = (seq as usize) & self.mask;
-        self.slots[idx] = Some((seq, packet.to_vec()));
+        match &mut self.slots[idx] {
+            Some((stored_seq, buf)) => {
+                *stored_seq = seq;
+                buf.clear();
+                buf.extend_from_slice(packet);
+            }
+            slot => *slot = Some((seq, packet.to_vec())),
+        }
     }
 
     pub fn get(&self, seq: u16) -> Option<&[u8]> {
