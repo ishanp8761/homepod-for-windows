@@ -29,6 +29,13 @@ allow = [
 ]
 confidence-threshold = 0.8
 
+[[licenses.exceptions]]
+crate = "epaint_default_fonts"
+allow = [
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "allow"
