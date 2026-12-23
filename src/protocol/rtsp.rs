@@ -152,10 +152,10 @@ fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspE
             reader.consume(len);
         }
     }
-    let s = String::from_utf8_lossy(&raw)
-        .trim_end_matches(['\r', '\n'])
-        .to_string();
-    Ok(s)
+    while matches!(raw.last(), Some(b'\r' | b'\n')) {
+        raw.pop();
+    }
+    Ok(String::from_utf8_lossy(&raw).into_owned())
 }
 
 pub fn parse_transport_port(transport: &str, key: &str) -> Option<u16> {
