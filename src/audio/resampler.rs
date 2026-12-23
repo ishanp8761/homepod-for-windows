@@ -101,8 +101,7 @@ impl StereoResampler {
             }
         } else {
             for f in 0..in_frames {
-                self.history[0] = self.history[1];
-                self.history[1] = self.history[2];
+                self.history.rotate_left(1);
                 self.history[2] = [input[f * 2], input[f * 2 + 1]];
             }
         }
