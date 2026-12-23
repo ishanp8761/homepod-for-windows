@@ -193,8 +193,19 @@ impl DiscoveryManager {
                                             }
                                         }
                                         ServiceEvent::ServiceRemoved(_, fullname) => {
-                                            if let Ok(mut guard) = map.lock() {
-                                                guard.retain(|_, d| !fullname.contains(&d.name));
+                                            let instance = fullname
+                                                .split('.')
+                                                .next()
+                                                .unwrap_or("")
+                                                .trim();
+                                            let removed_name = instance
+                                                .split_once('@')
+                                                .map(|(_, rest)| rest)
+                                                .unwrap_or(instance);
+                                            if !removed_name.is_empty() {
+                                                if let Ok(mut guard) = map.lock() {
+                                                    guard.retain(|_, d| d.name != removed_name);
+                                                }
                                             }
                                         }
                                         _ => {}
