@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- Added scoped `cargo-deny` license exception for `epaint_default_fonts` (`OFL-1.1` and `LicenseRef-UFL-1.0`) and removed unused license allowances from `deny.toml`.
+- Matched removed mDNS services in `src/protocol/discovery.rs` by exact instance name instead of substring to avoid evicting unrelated speakers.
+- Zeroed temporary secret heap buffer after `CredWriteW` and enforced Windows Credential Manager's 2560-byte blob limit in `src/platform/credentials.rs`.
+- Used `CARGO_PKG_VERSION` for the RTSP `User-Agent` header in `src/protocol/rtsp.rs`.
+
+### Changed
+- Reduced steady-state allocations in `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, and `rtsp::read_bounded_line`.
+- Streamlined `AudioEncoder::encode_packet`, `StereoResampler::process`, `audio_ring_buffer`, and `AppConfig` path helpers.
+- Added Swedish, Vietnamese, Indonesian, and Czech README translations under `docs/`.
+
 ## [1.1.0] - 2026-12-22
 
 ### Fixed
