@@ -46,10 +46,8 @@ impl AudioEncoder {
             CodecPreference::Alac => {
                 self.pcm_bytes_scratch.clear();
                 self.pcm_bytes_scratch.reserve(stereo_i16.len() * 2);
-                for &sample in stereo_i16 {
-                    self.pcm_bytes_scratch
-                        .extend_from_slice(&sample.to_ne_bytes());
-                }
+                self.pcm_bytes_scratch
+                    .extend(stereo_i16.iter().flat_map(|s| s.to_ne_bytes()));
                 out.resize(self.max_alac_size, 0);
                 let encoded_len = self
                     .alac
@@ -59,9 +57,7 @@ impl AudioEncoder {
             }
             CodecPreference::PcmL16 => {
                 out.reserve(stereo_i16.len() * 2);
-                for &sample in stereo_i16 {
-                    out.extend_from_slice(&sample.to_be_bytes());
-                }
+                out.extend(stereo_i16.iter().flat_map(|s| s.to_be_bytes()));
                 out.len()
             }
         }
