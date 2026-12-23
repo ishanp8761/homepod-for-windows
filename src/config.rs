@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub const MIN_LATENCY_MS: u32 = 100;
@@ -176,7 +176,7 @@ impl AppConfig {
         Ok(proj.config_dir().join("config.toml"))
     }
 
-    pub fn load_from_path(path: &PathBuf) -> Result<Self, ConfigError> {
+    pub fn load_from_path(path: &Path) -> Result<Self, ConfigError> {
         if !path.exists() {
             return Ok(Self::default());
         }
@@ -186,7 +186,7 @@ impl AppConfig {
         Ok(cfg)
     }
 
-    pub fn save_to_path(&self, path: &PathBuf) -> Result<(), ConfigError> {
+    pub fn save_to_path(&self, path: &Path) -> Result<(), ConfigError> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
