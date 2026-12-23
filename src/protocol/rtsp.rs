@@ -47,7 +47,11 @@ pub fn send_request<W: Write>(
     let mut buf = Vec::with_capacity(512);
     write!(buf, "{method} {uri} RTSP/1.0\r\n")?;
     write!(buf, "CSeq: {cseq}\r\n")?;
-    write!(buf, "User-Agent: HomePodForWindows/0.1.0\r\n")?;
+    write!(
+        buf,
+        "User-Agent: HomePodForWindows/{}\r\n",
+        env!("CARGO_PKG_VERSION")
+    )?;
     for (k, v) in headers {
         let clean_k = k.replace(['\r', '\n'], "");
         let clean_v = v.replace(['\r', '\n'], "");
