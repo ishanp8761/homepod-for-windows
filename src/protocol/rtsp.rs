@@ -53,9 +53,18 @@ pub fn send_request<W: Write>(
         env!("CARGO_PKG_VERSION")
     )?;
     for (k, v) in headers {
-        let clean_k = k.replace(['\r', '\n'], "");
-        let clean_v = v.replace(['\r', '\n'], "");
-        write!(buf, "{clean_k}: {clean_v}\r\n")?;
+        for b in k.bytes() {
+            if b != b'\r' && b != b'\n' {
+                buf.push(b);
+            }
+        }
+        buf.extend_from_slice(b": ");
+        for b in v.bytes() {
+            if b != b'\r' && b != b'\n' {
+                buf.push(b);
+            }
+        }
+        buf.extend_from_slice(b"\r\n");
     }
     if let Some(b) = body {
         write!(buf, "Content-Length: {}\r\n", b.len())?;
