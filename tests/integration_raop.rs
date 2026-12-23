@@ -58,6 +58,7 @@ impl MockReceiver {
             while !stop_tcp.load(Ordering::Relaxed) {
                 match tcp_listener.accept() {
                     Ok((mut stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
                         let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
                         if send_malformed {
                             let _ = stream.write_all(b"GARBAGE_NOT_RTSP\r\n\r\n");
