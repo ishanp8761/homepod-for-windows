@@ -193,11 +193,8 @@ impl DiscoveryManager {
                                             }
                                         }
                                         ServiceEvent::ServiceRemoved(_, fullname) => {
-                                            let instance = fullname
-                                                .split('.')
-                                                .next()
-                                                .unwrap_or("")
-                                                .trim();
+                                            let instance =
+                                                fullname.split('.').next().unwrap_or("").trim();
                                             let removed_name = instance
                                                 .split_once('@')
                                                 .map(|(_, rest)| rest)
