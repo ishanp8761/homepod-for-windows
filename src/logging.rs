@@ -68,7 +68,7 @@ pub fn redact_sensitive_text(input: &str) -> String {
 
     let re_secret = RE_SECRET.get_or_init(|| {
         Regex::new(
-            r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin)\s*[:=]\s*[^\s,;]+",
+            r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin)\s*[:=]\s*(?:(?:basic|bearer|digest)\s+)?[^\s,;]+",
         )
         .expect("valid secret regex")
     });
