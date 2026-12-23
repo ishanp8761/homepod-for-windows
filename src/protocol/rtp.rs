@@ -66,10 +66,7 @@ pub fn parse_resend_request(packet: &[u8]) -> Option<(u16, u16)> {
 pub fn build_resend_response(original_audio_packet: &[u8], out: &mut Vec<u8>) {
     out.clear();
     out.reserve(4 + original_audio_packet.len());
-    out.push(0x80);
-    out.push(0x80 | RTP_PAYLOAD_RESEND_RESP);
-    out.push(0x00);
-    out.push(0x01);
+    out.extend_from_slice(&[0x80, 0x80 | RTP_PAYLOAD_RESEND_RESP, 0x00, 0x01]);
     out.extend_from_slice(original_audio_packet);
 }
 
