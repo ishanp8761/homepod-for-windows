@@ -1,6 +1,8 @@
 use thiserror::Error;
 
 const CREDENTIAL_PREFIX: &str = "HomePodForWindows:";
+#[cfg(target_os = "windows")]
+const MAX_CREDENTIAL_BLOB_BYTES: usize = 2560;
 
 #[derive(Debug, Error)]
 pub enum CredentialError {
@@ -27,6 +29,12 @@ pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialErro
         CredWriteW, CREDENTIALW, CRED_FLAGS, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC,
     };
 
+    if secret.len() > MAX_CREDENTIAL_BLOB_BYTES {
+        return Err(CredentialError::Platform(
+            "secret exceeds Windows Credential Manager size limit".into(),
+        ));
+    }
+
     let target = target_name(device_id)?;
     let mut target_wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
     let mut user_wide: Vec<u16> = "HomePodForWindows"
@@ -50,9 +58,9 @@ pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialErro
         UserName: PWSTR(user_wide.as_mut_ptr()),
     };
 
-    unsafe {
-        CredWriteW(&cred, 0).map_err(|e| CredentialError::Platform(e.to_string()))?;
-    }
+    let res = unsafe { CredWriteW(&cred, 0) };
+    blob.fill(0);
+    res.map_err(|e| CredentialError::Platform(e.to_string()))?;
     Ok(())
 }
 
