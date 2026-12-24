@@ -10,17 +10,20 @@ fn generate_app_icon() -> (Vec<u8>, u32, u32) {
     let mut rgba = vec![0u8; (size * size * 4) as usize];
     let center = (size as f32 - 1.0) / 2.0;
     let r_outer = size as f32 * 0.45;
+    let r_outer_sq = r_outer * r_outer;
     let r_top = size as f32 * 0.20;
+    let inv_size = 1.0 / size as f32;
 
     for y in 0..size {
+        let dy = y as f32 - center;
+        let dy_sq = dy * dy;
+        let base = (34.0 + 22.0 * (1.0 - y as f32 * inv_size)) as u8;
         for x in 0..size {
             let dx = x as f32 - center;
-            let dy = y as f32 - center;
-            let d = (dx * dx + dy * dy).sqrt();
-            let idx = ((y * size + x) * 4) as usize;
-            if d <= r_outer {
-                let t = y as f32 / size as f32;
-                let base = (34.0 + 22.0 * (1.0 - t)) as u8;
+            let d_sq = dx * dx + dy_sq;
+            if d_sq <= r_outer_sq {
+                let d = d_sq.sqrt();
+                let idx = ((y * size + x) * 4) as usize;
                 if d <= r_top {
                     let ring_t = d / r_top;
                     rgba[idx] = (92.0 + 120.0 * (1.0 - ring_t)) as u8;
