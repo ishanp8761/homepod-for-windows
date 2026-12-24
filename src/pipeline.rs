@@ -417,11 +417,15 @@ fn set_state(state: &Arc<Mutex<ConnectionState>>, next: ConnectionState) {
 
 fn wait_or_stop(rx: &mpsc::Receiver<ControlCommand>, duration: Duration) -> bool {
     let deadline = Instant::now() + duration;
-    while Instant::now() < deadline {
-        match rx.recv_timeout(Duration::from_millis(100)) {
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return false;
+        }
+        match rx.recv_timeout(remaining) {
             Ok(ControlCommand::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return true,
-            _ => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => return false,
+            Ok(_) => {}
         }
     }
-    false
 }
