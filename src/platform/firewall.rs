@@ -2,6 +2,11 @@ use std::path::Path;
 
 pub const FIREWALL_RULE_NAME: &str = "HomePod for Windows (Private AirPlay/RAOP UDP)";
 
+#[cfg(target_os = "windows")]
+fn to_wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
 pub fn build_add_rule_args(exe_path: &Path) -> Result<String, String> {
     let path_str = exe_path
         .to_str()
@@ -69,12 +74,9 @@ fn run_netsh_elevated(args: &str) -> Result<(), String> {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
-    let verb: Vec<u16> = "runas".encode_utf16().chain(std::iter::once(0)).collect();
-    let file: Vec<u16> = "netsh.exe"
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
+    let verb = to_wide("runas");
+    let file = to_wide("netsh.exe");
+    let params = to_wide(args);
 
     let hinst = unsafe {
         ShellExecuteW(
@@ -104,6 +106,10 @@ mod tests {
         assert!(args.contains("profile=private"));
         assert!(args.contains("protocol=UDP"));
         assert!(args.contains("dir=in"));
+
+        let remove = build_remove_rule_args();
+        assert!(remove.contains("delete rule"));
+        assert!(remove.contains(FIREWALL_RULE_NAME));
 
         let evil = PathBuf::from(r#"C:\bad" & calc.exe"#);
         assert!(build_add_rule_args(&evil).is_err());
