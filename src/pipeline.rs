@@ -369,9 +369,7 @@ fn run_pipeline_worker(
 
             let read = consumer.pop_slice(&mut f32_frame);
             if read < packet_samples {
-                for s in &mut f32_frame[read..] {
-                    *s = 0.0;
-                }
+                f32_frame[read..].fill(0.0);
             }
 
             stereo_f32_to_i16(&f32_frame, &mut i16_frame);
