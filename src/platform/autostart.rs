@@ -2,6 +2,11 @@ const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE_NAME: &str = "HomePodForWindows";
 
 #[cfg(target_os = "windows")]
+fn to_wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(target_os = "windows")]
 pub fn set_start_with_windows(enable: bool) -> Result<(), String> {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
@@ -10,14 +15,8 @@ pub fn set_start_with_windows(enable: bool) -> Result<(), String> {
         KEY_SET_VALUE, REG_SZ,
     };
 
-    let subkey_wide: Vec<u16> = RUN_SUBKEY
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    let name_wide: Vec<u16> = VALUE_NAME
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
+    let subkey_wide = to_wide(RUN_SUBKEY);
+    let name_wide = to_wide(VALUE_NAME);
     let mut hkey = HKEY::default();
 
     unsafe {
@@ -34,8 +33,7 @@ pub fn set_start_with_windows(enable: bool) -> Result<(), String> {
         let result = if enable {
             let exe = std::env::current_exe()
                 .map_err(|e| format!("Failed to resolve executable path: {e}"))?;
-            let quoted = format!("\"{}\" --minimized", exe.display());
-            let data_u16: Vec<u16> = quoted.encode_utf16().chain(std::iter::once(0)).collect();
+            let data_u16 = to_wide(&format!("\"{}\" --minimized", exe.display()));
             let byte_slice = std::slice::from_raw_parts(
                 data_u16.as_ptr() as *const u8,
                 data_u16.len() * std::mem::size_of::<u16>(),
@@ -74,14 +72,8 @@ pub fn is_start_with_windows_enabled() -> bool {
         RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
     };
 
-    let subkey_wide: Vec<u16> = RUN_SUBKEY
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    let name_wide: Vec<u16> = VALUE_NAME
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
+    let subkey_wide = to_wide(RUN_SUBKEY);
+    let name_wide = to_wide(VALUE_NAME);
     let mut hkey = HKEY::default();
 
     unsafe {
