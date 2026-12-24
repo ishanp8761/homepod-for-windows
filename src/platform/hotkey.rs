@@ -4,7 +4,7 @@ use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 pub struct HotkeyHandle {
     _manager: GlobalHotKeyManager,
     hotkey_id: u32,
-    description: String,
+    description: &'static str,
 }
 
 impl HotkeyHandle {
@@ -29,7 +29,7 @@ impl HotkeyHandle {
                 return Ok(Self {
                     _manager: manager,
                     hotkey_id: hk.id(),
-                    description: label.to_string(),
+                    description: label,
                 });
             }
         }
@@ -37,7 +37,7 @@ impl HotkeyHandle {
     }
 
     pub fn description(&self) -> &str {
-        &self.description
+        self.description
     }
 
     pub fn poll_triggered(&self) -> bool {
