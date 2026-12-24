@@ -1,3 +1,6 @@
+const INV_I16_SCALE: f32 = 1.0 / 32_768.0;
+const INV_I32_SCALE: f32 = 1.0 / 2_147_483_648.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SampleFormat {
     F32,
@@ -51,7 +54,7 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
                 }
                 SampleFormat::I16 => {
                     let v = i16::from_le_bytes([raw[offset], raw[offset + 1]]);
-                    (v as f32) / 32768.0
+                    (v as f32) * INV_I16_SCALE
                 }
                 SampleFormat::I32 => {
                     let v = i32::from_le_bytes([
@@ -60,7 +63,7 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
                         raw[offset + 2],
                         raw[offset + 3],
                     ]);
-                    (v as f32) / 2_147_483_648.0
+                    (v as f32) * INV_I32_SCALE
                 }
             }
         };
@@ -93,15 +96,14 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
 pub fn stereo_f32_to_i16(input: &[f32], out: &mut Vec<i16>) {
     out.clear();
     out.reserve(input.len());
-    for &s in input {
+    out.extend(input.iter().map(|&s| {
         let clamped = if s.is_finite() {
             s.clamp(-1.0, 1.0)
         } else {
             0.0
         };
-        let scaled = (clamped * 32767.0).round() as i16;
-        out.push(scaled);
-    }
+        (clamped * 32767.0).round() as i16
+    }));
 }
 
 #[cfg(test)]
