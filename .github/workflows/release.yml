@@ -34,6 +34,7 @@ jobs:
       - name: Package portable ZIP, standalone EXE, and SHA256SUMS.txt
         shell: pwsh
         run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v1.1.0" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $exe = "target/x86_64-pc-windows-msvc/release/HomePodForWindows.exe"
           Copy-Item $exe "dist/HomePodForWindows.exe"
@@ -42,13 +43,15 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item $exe "$stage/HomePodForWindows.exe"
           Copy-Item "README.md" "$stage/README.md"
+          Copy-Item "docs/GETTING_STARTED.md" "$stage/GETTING_STARTED.md"
+          Copy-Item "docs/FAQ.md" "$stage/FAQ.md"
           Copy-Item "LICENSE" "$stage/LICENSE"
           Copy-Item "THIRD_PARTY_NOTICES.md" "$stage/THIRD_PARTY_NOTICES.md"
           Copy-Item "SECURITY.md" "$stage/SECURITY.md"
           Copy-Item "PRIVACY.md" "$stage/PRIVACY.md"
           Copy-Item "TERMS.md" "$stage/TERMS.md"
 
-          $zipPath = "dist/HomePodForWindows-${{ github.ref_name }}-x86_64-windows.zip"
+          $zipPath = "dist/HomePodForWindows-$tag-x86_64-windows.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -Force
 
           $hashes = @(
@@ -64,6 +67,6 @@ jobs:
         with:
           files: |
             dist/HomePodForWindows.exe
-            dist/HomePodForWindows-${{ github.ref_name }}-x86_64-windows.zip
+            dist/HomePodForWindows-*-x86_64-windows.zip
             dist/SHA256SUMS.txt
           generate_release_notes: true
