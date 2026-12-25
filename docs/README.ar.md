@@ -2,11 +2,23 @@
 
 تطبيق سطح مكتب خفيف الوزن ومفتوح المصدر ومستقل لنظام Windows (`HomePodForWindows.exe`)، مكتوب بلغة Rust الخالصة لبث صوت نظام Windows (Spotify والمتصفحات والألعاب وDiscord وغيرها) لاسلكياً إلى مكبرات صوت AirPlay/RAOP عبر شبكة Wi-Fi المحلية.
 
+🌐 **[الموقع الإلكتروني والتنزيل](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **لا اعتماديات سحابية، لا تتبع، لا إعلانات**
 - **لا بيئات تشغيل خارجية** (بدون Electron أو Node.js أو Python أو iTunes)
 - **ملف تنفيذي أصلي واحد لنظام Windows** بمظهر Windows 11 الفاتح/الداكن وتكامل مع علبة النظام
 
 > **إخلاء مسؤولية:** تُعد "Apple" و"HomePod" و"HomePod mini" و"AirPlay" علامات تجارية لشركة Apple Inc. هذا المشروع برنامج مستقل مفتوح المصدر و**غير تابع لشركة Apple Inc.**
+
+---
+
+## البدء السريع (3 خطوات)
+
+1. نزّل **`HomePodForWindows.exe`** من [الموقع الإلكتروني](https://ishanp8761.github.io/homepod-for-windows/) أو [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. انقر نقراً مزدوجاً لفتحه (على نفس شبكة Wi-Fi الخاصة بمكبر الصوت).
+3. اختر مكبر الصوت من تبويب **Speakers** وانقر على **Connect**.
+
+تحتاج مساعدة؟ راجع [الأسئلة الشائعة (FAQ)](FAQ.md).
 
 ---
 
