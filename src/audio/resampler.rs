@@ -23,22 +23,6 @@ impl StereoResampler {
         }
     }
 
-    pub fn in_rate(&self) -> u32 {
-        self.in_rate
-    }
-
-    pub fn out_rate(&self) -> u32 {
-        self.out_rate
-    }
-
-    pub fn reset(&mut self, in_rate: u32, out_rate: u32) {
-        self.in_rate = in_rate.max(8_000);
-        self.out_rate = out_rate.max(8_000);
-        self.phase = 0.0;
-        self.history = [[0.0; 2]; 3];
-        self.has_history = false;
-    }
-
     /// Resample interleaved stereo `input` into `out` (cleared and reused by caller).
     pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
         out.clear();
