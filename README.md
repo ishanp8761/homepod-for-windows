@@ -70,8 +70,8 @@ Output: `target\x86_64-pc-windows-msvc\release\HomePodForWindows.exe`.
 
 ---
 
-## Contributing & License
+## Contributing, Legal & License
 
-If this project helps you, give it a ⭐ on GitHub so more Windows users can find it!
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Actively maintained — **v2 is coming soon!** If this project helps you, give it a ⭐ on GitHub!
+- [Contributing](CONTRIBUTING.md) · [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md)
+- MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
