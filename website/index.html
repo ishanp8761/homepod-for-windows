@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomePod for Windows — Stream PC Audio Over Wi-Fi</title>
+  <meta name="description" content="Lightweight, open-source native Windows app written in pure Rust to stream PC system audio wirelessly to AirPlay / RAOP speakers. Zero telemetry, zero bloat, one standalone .exe." />
+  <meta property="og:title" content="HomePod for Windows" />
+  <meta property="og:description" content="Stream Windows PC audio wirelessly to AirPlay / RAOP speakers over Wi-Fi. One tiny native .exe, zero bloat, zero telemetry." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ishanp8761.github.io/homepod-for-windows/" />
+  <meta name="theme-color" content="#0b0d12" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: rgba(255, 255, 255, 0.045);
+      --surface-hover: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f5f9;
+      --muted: #9aa4b5;
+      --accent: #3b9eff;
+      --accent-2: #7c6bff;
+      --ok: #34c759;
+      --warn: #f5a623;
+      --radius: 16px;
+      --max: 1080px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8fc;
+        --surface: rgba(255, 255, 255, 0.85);
+        --surface-hover: #ffffff;
+        --border: rgba(15, 23, 42, 0.10);
+        --text: #111827;
+        --muted: #526074;
+        --accent: #0067c0;
+        --accent-2: #5b4ce6;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .glow {
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 960px;
+      height: 540px;
+      background: radial-gradient(ellipse at center, rgba(59, 158, 255, 0.22), rgba(124, 107, 255, 0.10) 45%, transparent 72%);
+      filter: blur(50px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 42%, #8fd0ff 0%, #3b9eff 32%, #1d2230 36%, #131722 100%);
+      box-shadow: 0 0 18px rgba(59, 158, 255, 0.45);
+      border: 1px solid var(--border);
+    }
+
+    nav { display: flex; gap: 20px; align-items: center; }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      transition: color 0.15s;
+    }
+    nav a:hover { color: var(--text); }
+
+    .hero {
+      text-align: center;
+      padding: 72px 0 56px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5.2vw, 3.8rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      max-width: 820px;
+      margin: 0 auto 20px;
+    }
+
+    .gradient {
+      background: linear-gradient(95deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto 36px;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(59, 158, 255, 0.30);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(59, 158, 255, 0.42); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-hover); transform: translateY(-1px); }
+
+    .release-meta {
+      font-size: 0.86rem;
+      color: var(--muted);
+      min-height: 22px;
+    }
+    .release-meta a { color: var(--accent); text-decoration: none; }
+    .release-meta a:hover { text-decoration: underline; }
+
+    section { padding: 48px 0; }
+    h2 {
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .sec-lead {
+      color: var(--muted);
+      text-align: center;
+      max-width: 580px;
+      margin: 0 auto 32px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 0.94rem; }
+
+    .step-num {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(59, 158, 255, 0.16);
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th, td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.93rem;
+    }
+    tr:last-child td { border-bottom: none; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-ok { background: rgba(52, 199, 89, 0.16); color: var(--ok); }
+    .badge-warn { background: rgba(245, 166, 35, 0.16); color: var(--warn); }
+    .badge-no { background: rgba(154, 164, 181, 0.16); color: var(--muted); }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 10px;
+    }
+    summary { cursor: pointer; font-weight: 600; font-size: 0.98rem; }
+    details p { color: var(--muted); font-size: 0.93rem; margin-top: 10px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      margin-top: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 640px) {
+      nav a.hide-sm { display: none; }
+      .hero { padding: 48px 0 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true"></span>
+        <span>HomePod for Windows</span>
+      </a>
+      <nav>
+        <a class="hide-sm" href="#features">Features</a>
+        <a class="hide-sm" href="#quickstart">Quick Start</a>
+        <a class="hide-sm" href="#compatibility">Compatibility</a>
+        <a class="hide-sm" href="#faq">FAQ</a>
+        <a href="https://github.com/ishanp8761/homepod-for-windows" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="version-pill">Open-Source MIT · Pure Rust · Windows 10/11</span>
+        </div>
+        <h1>Stream Windows Audio <span class="gradient">Wirelessly Over Wi-Fi</span></h1>
+        <p class="subtitle">
+          A tiny, standalone native Windows app that sends your PC audio to AirPlay&nbsp;1 / RAOP speakers.
+          No installer, no cloud, no telemetry, no Electron bloat.
+        </p>
+
+        <div class="cta-row">
+          <a id="download-exe" class="btn btn-primary" href="https://github.com/ishanp8761/homepod-for-windows/releases/latest">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="download-label">Download for Windows (.exe)</span>
+          </a>
+          <a id="download-zip" class="btn btn-secondary" href="https://github.com/ishanp8761/homepod-for-windows/releases">
+            Portable ZIP &amp; Releases
+          </a>
+        </div>
+        <div class="release-meta" id="release-meta">
+          Fetching latest release from GitHub…
+        </div>
+      </section>
+
+      <section id="features">
+        <h2>Built for speed, privacy, and zero friction</h2>
+        <p class="sec-lead">Everything runs locally on your PC in one native Rust binary.</p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>One Standalone .exe</h3>
+            <p>Double-click and stream. No Electron, Node.js, Python, iTunes, or runtime installers required.</p>
+          </div>
+          <div class="card">
+            <h3>Lossless ALAC &amp; PCM</h3>
+            <p>Real-time WASAPI loopback capture with Hermite resampling, lock-free ring buffering, and ALAC or L16 PCM encoding.</p>
+          </div>
+          <div class="card">
+            <h3>Zero Telemetry</h3>
+            <p>100% local Wi-Fi only. No accounts, no tracking, no ads. Exported diagnostic logs automatically redact IPs and IDs.</p>
+          </div>
+          <div class="card">
+            <h3>Windows 11 Native UI</h3>
+            <p>Clean dark/light Fluent-inspired interface with system tray controls, close-to-tray, and global mute hotkey.</p>
+          </div>
+          <div class="card">
+            <h3>Stream-Only Mode</h3>
+            <p>Automatically mutes your PC speakers while streaming and cleanly restores your volume when you disconnect.</p>
+          </div>
+          <div class="card">
+            <h3>Smart Auto-Recovery</h3>
+            <p>Handles Wi-Fi drops, device switches, and sleep/wake cycles gracefully with automatic reconnection.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2>Up and running in 30 seconds</h2>
+        <p class="sec-lead">No setup wizard, no command line, no extra steps.</p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="step-num">1</div>
+            <h3>Download</h3>
+            <p>Grab <strong>HomePodForWindows.exe</strong> using the button above from GitHub Releases.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">2</div>
+            <h3>Open</h3>
+            <p>Double-click the file on Windows 10/11 while connected to the same Wi-Fi network as your speaker.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">3</div>
+            <h3>Connect</h3>
+            <p>Pick your speaker in the <strong>Speakers</strong> tab and click <strong>Connect</strong>. Play anything on your PC.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="compatibility">
+        <h2>Protocol Compatibility</h2>
+        <p class="sec-lead">Transparent, honest compatibility with AirPlay&nbsp;1 / RAOP receivers.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Device / Receiver</th>
+                <th>Protocol</th>
+                <th>Status</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Shairport Sync</strong> (Linux / Raspberry Pi)</td>
+                <td>RAOP (AirPlay 1)</td>
+                <td><span class="badge badge-ok">Supported</span></td>
+                <td>Works via mDNS or manual IP (5000 / 7000).</td>
+              </tr>
+              <tr>
+                <td><strong>AirPort Express</strong> / AirPlay 1 Speakers</td>
+                <td>RAOP (AirPlay 1)</td>
+                <td><span class="badge badge-ok">Supported</span></td>
+                <td>ALAC or uncompressed PCM (L16).</td>
+              </tr>
+              <tr>
+                <td><strong>OwnTone / AirPlay 1 Receivers</strong></td>
+                <td>RAOP (AirPlay 1)</td>
+                <td><span class="badge badge-ok">Supported</span></td>
+                <td>Standard RTSP / RTP / ALAC handshake.</td>
+              </tr>
+              <tr>
+                <td><strong>HomePod / HomePod mini</strong> (OS 14–18+)</td>
+                <td>AirPlay 2 (HAP)</td>
+                <td><span class="badge badge-warn">Auth-Gated</span></td>
+                <td>Often requires HAP pairing and rejects unauthenticated RAOP with 403.</td>
+              </tr>
+              <tr>
+                <td><strong>HomePod Stereo Pairs / Multi-Room</strong></td>
+                <td>AirPlay 2 (PTP + HAP)</td>
+                <td><span class="badge badge-no">Not Supported</span></td>
+                <td>Requires proprietary AirPlay 2 PTP timing &amp; HAP encryption.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="faq" style="max-width: 780px; margin: 0 auto;">
+        <h2>Frequently Asked Questions</h2>
+        <p class="sec-lead">Quick answers to the most common questions.</p>
+        <details>
+          <summary>My speaker isn't showing up automatically — what should I do?</summary>
+          <p>Verify your PC and speaker are on the same Wi-Fi network (not a guest network). Open <strong>Windows &amp; Firewall</strong> and click <strong>Setup Firewall Rule (UAC)</strong> to allow private-network UDP traffic, or connect directly by IP under <strong>Manual IP Connection</strong>.</p>
+        </details>
+        <details>
+          <summary>Is it safe? Do I need to trust a closed-source installer?</summary>
+          <p>No installer is needed. The entire codebase is open-source under the MIT License, scanned on every push with <code>cargo-audit</code>, <code>cargo-deny</code>, and Gitleaks, and releases include <code>SHA256SUMS.txt</code> so you can verify your download.</p>
+        </details>
+        <details>
+          <summary>Why do newer HomePod models return 403 Forbidden?</summary>
+          <p>Modern HomePod OS versions typically require AirPlay 2 HomeKit Accessory Protocol (HAP) pairing and FairPlay auth. This project implements a legitimate MIT-licensed AirPlay 1 / RAOP sender and surfaces 403 auth blocks honestly rather than faking support.</p>
+        </details>
+        <details>
+          <summary>Audio feels delayed or occasionally stutters.</summary>
+          <p>Switch latency presets in <strong>Audio &amp; Latency</strong>: choose <strong>Gaming (150&nbsp;ms)</strong> for lower delay or <strong>Music (1000&nbsp;ms)</strong> for rock-solid playback over busy Wi-Fi.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Open-source under the <a href="https://github.com/ishanp8761/homepod-for-windows/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        · <a href="https://github.com/ishanp8761/homepod-for-windows" target="_blank" rel="noopener">Star on GitHub</a>
+        · <a href="https://github.com/ishanp8761/homepod-for-windows/issues" target="_blank" rel="noopener">Report an Issue</a>
+      </p>
+      <p style="margin-top: 8px; opacity: 0.78;">
+        “Apple”, “HomePod”, “HomePod mini”, and “AirPlay” are trademarks of Apple Inc. Independent project, not affiliated with Apple Inc.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (async () => {
+      const repo = "ishanp8761/homepod-for-windows";
+      const metaEl = document.getElementById("release-meta");
+      const exeBtn = document.getElementById("download-exe");
+      const exeLabel = document.getElementById("download-label");
+      const zipBtn = document.getElementById("download-zip");
+      const pill = document.getElementById("version-pill");
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) throw new Error("No latest release");
+        const data = await res.json();
+        const tag = data.tag_name || "";
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const exe = assets.find(a => a.name.toLowerCase().endsWith(".exe"));
+        const zip = assets.find(a => a.name.toLowerCase().endsWith(".zip"));
+        const sums = assets.find(a => a.name === "SHA256SUMS.txt");
+
+        if (tag) pill.textContent = `Latest ${tag} · MIT License · Pure Rust`;
+        if (exe) {
+          exeBtn.href = exe.browser_download_url;
+          const mb = (exe.size / (1024 * 1024)).toFixed(1);
+          exeLabel.textContent = `Download ${tag} (.exe · ${mb} MB)`;
+        }
+        if (zip) {
+          zipBtn.href = zip.browser_download_url;
+          zipBtn.textContent = "Download Portable ZIP";
+        }
+        const parts = [];
+        if (tag) parts.push(`Windows 10/11 (x86_64) · ${tag}`);
+        if (sums) parts.push(`<a href="${sums.browser_download_url}" target="_blank" rel="noopener">SHA256SUMS.txt</a>`);
+        parts.push(`<a href="${data.html_url}" target="_blank" rel="noopener">Release notes</a>`);
+        metaEl.innerHTML = parts.join(" · ");
+      } catch {
+        metaEl.innerHTML = `Downloads hosted on <a href="https://github.com/${repo}/releases" target="_blank" rel="noopener">GitHub Releases</a> · Windows 10/11 (x86_64)`;
+      }
+    })();
+  </script>
+</body>
+</html>
