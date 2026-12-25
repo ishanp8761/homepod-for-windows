@@ -2,11 +2,23 @@
 
 Eine schlanke, quelloffene, eigenständige Windows-Desktop-Anwendung (`HomePodForWindows.exe`), geschrieben in reinem Rust, um Windows-Systemaudio (Spotify, Browser, Spiele, Discord usw.) drahtlos über lokales WLAN an AirPlay-/RAOP-Lautsprecher zu streamen.
 
+🌐 **[Website & Download](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Keine Cloud-Abhängigkeiten, keine Telemetrie, keine Werbung**
 - **Keine externen Laufzeitumgebungen** (kein Electron, Node.js, Python oder iTunes)
 - **Einzelne native Windows-Binärdatei** mit hellem/dunklem Windows-11-Design und System-Tray-Integration
 
 > **Hinweis:** „Apple“, „HomePod“, „HomePod mini“ und „AirPlay“ sind Marken von Apple Inc. Dieses Projekt ist unabhängige Open-Source-Software und **steht in keiner Verbindung zu Apple Inc.**
+
+---
+
+## Schnellstart (3 Schritte)
+
+1. **`HomePodForWindows.exe`** von der [Website](https://ishanp8761.github.io/homepod-for-windows/) oder den [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) herunterladen.
+2. Doppelklicken (im selben WLAN wie dein Lautsprecher).
+3. Lautsprecher unter **Speakers** auswählen und auf **Connect** klicken.
+
+Hilfe nötig? Siehe die [FAQ](FAQ.md).
 
 ---
 
