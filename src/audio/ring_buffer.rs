@@ -48,12 +48,6 @@ impl AudioRingProducer {
         self.inner.capacity
     }
 
-    pub fn available_write(&self) -> usize {
-        let head = self.inner.head.load(Ordering::Relaxed);
-        let tail = self.inner.tail.load(Ordering::Acquire);
-        self.inner.capacity.saturating_sub(head.wrapping_sub(tail))
-    }
-
     pub fn push_slice(&self, samples: &[f32]) -> usize {
         let head = self.inner.head.load(Ordering::Relaxed);
         let tail = self.inner.tail.load(Ordering::Acquire);
@@ -85,10 +79,6 @@ impl AudioRingProducer {
 }
 
 impl AudioRingConsumer {
-    pub fn capacity(&self) -> usize {
-        self.inner.capacity
-    }
-
     pub fn available_read(&self) -> usize {
         let head = self.inner.head.load(Ordering::Acquire);
         let tail = self.inner.tail.load(Ordering::Relaxed);
