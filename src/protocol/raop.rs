@@ -23,7 +23,7 @@ pub enum RaopError {
     #[error(
         "receiver rejected RAOP handshake with HTTP/RTSP {status} ({reason}). \
          Modern HomePod / AirPlay 2 devices often require HAP/FairPlay authentication \
-         which is not supported in this MIT-licensed RAOP v0.1.0 release."
+         which is not supported in this MIT-licensed RAOP v1.1.0 release."
     )]
     AuthOrAirPlay2Required { status: u16, reason: String },
     #[error("receiver returned RTSP error {status}: {reason}")]
