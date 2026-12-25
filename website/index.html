@@ -349,7 +349,7 @@
       <section class="hero">
         <div class="pill">
           <span class="dot" aria-hidden="true"></span>
-          <span id="version-pill">Open-Source MIT · Pure Rust · Windows 10/11</span>
+          <span id="version-pill">Open-Source MIT · Pure Rust · Actively Maintained · v2 Coming Soon</span>
         </div>
         <h1>Stream Windows Audio <span class="gradient">Wirelessly Over Wi-Fi</span></h1>
         <p class="subtitle">
@@ -498,11 +498,13 @@
     <footer>
       <p>
         Open-source under the <a href="https://github.com/ishanp8761/homepod-for-windows/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        · <a href="privacy.html">Privacy Policy</a>
+        · <a href="terms.html">Terms of Use</a>
         · <a href="https://github.com/ishanp8761/homepod-for-windows" target="_blank" rel="noopener">Star on GitHub</a>
         · <a href="https://github.com/ishanp8761/homepod-for-windows/issues" target="_blank" rel="noopener">Report an Issue</a>
       </p>
       <p style="margin-top: 8px; opacity: 0.78;">
-        “Apple”, “HomePod”, “HomePod mini”, and “AirPlay” are trademarks of Apple Inc. Independent project, not affiliated with Apple Inc.
+        Actively maintained — v2 is coming soon. “Apple”, “HomePod”, “HomePod mini”, and “AirPlay” are trademarks of Apple Inc. Independent project, not affiliated with Apple Inc.
       </p>
     </footer>
   </div>
@@ -538,7 +540,7 @@
         const zip = assets.find(a => a.name.toLowerCase().endsWith(".zip"));
         const sums = assets.find(a => a.name === "SHA256SUMS.txt");
 
-        if (tag) pill.textContent = `Latest ${tag} · MIT License · Pure Rust`;
+        if (tag) pill.textContent = `Latest ${tag} · Actively Maintained · v2 Coming Soon`;
         if (exe) {
           exeBtn.href = exe.browser_download_url;
           exeBtn.setAttribute("download", exe.name);
