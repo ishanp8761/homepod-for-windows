@@ -132,7 +132,7 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
 }
 
 fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspError> {
-    let mut raw = Vec::new();
+    let mut raw = Vec::with_capacity(128);
     let mut total = 0usize;
     loop {
         let avail = reader.fill_buf()?;
