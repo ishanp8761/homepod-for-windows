@@ -34,6 +34,7 @@ pub enum RaopError {
 
 pub struct RaopSession {
     tcp_stream: TcpStream,
+    tcp_reader: BufReader<TcpStream>,
     remote_ip: IpAddr,
     rtsp_uri: String,
     session_id: String,
@@ -118,7 +119,6 @@ impl RaopSession {
         check_rtsp_status(&opt_resp.status_code, &opt_resp.reason)?;
         cseq += 1;
 
-        let encoder = AudioEncoder::new(codec, sample_rate);
         let ip_ver = match local_ip {
             IpAddr::V4(_) => "IP4",
             IpAddr::V6(_) => "IP6",
@@ -132,7 +132,7 @@ impl RaopSession {
              m=audio 0 RTP/AVP 96\r\n\
              {codec_lines}",
             remote_ip = remote_addr.ip(),
-            codec_lines = encoder.sdp_codec_lines()
+            codec_lines = AudioEncoder::sdp_codec_lines_for(codec, sample_rate)
         );
 
         send_request(
@@ -207,6 +207,7 @@ impl RaopSession {
         let latency_frames = ((sample_rate as u64 * latency_ms as u64) / 1000) as u32;
         let mut session = Self {
             tcp_stream,
+            tcp_reader: reader,
             remote_ip: remote_addr.ip(),
             rtsp_uri,
             session_id,
@@ -302,7 +303,6 @@ impl RaopSession {
             -144.0
         };
         let body = format!("volume: {clamped:.6}\r\n");
-        let mut reader = BufReader::new(self.tcp_stream.try_clone()?);
         send_request(
             &mut &self.tcp_stream,
             "SET_PARAMETER",
@@ -315,13 +315,12 @@ impl RaopSession {
             Some(body.as_bytes()),
         )?;
         self.cseq += 1;
-        let resp = read_response(&mut reader)?;
+        let resp = read_response(&mut self.tcp_reader)?;
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
     pub fn flush(&mut self) -> Result<(), RaopError> {
         let rtp_info = format!("seq={};rtptime={}", self.seq, self.rtp_timestamp);
-        let mut reader = BufReader::new(self.tcp_stream.try_clone()?);
         send_request(
             &mut &self.tcp_stream,
             "FLUSH",
@@ -333,11 +332,11 @@ impl RaopSession {
         self.cseq += 1;
         self.first_audio_packet = true;
         self.retransmit.clear();
-        let resp = read_response(&mut reader)?;
+        let resp = read_response(&mut self.tcp_reader)?;
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
-    pub fn teardown(self) {
+    pub fn teardown(mut self) {
         let _ = send_request(
             &mut &self.tcp_stream,
             "TEARDOWN",
@@ -346,10 +345,7 @@ impl RaopSession {
             &[("Session", &self.session_id)],
             None,
         );
-        if let Ok(clone) = self.tcp_stream.try_clone() {
-            let mut reader = BufReader::new(clone);
-            let _ = read_response(&mut reader);
-        }
+        let _ = read_response(&mut self.tcp_reader);
     }
 }
 
