@@ -377,7 +377,8 @@ impl HomePodApp {
             if devices.is_empty() {
                 ui.label(
                     RichText::new(
-                        "Scanning local Wi-Fi for _raop._tcp.local. and _airplay._tcp.local. devices...",
+                        "Scanning local Wi-Fi for AirPlay / RAOP speakers... \
+                         Don't see yours? Try Setup Firewall Rule under Windows & Firewall, or enter its IP below.",
                     )
                     .weak(),
                 );
