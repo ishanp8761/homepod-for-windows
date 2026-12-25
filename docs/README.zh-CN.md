@@ -2,11 +2,23 @@
 
 一款轻量、开源、独立的 Windows 桌面应用（`HomePodForWindows.exe`），使用纯 Rust 编写，通过本地 Wi-Fi 将 Windows 系统音频（Spotify、浏览器、游戏、Discord 等）无线串流至 AirPlay/RAOP 扬声器。
 
+🌐 **[官方网站与下载](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **零云端依赖、零遥测、零广告**
 - **零外部运行时**（无需 Electron、Node.js、Python 或 iTunes）
 - **单一原生 Windows 可执行文件**，支持 Windows 11 浅色/深色主题与系统托盘集成
 
 > **免责声明：**“Apple”、“HomePod”、“HomePod mini” 和 “AirPlay” 是 Apple Inc. 的商标。本项目为独立开源软件，**与 Apple Inc. 无任何关联。**
+
+---
+
+## 快速开始（3 步）
+
+1. 从 [官方网站](https://ishanp8761.github.io/homepod-for-windows/) 或 [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) 下载 **`HomePodForWindows.exe`**。
+2. 确保电脑与扬声器处于同一 Wi-Fi 网络，双击运行即可。
+3. 在 **Speakers** 标签页中选择扬声器，点击 **Connect**。
+
+遇到问题？请查看 [FAQ](FAQ.md)。
 
 ---
 
