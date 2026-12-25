@@ -211,4 +211,21 @@ mod tests {
             Err(RtspError::BodyTooLarge(_))
         ));
     }
+
+    #[test]
+    fn send_request_strips_crlf_header_injection() {
+        let mut out = Vec::new();
+        send_request(
+            &mut out,
+            "OPTIONS",
+            "*",
+            1,
+            &[("X-Test\r\nInjected", "ok\r\nEvil: 1")],
+            None,
+        )
+        .expect("send request");
+        let text = String::from_utf8(out).expect("utf8");
+        assert!(text.contains("X-TestInjected: okEvil: 1\r\n"));
+        assert!(!text.contains("\r\nEvil:"));
+    }
 }
