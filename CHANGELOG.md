@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 - Added `PRIVACY.md`, `TERMS.md`, `website/privacy.html`, and `website/terms.html` (linked from `website/index.html`, `website/sitemap.xml`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `docs/FAQ.md`).
 - Added in-app **Updates** card in `Diagnostics & Logs` with a **Check for Updates** button (opens official GitHub Releases in the browser — zero background telemetry) and active-maintenance / v2 notice.
 - Added `.github/dependabot.yml` for weekly Cargo and GitHub Actions updates.
+- Added `workflow_dispatch` and bundled `PRIVACY.md` and `TERMS.md` in `.github/workflows/release.yml`.
+- Added `homepage` and `documentation` URLs in `Cargo.toml` and GitHub Stars badge in `README.md`.
 
 ### Fixed
 - Added scoped `cargo-deny` license exception for `epaint_default_fonts` (`OFL-1.1` and `LicenseRef-UFL-1.0`) and removed unused license allowances from `deny.toml`.
@@ -17,6 +19,8 @@ All notable changes to this project will be documented in this file.
 - Used `CARGO_PKG_VERSION` for RTSP `User-Agent`, startup log version, and updated stale `v0.1.0` strings in `raop.rs` and `app.rs`.
 
 ### Changed
+- Verified zero background telemetry across the entire codebase; renamed UI label to **Live Pipeline Stats (Local Only)**.
+- Enabled `TCP_NODELAY` on the RTSP control socket in `src/protocol/raop.rs` and preallocated the line buffer in `src/protocol/rtsp.rs`.
 - Removed unused helper methods in `src/audio/encoder.rs`, `src/audio/resampler.rs`, and `src/audio/ring_buffer.rs`.
 - Reduced steady-state allocations and CPU work across `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, `rtsp::read_bounded_line`, `RaopSession`, `AudioEncoder::sdp_codec_lines_for`, `converter.rs`, `test_tone.rs`, `hotkey.rs`, `pipeline.rs`, and `generate_app_icon`.
 - Improved shutdown responsiveness during WASAPI error retry backoff and reconnect backoff (`wait_or_stop`).
