@@ -1,6 +1,7 @@
 # HomePod for Windows
 
 [![CI](https://github.com/ishanp8761/homepod-for-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/ishanp8761/homepod-for-windows/actions/workflows/ci.yml)
+[![GitHub Stars](https://img.shields.io/github/stars/ishanp8761/homepod-for-windows?style=flat)](https://github.com/ishanp8761/homepod-for-windows/stargazers)
 [![Latest Release](https://img.shields.io/github/v/release/ishanp8761/homepod-for-windows)](https://github.com/ishanp8761/homepod-for-windows/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4.svg)](#quick-start)
@@ -10,7 +11,7 @@
 🌐 **[Website & One-Click Download](https://ishanp8761.github.io/homepod-for-windows/)**
 
 - **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or iTunes)
-- **Private by design** — zero cloud, zero telemetry, zero ads, local Wi-Fi only
+- **Private by design** — zero cloud, zero background telemetry, zero ads, local Wi-Fi only
 - **Built for daily use** — Windows 11 dark/light UI, system tray, global mute hotkey, and lossless ALAC audio
 
 > **Disclaimer:** "Apple", "HomePod", "HomePod mini", and "AirPlay" are trademarks of Apple Inc. This project is independent open-source software and is **not affiliated with or endorsed by Apple Inc.**
@@ -72,6 +73,6 @@ Output: `target\x86_64-pc-windows-msvc\release\HomePodForWindows.exe`.
 
 ## Contributing, Legal & License
 
-Actively maintained — **v2 is coming soon!** If this project helps you, give it a ⭐ on GitHub!
+Actively maintained — **v2 is coming soon!** If this project helps you, give it a ⭐ on GitHub and share it with fellow Windows + AirPlay users!
 - [Contributing](CONTRIBUTING.md) · [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md)
 - MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
