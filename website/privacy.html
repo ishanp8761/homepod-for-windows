@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — HomePod for Windows</title>
+  <meta name="description" content="Privacy Policy for HomePod for Windows. Zero telemetry, zero tracking, 100% local Wi-Fi streaming." />
+  <link rel="canonical" href="https://ishanp8761.github.io/homepod-for-windows/privacy.html" />
+  <style>
+    :root { --bg:#090b10; --surface:rgba(255,255,255,.045); --border:rgba(255,255,255,.10); --text:#f3f5f9; --muted:#9aa4b5; --accent:#3b9eff; }
+    @media (prefers-color-scheme: light) { :root { --bg:#f6f8fc; --surface:#fff; --border:rgba(15,23,42,.10); --text:#111827; --muted:#526074; --accent:#0067c0; } }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; padding:40px 20px; }
+    main { max-width:760px; margin:0 auto; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:36px; }
+    h1 { font-size:2rem; margin-bottom:6px; }
+    h2 { font-size:1.2rem; margin:24px 0 8px; }
+    p { color:var(--muted); margin-bottom:10px; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .meta { font-size:.9rem; color:var(--muted); margin-bottom:24px; }
+    footer { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:.9rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective date: December 25, 2026</p>
+
+    <h2>Data We Collect</h2>
+    <p><strong>None.</strong> HomePod for Windows does not collect, store, transmit, or sell personal data, usage analytics, telemetry, crash reports, or audio recordings.</p>
+
+    <h2>Local Network Only</h2>
+    <p>All device discovery and audio streaming happen strictly on your local Wi-Fi / LAN using mDNS (UDP 5353), RTSP (TCP), and RAOP (RTP/UDP).</p>
+
+    <h2>Diagnostic Logs</h2>
+    <p>When you click <strong>Copy Redacted Logs</strong>, IPv4/IPv6 addresses, MAC/device IDs, and authentication headers are automatically redacted before copying to your clipboard.</p>
+
+    <h2>Updates</h2>
+    <p>The app never checks for updates in the background. Clicking <strong>Check for Updates</strong> simply opens the official GitHub Releases page in your browser.</p>
+
+    <h2>Credentials</h2>
+    <p>Optional device secrets are stored via Windows Credential Manager — never in plaintext config files.</p>
+
+    <footer>
+      <a href="index.html">← Back to Home</a> · <a href="terms.html">Terms of Use</a> · <a href="https://github.com/ishanp8761/homepod-for-windows">GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>
