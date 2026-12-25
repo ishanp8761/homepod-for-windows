@@ -7,6 +7,8 @@
 
 **Stream your Windows PC audio wirelessly to AirPlay / RAOP speakers over Wi-Fi — one tiny native `.exe`, zero bloat.**
 
+🌐 **[Website & One-Click Download](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or iTunes)
 - **Private by design** — zero cloud, zero telemetry, zero ads, local Wi-Fi only
 - **Built for daily use** — Windows 11 dark/light UI, system tray, global mute hotkey, and lossless ALAC audio
@@ -17,7 +19,7 @@
 
 ## Quick Start
 
-1. Download **`HomePodForWindows.exe`** from [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+1. Download **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
 2. Double-click it (same Wi-Fi network as your speaker).
 3. Pick your speaker under **Speakers** and click **Connect**.
 
