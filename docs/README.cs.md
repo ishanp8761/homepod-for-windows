@@ -2,11 +2,23 @@
 
 Lehká, open-source, samostatná desktopová aplikace pro Windows (`HomePodForWindows.exe`), napsaná čistě v jazyce Rust, která umožňuje bezdrátově streamovat systémový zvuk Windows (Spotify, prohlížeče, hry, Discord atd.) přes místní Wi-Fi do reproduktorů AirPlay/RAOP.
 
+🌐 **[Web & Stažení](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Žádné cloudové závislosti, žádná telemetrie, žádné reklamy**
 - **Žádné externí běhové prostředí** (bez Electronu, Node.js, Pythonu nebo iTunes)
 - **Jediný nativní Windows binární soubor** se světlým/tmavým motivem Windows 11 a integrací do oznamovací oblasti
 
 > **Prohlášení:** „Apple“, „HomePod“, „HomePod mini“ a „AirPlay“ jsou ochranné známky společnosti Apple Inc. Tento projekt je nezávislý open-source software a **není spojen se společností Apple Inc.**
+
+---
+
+## Rychlý start (3 kroky)
+
+1. Stáhněte **`HomePodForWindows.exe`** z [webu](https://ishanp8761.github.io/homepod-for-windows/) nebo z [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Dvakrát klikněte na soubor (na stejné Wi-Fi síti jako reproduktor).
+3. Vyberte reproduktor na kartě **Speakers** a klikněte na **Connect**.
+
+Potřebujete poradit? Podívejte se do [FAQ](FAQ.md).
 
 ---
 
