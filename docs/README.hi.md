@@ -2,11 +2,23 @@
 
 एक हल्का, ओपन-सोर्स और स्टैंडअलोन Windows डेस्कटॉप ऐप (`HomePodForWindows.exe`), जिसे शुद्ध Rust में लिखा गया है ताकि स्थानीय Wi-Fi पर Windows पीसी सिस्टम ऑडियो (Spotify, ब्राउज़र, गेम, Discord आदि) को AirPlay/RAOP स्पीकर पर वायरलेस रूप से स्ट्रीम किया जा सके।
 
+🌐 **[वेबसाइट और डाउनलोड](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **कोई क्लाउड निर्भरता नहीं, कोई टेलीमेट्री नहीं, कोई विज्ञापन नहीं**
 - **कोई बाहरी रनटाइम नहीं** (Electron, Node.js, Python या iTunes की आवश्यकता नहीं)
 - **एकल नेटिव Windows बाइनरी** — Windows 11 डार्क/लाइट थीम और सिस्टम ट्रे एकीकरण के साथ
 
 > **अस्वीकरण:** "Apple", "HomePod", "HomePod mini" और "AirPlay" Apple Inc. के ट्रेडमार्क हैं। यह प्रोजेक्ट स्वतंत्र ओपन-सोर्स सॉफ़्टवेयर है और **Apple Inc. से संबद्ध नहीं है।**
+
+---
+
+## त्वरित शुरुआत (3 चरण)
+
+1. [वेबसाइट](https://ishanp8761.github.io/homepod-for-windows/) या [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) से **`HomePodForWindows.exe`** डाउनलोड करें।
+2. अपने स्पीकर वाले ही Wi-Fi नेटवर्क पर इसे डबल-क्लिक करके खोलें।
+3. **Speakers** टैब में अपना स्पीकर चुनें और **Connect** पर क्लिक करें।
+
+मदद चाहिए? [FAQ](FAQ.md) देखें।
 
 ---
 
