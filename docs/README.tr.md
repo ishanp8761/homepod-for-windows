@@ -2,11 +2,23 @@
 
 Yerel Wi-Fi üzerinden Windows PC sistem sesini (Spotify, tarayıcılar, oyunlar, Discord vb.) AirPlay/RAOP hoparlörlere kablosuz olarak aktarmak için saf Rust ile yazılmış hafif, açık kaynaklı, bağımsız bir Windows masaüstü uygulaması (`HomePodForWindows.exe`).
 
+🌐 **[Web Sitesi ve İndirme](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Bulut bağımlılığı yok, telemetri yok, reklam yok**
 - **Harici çalışma zamanı yok** (Electron, Node.js, Python veya iTunes gerektirmez)
 - **Tek yerel Windows yürütülebilir dosyası** — Windows 11 açık/koyu tema ve sistem tepsisi entegrasyonu
 
 > **Sorumluluk Reddi:** "Apple", "HomePod", "HomePod mini" ve "AirPlay", Apple Inc. şirketinin ticari markalarıdır. Bu proje bağımsız bir açık kaynak yazılımıdır ve **Apple Inc. ile bağlantılı değildir.**
+
+---
+
+## Hızlı Başlangıç (3 Adım)
+
+1. **`HomePodForWindows.exe`** dosyasını [web sitesinden](https://ishanp8761.github.io/homepod-for-windows/) veya [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) sayfasından indirin.
+2. Hoparlörünüzle aynı Wi-Fi ağındayken dosyaya çift tıklayın.
+3. **Speakers** sekmesinden hoparlörünüzü seçin ve **Connect** düğmesine tıklayın.
+
+Yardıma mı ihtiyacınız var? [SSS (FAQ)](FAQ.md) sayfasına bakın.
 
 ---
 
