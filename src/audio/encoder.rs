@@ -63,16 +63,20 @@ impl AudioEncoder {
         }
     }
 
-    pub fn sdp_codec_lines(&self) -> String {
-        match self.codec {
+    pub fn sdp_codec_lines_for(codec: CodecPreference, sample_rate: u32) -> String {
+        match codec {
             CodecPreference::Alac => format!(
                 "a=rtpmap:96 AppleLossless\r\n\
                  a=fmtp:96 {frames} 0 16 40 10 14 2 255 0 0 {sr}\r\n",
                 frames = RAOP_FRAMES_PER_PACKET,
-                sr = self.sample_rate
+                sr = sample_rate
             ),
-            CodecPreference::PcmL16 => format!("a=rtpmap:96 L16/{sr}/2\r\n", sr = self.sample_rate),
+            CodecPreference::PcmL16 => format!("a=rtpmap:96 L16/{sr}/2\r\n", sr = sample_rate),
         }
+    }
+
+    pub fn sdp_codec_lines(&self) -> String {
+        Self::sdp_codec_lines_for(self.codec, self.sample_rate)
     }
 }
 
