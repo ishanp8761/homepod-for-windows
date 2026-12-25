@@ -92,7 +92,10 @@ impl HomePodApp {
 
         logging::record_event(
             "INFO",
-            "HomePod for Windows v0.1.0 initialized (local-only, zero telemetry).",
+            format!(
+                "HomePod for Windows v{} initialized (local-only, zero telemetry).",
+                env!("CARGO_PKG_VERSION")
+            ),
         );
 
         Self {
@@ -325,7 +328,7 @@ impl HomePodApp {
         card_frame(ui).show(ui, |ui| {
             ui.label(RichText::new("Protocol Compatibility (AirPlay / RAOP)").strong());
             ui.label(
-                "This MIT-licensed v0.1.0 release implements standard AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM). \
+                "This MIT-licensed v1.1.0 release implements standard AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM). \
                  AirPlay 1/RAOP receivers (Shairport Sync, AirPort Express, compatible speakers) work directly. \
                  Modern HomePod / HomePod mini firmware may require AirPlay 2 HomeKit/FairPlay authentication and reject legacy RAOP.",
             );
