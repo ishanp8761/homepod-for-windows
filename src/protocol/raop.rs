@@ -72,6 +72,7 @@ impl RaopSession {
             .ok_or_else(|| RaopError::ResolveFailed(addr_str.clone()))?;
 
         let tcp_stream = TcpStream::connect_timeout(&remote_addr, Duration::from_secs(5))?;
+        let _ = tcp_stream.set_nodelay(true);
         tcp_stream.set_read_timeout(Some(Duration::from_secs(5)))?;
         tcp_stream.set_write_timeout(Some(Duration::from_secs(5)))?;
         let local_ip = tcp_stream.local_addr()?.ip();
