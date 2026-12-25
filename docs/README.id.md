@@ -2,11 +2,23 @@
 
 Aplikasi desktop Windows ringan, sumber terbuka, dan mandiri (`HomePodForWindows.exe`) yang ditulis sepenuhnya dengan Rust untuk mengalirkan audio sistem Windows (Spotify, peramban, game, Discord, dll.) secara nirkabel melalui Wi-Fi lokal ke speaker AirPlay/RAOP.
 
+🌐 **[Situs Web & Unduhan](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Tanpa ketergantungan cloud, tanpa telemetri, tanpa iklan**
 - **Tanpa runtime eksternal** (tanpa Electron, Node.js, Python, atau iTunes)
 - **Satu biner Windows native** dengan tema terang/gelap Windows 11 dan integrasi system tray
 
 > **Penafian:** "Apple", "HomePod", "HomePod mini", dan "AirPlay" adalah merek dagang dari Apple Inc. Proyek ini adalah perangkat lunak sumber terbuka independen dan **tidak berafiliasi dengan atau didukung oleh Apple Inc.**
+
+---
+
+## Mulai Cepat (3 Langkah)
+
+1. Unduh **`HomePodForWindows.exe`** dari [situs web](https://ishanp8761.github.io/homepod-for-windows/) atau [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Klik dua kali file tersebut (terhubung ke jaringan Wi-Fi yang sama dengan speaker Anda).
+3. Pilih speaker Anda di tab **Speakers** lalu klik **Connect**.
+
+Butuh bantuan? Lihat [FAQ](FAQ.md).
 
 ---
 
