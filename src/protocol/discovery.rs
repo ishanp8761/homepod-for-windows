@@ -262,6 +262,10 @@ mod tests {
             ProtocolCapability::AirPlay2AuthLikely
         );
         assert_eq!(
+            classify_capability("homepod", None, true),
+            ProtocolCapability::AirPlay2AuthLikely
+        );
+        assert_eq!(
             classify_capability("ShairportSync", Some("0x5A7FFFF7,0xE"), true),
             ProtocolCapability::RaopCompatible
         );
