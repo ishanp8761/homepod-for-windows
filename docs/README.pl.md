@@ -2,11 +2,23 @@
 
 Lekka, otwartoźródłowa i samodzielna aplikacja desktopowa dla systemu Windows (`HomePodForWindows.exe`), napisana w czystym Rust, służąca do bezprzewodowego przesyłania dźwięku systemowego Windows (Spotify, przeglądarki, gry, Discord itp.) do głośników AirPlay/RAOP przez lokalne Wi-Fi.
 
+🌐 **[Strona i pobieranie](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Zero zależności od chmury, zero telemetrii, zero reklam**
 - **Brak zewnętrznych środowisk uruchomieniowych** (bez Electron, Node.js, Python i iTunes)
 - **Pojedynczy natywny plik wykonywalny Windows** z jasnym/ciemnym motywem Windows 11 i ikoną w zasobniku systemowym
 
 > **Zastrzeżenie:** „Apple”, „HomePod”, „HomePod mini” i „AirPlay” są znakami towarowymi firmy Apple Inc. Ten projekt jest niezależnym oprogramowaniem open source i **nie jest powiązany z firmą Apple Inc.**
+
+---
+
+## Szybki start (3 kroki)
+
+1. Pobierz **`HomePodForWindows.exe`** ze [strony](https://ishanp8761.github.io/homepod-for-windows/) lub z [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Kliknij plik dwukrotnie (w tej samej sieci Wi-Fi co głośnik).
+3. Wybierz głośnik w zakładce **Speakers** i kliknij **Connect**.
+
+Potrzebujesz pomocy? Sprawdź [FAQ](FAQ.md).
 
 ---
 
