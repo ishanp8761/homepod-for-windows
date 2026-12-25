@@ -1,4 +1,4 @@
-use std::f32::consts::PI;
+use std::f32::consts::TAU;
 
 pub struct TestToneGenerator {
     sample_rate: u32,
@@ -27,10 +27,11 @@ impl TestToneGenerator {
         let count = frames.min(self.remaining_frames);
         out.reserve(count * 2);
 
-        let sr = self.sample_rate as f32;
+        let inv_sr = 1.0 / self.sample_rate as f32;
+        let inv_total = 1.0 / self.total_frames as f32;
         for _ in 0..count {
             let elapsed = self.total_frames - self.remaining_frames;
-            let progress = (elapsed as f32) / (self.total_frames as f32);
+            let progress = (elapsed as f32) * inv_total;
 
             let freq = if progress < 0.33 {
                 440.0
@@ -41,15 +42,15 @@ impl TestToneGenerator {
             };
 
             let env = if progress < 0.05 {
-                progress / 0.05
+                progress * 20.0
             } else if progress > 0.90 {
-                (1.0 - progress) / 0.10
+                (1.0 - progress) * 10.0
             } else {
                 1.0
             };
 
-            let sample = (self.phase * 2.0 * PI).sin() * 0.25 * env;
-            self.phase = (self.phase + freq / sr) % 1.0;
+            let sample = (self.phase * TAU).sin() * 0.25 * env;
+            self.phase = (self.phase + freq * inv_sr) % 1.0;
 
             out.push(sample);
             out.push(sample);
