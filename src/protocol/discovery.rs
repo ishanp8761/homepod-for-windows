@@ -129,7 +129,7 @@ pub fn manual_device(
 ) -> Result<DiscoveredDevice, String> {
     let trimmed = host.trim();
     if trimmed.is_empty() {
-        return Err("IP address or hostname cannot be empty.".into());
+        return Err("Please enter a speaker IP address (for example: 192.168.1.50).".into());
     }
     if port == 0 {
         return Err("Port must be between 1 and 65535.".into());
