@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -44,6 +45,8 @@ jobs:
           Copy-Item "LICENSE" "$stage/LICENSE"
           Copy-Item "THIRD_PARTY_NOTICES.md" "$stage/THIRD_PARTY_NOTICES.md"
           Copy-Item "SECURITY.md" "$stage/SECURITY.md"
+          Copy-Item "PRIVACY.md" "$stage/PRIVACY.md"
+          Copy-Item "TERMS.md" "$stage/TERMS.md"
 
           $zipPath = "dist/HomePodForWindows-${{ github.ref_name }}-x86_64-windows.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -Force
