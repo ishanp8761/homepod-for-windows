@@ -287,7 +287,12 @@ mod windows_impl {
                     } else {
                         tracing::error!("WASAPI capture error ({err}); retrying in 500 ms...");
                     }
-                    thread::sleep(Duration::from_millis(500));
+                    for _ in 0..10 {
+                        if stop_flag.load(Ordering::Relaxed) {
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(50));
+                    }
                 }
             }
         }
