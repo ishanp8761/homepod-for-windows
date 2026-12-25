@@ -696,7 +696,7 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Live Pipeline Telemetry (Local Only)").strong());
+            ui.label(RichText::new("Live Pipeline Stats (Local Only)").strong());
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(format!("Packets sent: {}", stats.packets_sent));
