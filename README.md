@@ -5,6 +5,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/ishanp8761/homepod-for-windows)](https://github.com/ishanp8761/homepod-for-windows/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4.svg)](#quick-start)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-Verify%20Hash-394EFF.svg)](https://www.virustotal.com/gui/home/upload)
 
 **Stream your Windows PC audio wirelessly to AirPlay / RAOP speakers over Wi-Fi — one tiny native `.exe`, zero bloat.**
 
@@ -12,7 +13,7 @@
 
 - **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or iTunes)
 - **Private by design** — zero cloud, zero background telemetry, zero ads, local Wi-Fi only
-- **Built for daily use** — Windows 11 dark/light UI, system tray, global mute hotkey, and lossless ALAC audio
+- **Transparent & verifiable** — `SHA256SUMS.txt` on every release; check any build on [VirusTotal](https://www.virustotal.com/gui/home/upload)
 
 > **Disclaimer:** "Apple", "HomePod", "HomePod mini", and "AirPlay" are trademarks of Apple Inc. This project is independent open-source software and is **not affiliated with or endorsed by Apple Inc.**
 
