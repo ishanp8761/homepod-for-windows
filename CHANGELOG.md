@@ -8,12 +8,15 @@ All notable changes to this project will be documented in this file.
 - Added scoped `cargo-deny` license exception for `epaint_default_fonts` (`OFL-1.1` and `LicenseRef-UFL-1.0`) and removed unused license allowances from `deny.toml`.
 - Matched removed mDNS services in `src/protocol/discovery.rs` by exact instance name instead of substring to avoid evicting unrelated speakers.
 - Zeroed temporary secret heap buffer after `CredWriteW` and enforced Windows Credential Manager's 2560-byte blob limit in `src/platform/credentials.rs`.
-- Used `CARGO_PKG_VERSION` for the RTSP `User-Agent` header in `src/protocol/rtsp.rs`.
+- Explicitly checked `KSDATAFORMAT_SUBTYPE_PCM` for `WAVE_FORMAT_EXTENSIBLE` streams in `src/audio/wasapi.rs` to prevent decoding non-PCM bitstreams as noise.
+- Used `CARGO_PKG_VERSION` for RTSP `User-Agent`, startup log version, and updated stale `v0.1.0` strings in `raop.rs` and `app.rs`.
 
 ### Changed
-- Reduced steady-state allocations in `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, and `rtsp::read_bounded_line`.
-- Streamlined `AudioEncoder::encode_packet`, `StereoResampler::process`, `audio_ring_buffer`, and `AppConfig` path helpers.
+- Reduced steady-state allocations and CPU work across `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, `rtsp::read_bounded_line`, `RaopSession`, `AudioEncoder::sdp_codec_lines_for`, `converter.rs`, `test_tone.rs`, `hotkey.rs`, `pipeline.rs`, and `generate_app_icon`.
+- Improved shutdown responsiveness during WASAPI error retry backoff and reconnect backoff (`wait_or_stop`).
+- Extracted `to_wide` UTF-16 helpers in `autostart.rs` and `firewall.rs`.
 - Added Swedish, Vietnamese, Indonesian, and Czech README translations under `docs/`.
+- Added concise `README.md` badges/Quick Start, `docs/FAQ.md`, `.editorconfig`, `CODE_OF_CONDUCT.md`, and GitHub issue/PR templates.
 
 ## [1.1.0] - 2026-12-22
 
