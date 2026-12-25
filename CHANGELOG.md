@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Added beginner-friendly `docs/GETTING_STARTED.md` guide covering download, SmartScreen first launch, speaker setup, latency tips, and clean uninstall.
 - Added `PRIVACY.md`, `TERMS.md`, `website/privacy.html`, and `website/terms.html` (linked from `website/index.html`, `website/sitemap.xml`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `docs/FAQ.md`).
 - Added in-app **Updates** card in `Diagnostics & Logs` with a **Check for Updates** button (opens official GitHub Releases in the browser — zero background telemetry) and active-maintenance / v2 notice.
 - Added `.github/dependabot.yml` for weekly Cargo and GitHub Actions updates.
-- Added `workflow_dispatch` and bundled `PRIVACY.md` and `TERMS.md` in `.github/workflows/release.yml`.
+- Added `workflow_dispatch`, normalized ZIP tag names, and bundled `GETTING_STARTED.md`, `FAQ.md`, `PRIVACY.md`, and `TERMS.md` in `.github/workflows/release.yml`.
 - Added `homepage` and `documentation` URLs in `Cargo.toml` and GitHub Stars badge in `README.md`.
 
 ### Fixed
@@ -20,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Verified zero background telemetry across the entire codebase; renamed UI label to **Live Pipeline Stats (Local Only)**.
+- Improved user-facing messages in `firewall.rs`, `discovery.rs`, `app.rs`, `README.md`, and `website/index.html` (SmartScreen tip + uninstall instructions).
 - Enabled `TCP_NODELAY` on the RTSP control socket in `src/protocol/raop.rs` and preallocated the line buffer in `src/protocol/rtsp.rs`.
 - Removed unused helper methods in `src/audio/encoder.rs`, `src/audio/resampler.rs`, and `src/audio/ring_buffer.rs`.
 - Reduced steady-state allocations and CPU work across `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, `rtsp::read_bounded_line`, `RaopSession`, `AudioEncoder::sdp_codec_lines_for`, `converter.rs`, `test_tone.rs`, `hotkey.rs`, `pipeline.rs`, and `generate_app_icon`.
