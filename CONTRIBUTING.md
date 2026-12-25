@@ -18,3 +18,6 @@ cargo audit
 cargo deny check advisories licenses bans sources
 cargo build --release --target x86_64-pc-windows-msvc
 ```
+
+## Policies
+- [Code of Conduct](CODE_OF_CONDUCT.md) · [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md)
