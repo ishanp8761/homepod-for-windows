@@ -16,5 +16,9 @@ Open **Audio & Latency**:
 ## My PC speakers are muted after streaming
 In **Stream only** mode, local speakers are muted automatically while streaming and restored on disconnect or exit. If the app was force-closed, simply unmute your Windows playback device from the taskbar volume icon.
 
-## Need to report a bug?
-Open the **Diagnostics & Logs** tab and click **Copy Redacted Logs** — IPs, MAC/device IDs, and auth headers are automatically stripped before you paste them into a GitHub issue.
+## How do I check for updates?
+Open **Diagnostics & Logs → Updates** and click **Check for Updates**. No background checks or telemetry are ever sent. *(This project is actively maintained — v2 is coming soon!)*
+
+## Privacy, Terms & Bug Reports
+- [Privacy Policy](../PRIVACY.md) · [Terms of Use](../TERMS.md)
+- To report a bug, open **Diagnostics & Logs → Copy Redacted Logs** (IPs, MAC/device IDs, and auth headers are automatically stripped).
