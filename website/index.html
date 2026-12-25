@@ -3,13 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HomePod for Windows — Stream PC Audio Over Wi-Fi</title>
-  <meta name="description" content="Lightweight, open-source native Windows app written in pure Rust to stream PC system audio wirelessly to AirPlay / RAOP speakers. Zero telemetry, zero bloat, one standalone .exe." />
-  <meta property="og:title" content="HomePod for Windows" />
-  <meta property="og:description" content="Stream Windows PC audio wirelessly to AirPlay / RAOP speakers over Wi-Fi. One tiny native .exe, zero bloat, zero telemetry." />
+  <title>HomePod for Windows — Free AirPlay / RAOP Audio Streamer (.exe)</title>
+  <meta name="description" content="Download HomePod for Windows: a free, lightweight, open-source Windows app written in Rust to stream PC system audio wirelessly over Wi-Fi to AirPlay / RAOP speakers. One standalone .exe, zero telemetry, zero bloat." />
+  <meta name="keywords" content="HomePod for Windows, AirPlay for Windows, stream Windows audio to AirPlay, RAOP Windows, wireless PC speakers, Shairport Sync Windows, open source AirPlay sender" />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="HomePod for Windows Contributors" />
+  <link rel="canonical" href="https://ishanp8761.github.io/homepod-for-windows/" />
+  <meta property="og:title" content="HomePod for Windows — Stream PC Audio Over Wi-Fi" />
+  <meta property="og:description" content="Free, open-source native Windows app to stream PC audio wirelessly to AirPlay / RAOP speakers. One tiny standalone .exe, zero bloat, zero telemetry." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ishanp8761.github.io/homepod-for-windows/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="HomePod for Windows" />
+  <meta name="twitter:description" content="Stream Windows PC audio wirelessly to AirPlay / RAOP speakers over Wi-Fi. Free, open-source, pure Rust." />
   <meta name="theme-color" content="#0b0d12" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "HomePod for Windows",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "MultimediaApplication",
+    "description": "Lightweight, open-source Windows desktop app written in pure Rust to wirelessly stream PC system audio over local Wi-Fi via AirPlay / RAOP.",
+    "url": "https://ishanp8761.github.io/homepod-for-windows/",
+    "downloadUrl": "https://github.com/ishanp8761/homepod-for-windows/releases/latest",
+    "softwareVersion": "1.1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <style>
     :root {
       --bg: #090b10;
@@ -29,7 +55,7 @@
     @media (prefers-color-scheme: light) {
       :root {
         --bg: #f6f8fc;
-        --surface: rgba(255, 255, 255, 0.85);
+        --surface: rgba(255, 255, 255, 0.88);
         --surface-hover: #ffffff;
         --border: rgba(15, 23, 42, 0.10);
         --text: #111827;
@@ -278,6 +304,13 @@
     summary { cursor: pointer; font-weight: 600; font-size: 0.98rem; }
     details p { color: var(--muted); font-size: 0.93rem; margin-top: 10px; }
 
+    code {
+      background: var(--surface-hover);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.88em;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 28px 0 44px;
@@ -326,7 +359,7 @@
         <div class="cta-row">
           <a id="download-exe" class="btn btn-primary" href="https://github.com/ishanp8761/homepod-for-windows/releases/latest">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="download-label">Download for Windows (.exe)</span>
+            <span id="download-label">Download Latest (.exe)</span>
           </a>
           <a id="download-zip" class="btn btn-secondary" href="https://github.com/ishanp8761/homepod-for-windows/releases">
             Portable ZIP &amp; Releases
@@ -447,8 +480,8 @@
           <p>Verify your PC and speaker are on the same Wi-Fi network (not a guest network). Open <strong>Windows &amp; Firewall</strong> and click <strong>Setup Firewall Rule (UAC)</strong> to allow private-network UDP traffic, or connect directly by IP under <strong>Manual IP Connection</strong>.</p>
         </details>
         <details>
-          <summary>Is it safe? Do I need to trust a closed-source installer?</summary>
-          <p>No installer is needed. The entire codebase is open-source under the MIT License, scanned on every push with <code>cargo-audit</code>, <code>cargo-deny</code>, and Gitleaks, and releases include <code>SHA256SUMS.txt</code> so you can verify your download.</p>
+          <summary>Is it safe? How can I verify my download?</summary>
+          <p>The entire codebase is open-source under the MIT License, scanned on every push with <code>cargo-audit</code>, <code>cargo-deny</code>, and Gitleaks. Releases include <code>SHA256SUMS.txt</code> — verify on Windows with <code>Get-FileHash HomePodForWindows.exe -Algorithm SHA256</code>.</p>
         </details>
         <details>
           <summary>Why do newer HomePod models return 403 Forbidden?</summary>
@@ -482,12 +515,22 @@
       const zipBtn = document.getElementById("download-zip");
       const pill = document.getElementById("version-pill");
 
-      try {
-        const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      async function fetchLatestRelease() {
+        const latest = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
           headers: { Accept: "application/vnd.github+json" }
         });
-        if (!res.ok) throw new Error("No latest release");
-        const data = await res.json();
+        if (latest.ok) return latest.json();
+        const all = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=5`, {
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!all.ok) throw new Error("Releases unavailable");
+        const list = await all.json();
+        if (!Array.isArray(list) || list.length === 0) throw new Error("No releases yet");
+        return list.find(r => Array.isArray(r.assets) && r.assets.length > 0) || list[0];
+      }
+
+      try {
+        const data = await fetchLatestRelease();
         const tag = data.tag_name || "";
         const assets = Array.isArray(data.assets) ? data.assets : [];
         const exe = assets.find(a => a.name.toLowerCase().endsWith(".exe"));
@@ -497,11 +540,18 @@
         if (tag) pill.textContent = `Latest ${tag} · MIT License · Pure Rust`;
         if (exe) {
           exeBtn.href = exe.browser_download_url;
+          exeBtn.setAttribute("download", exe.name);
           const mb = (exe.size / (1024 * 1024)).toFixed(1);
-          exeLabel.textContent = `Download ${tag} (.exe · ${mb} MB)`;
+          const readyText = `Download ${tag} (.exe · ${mb} MB)`;
+          exeLabel.textContent = readyText;
+          exeBtn.addEventListener("click", () => {
+            exeLabel.textContent = `Starting ${tag} download…`;
+            setTimeout(() => { exeLabel.textContent = readyText; }, 3500);
+          });
         }
         if (zip) {
           zipBtn.href = zip.browser_download_url;
+          zipBtn.setAttribute("download", zip.name);
           zipBtn.textContent = "Download Portable ZIP";
         }
         const parts = [];
