@@ -1,0 +1,29 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in HomePod for Windows
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App Version
+      placeholder: v1.1.0
+    validations:
+      required: true
+  - type: input
+    id: speaker
+    attributes:
+      label: Target Speaker / Receiver
+      placeholder: e.g., Shairport Sync 4.x, AirPort Express, HomePod mini (OS 18)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Diagnostic Logs
+      description: Use Diagnostics & Logs -> Copy Redacted Logs (IPs and device IDs are removed automatically).
+      render: text
