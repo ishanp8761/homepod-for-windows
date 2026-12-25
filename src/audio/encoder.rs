@@ -4,7 +4,6 @@ use alac_encoder::{AlacEncoder, FormatDescription};
 
 pub struct AudioEncoder {
     codec: CodecPreference,
-    sample_rate: u32,
     input_desc: FormatDescription,
     alac: AlacEncoder,
     pcm_bytes_scratch: Vec<u8>,
@@ -22,7 +21,6 @@ impl AudioEncoder {
 
         Self {
             codec,
-            sample_rate,
             input_desc,
             alac,
             pcm_bytes_scratch: Vec::with_capacity(
@@ -30,14 +28,6 @@ impl AudioEncoder {
             ),
             max_alac_size,
         }
-    }
-
-    pub fn codec(&self) -> CodecPreference {
-        self.codec
-    }
-
-    pub fn sample_rate(&self) -> u32 {
-        self.sample_rate
     }
 
     pub fn encode_packet(&mut self, stereo_i16: &[i16], out: &mut Vec<u8>) -> usize {
@@ -73,10 +63,6 @@ impl AudioEncoder {
             ),
             CodecPreference::PcmL16 => format!("a=rtpmap:96 L16/{sr}/2\r\n", sr = sample_rate),
         }
-    }
-
-    pub fn sdp_codec_lines(&self) -> String {
-        Self::sdp_codec_lines_for(self.codec, self.sample_rate)
     }
 }
 
