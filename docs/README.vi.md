@@ -2,11 +2,23 @@
 
 Ứng dụng desktop Windows nhẹ, mã nguồn mở, độc lập (`HomePodForWindows.exe`), được viết hoàn toàn bằng Rust để truyền âm thanh hệ thống Windows (Spotify, trình duyệt, trò chơi, Discord, v.v.) không dây qua Wi-Fi nội bộ đến loa AirPlay/RAOP.
 
+🌐 **[Trang web & Tải xuống](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Không phụ thuộc đám mây, không thu thập dữ liệu (telemetry), không quảng cáo**
 - **Không cần runtime bên ngoài** (không Electron, Node.js, Python hay iTunes)
 - **Một tệp thực thi Windows gốc duy nhất** với giao diện sáng/tối phong cách Windows 11 và khay hệ thống
 
 > **Tuyên bố miễn trừ trách nhiệm:** "Apple", "HomePod", "HomePod mini" và "AirPlay" là thương hiệu của Apple Inc. Dự án này là phần mềm mã nguồn mở độc lập và **không liên kết hoặc được Apple Inc. xác nhận.**
+
+---
+
+## Bắt đầu nhanh (3 bước)
+
+1. Tải **`HomePodForWindows.exe`** từ [trang web](https://ishanp8761.github.io/homepod-for-windows/) hoặc [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Nhấp đúp để chạy (cùng mạng Wi-Fi với loa của bạn).
+3. Chọn loa trong mục **Speakers** và nhấn **Connect**.
+
+Cần hỗ trợ? Xem [FAQ](FAQ.md).
 
 ---
 
