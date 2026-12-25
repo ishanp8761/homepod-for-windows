@@ -10,6 +10,16 @@ A lightweight, open-source, standalone Windows desktop application (`HomePodForW
 
 ---
 
+## Quick Start (No Setup Required)
+
+1. Go to the [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) page.
+2. Download **`HomePodForWindows.exe`** (or the portable `.zip` if you prefer).
+3. Double-click **`HomePodForWindows.exe`** — no installer, runtime, or extra software is needed.
+4. Make sure your PC and speaker are on the same Wi-Fi network, pick your speaker in the **Speakers** tab, and click **Connect**.
+5. *(Optional)* If Windows Firewall blocks audio packets, open the **Windows & Firewall** tab and click the button to allow private-network UDP traffic automatically.
+
+---
+
 ## Translations
 
 - [العربية](docs/README.ar.md) · [Čeština](docs/README.cs.md) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [हिन्दी](docs/README.hi.md) · [Bahasa Indonesia](docs/README.id.md) · [Italiano](docs/README.it.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Nederlands](docs/README.nl.md) · [Polski](docs/README.pl.md) · [Português](docs/README.pt.md) · [Русский](docs/README.ru.md) · [Svenska](docs/README.sv.md) · [Türkçe](docs/README.tr.md) · [Українська](docs/README.uk.md) · [Tiếng Việt](docs/README.vi.md) · [简体中文](docs/README.zh-CN.md)
