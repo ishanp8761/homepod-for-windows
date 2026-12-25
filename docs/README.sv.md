@@ -2,11 +2,23 @@
 
 En lättviktig, fristående Windows-skrivbordsapp med öppen källkod (`HomePodForWindows.exe`), skriven i ren Rust, för att trådlöst strömma systemljud från Windows (Spotify, webbläsare, spel, Discord m.m.) till AirPlay/RAOP-högtalare över lokalt Wi-Fi.
 
+🌐 **[Webbplats & Nedladdning](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Inga molnberoenden, ingen telemetri, inga annonser**
 - **Inga externa körmiljöer** (ingen Electron, Node.js, Python eller iTunes)
 - **En enda inbyggd Windows-binär** med ljust/mörkt Windows 11-tema och integrering i systemfältet
 
 > **Ansvarsfriskrivning:** "Apple", "HomePod", "HomePod mini" och "AirPlay" är varumärken som tillhör Apple Inc. Detta projekt är oberoende programvara med öppen källkod och är **inte anslutet till eller godkänt av Apple Inc.**
+
+---
+
+## Snabbstart (3 steg)
+
+1. Ladda ner **`HomePodForWindows.exe`** från [webbplatsen](https://ishanp8761.github.io/homepod-for-windows/) eller [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Dubbelklicka på filen (ansluten till samma Wi-Fi-nätverk som högtalaren).
+3. Välj högtalare under **Speakers** och klicka på **Connect**.
+
+Behöver du hjälp? Se [FAQ](FAQ.md).
 
 ---
 
