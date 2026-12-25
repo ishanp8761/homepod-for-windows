@@ -2,11 +2,23 @@
 
 Une application de bureau Windows légère, open source et autonome (`HomePodForWindows.exe`), écrite en Rust pur, pour diffuser sans fil l'audio système Windows (Spotify, navigateurs, jeux, Discord, etc.) vers des enceintes AirPlay/RAOP via Wi-Fi local.
 
+🌐 **[Site web et Téléchargement](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Zéro dépendance cloud, zéro télémétrie, zéro publicité**
 - **Aucun runtime externe** (ni Electron, ni Node.js, ni Python, ni iTunes)
 - **Binaire Windows natif unique** avec thème clair/sombre Windows 11 et intégration dans la zone de notification
 
 > **Avis :** « Apple », « HomePod », « HomePod mini » et « AirPlay » sont des marques déposées d'Apple Inc. Ce projet est un logiciel open source indépendant et **n'est pas affilié à Apple Inc.**
+
+---
+
+## Démarrage rapide (3 étapes)
+
+1. Téléchargez **`HomePodForWindows.exe`** depuis le [site web](https://ishanp8761.github.io/homepod-for-windows/) ou [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Double-cliquez dessus (sur le même réseau Wi-Fi que votre enceinte).
+3. Choisissez votre enceinte dans **Speakers** et cliquez sur **Connect**.
+
+Besoin d'aide ? Consultez la [FAQ](FAQ.md).
 
 ---
 
