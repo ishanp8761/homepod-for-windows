@@ -311,7 +311,7 @@ impl eframe::App for HomePodApp {
                     ActiveTab::Speakers => self.render_speakers_tab(ui, &conn_state),
                     ActiveTab::AudioAndLatency => self.render_audio_tab(ui, &conn_state),
                     ActiveTab::WindowsAndFirewall => self.render_windows_tab(ui),
-                    ActiveTab::Diagnostics => self.render_diagnostics_tab(ui, &stats),
+                    ActiveTab::Diagnostics => self.render_diagnostics_tab(ctx, ui, &stats),
                 }
             });
         });
@@ -666,9 +666,35 @@ impl HomePodApp {
 
     fn render_diagnostics_tab(
         &mut self,
+        ctx: &egui::Context,
         ui: &mut egui::Ui,
         stats: &crate::pipeline::PipelineStats,
     ) {
+        card_frame(ui).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Updates").strong());
+                    ui.label(
+                        RichText::new(format!(
+                            "Current version: v{} • Actively maintained — v2 is coming soon!",
+                            env!("CARGO_PKG_VERSION")
+                        ))
+                        .small()
+                        .weak(),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Check for Updates").clicked() {
+                        ctx.open_url(egui::OpenUrl::new_tab(
+                            "https://github.com/ishanp8761/homepod-for-windows/releases/latest",
+                        ));
+                        self.status_toast = Some("Opened releases page to check for updates.".into());
+                    }
+                });
+            });
+        });
+        ui.add_space(10.0);
+
         card_frame(ui).show(ui, |ui| {
             ui.label(RichText::new("Live Pipeline Telemetry (Local Only)").strong());
             ui.add_space(4.0);
