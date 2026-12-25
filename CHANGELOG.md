@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Added `docs/SHOWCASE.md` launch post templates (GitHub topics, Hacker News, Reddit, and X/Twitter).
+- Added inline SVG favicons to `website/index.html`, `website/privacy.html`, and `website/terms.html`.
+- Added unit tests for RTSP CRLF header-injection stripping (`src/protocol/rtsp.rs`) and case-insensitive HomePod classification (`src/protocol/discovery.rs`).
 - Added beginner-friendly `docs/GETTING_STARTED.md` guide covering download, SmartScreen first launch, speaker setup, latency tips, and clean uninstall.
 - Added `PRIVACY.md`, `TERMS.md`, `website/privacy.html`, and `website/terms.html` (linked from `website/index.html`, `website/sitemap.xml`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `docs/FAQ.md`).
 - Added in-app **Updates** card in `Diagnostics & Logs` with a **Check for Updates** button (opens official GitHub Releases in the browser — zero background telemetry) and active-maintenance / v2 notice.
@@ -13,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - Added `homepage` and `documentation` URLs in `Cargo.toml` and GitHub Stars badge in `README.md`.
 
 ### Fixed
+- Removed stale `chrono` entry and documented `epaint_default_fonts` licenses in `THIRD_PARTY_NOTICES.md`.
 - Added scoped `cargo-deny` license exception for `epaint_default_fonts` (`OFL-1.1` and `LicenseRef-UFL-1.0`) and removed unused license allowances from `deny.toml`.
 - Matched removed mDNS services in `src/protocol/discovery.rs` by exact instance name instead of substring to avoid evicting unrelated speakers.
 - Zeroed temporary secret heap buffer after `CredWriteW` and enforced Windows Credential Manager's 2560-byte blob limit in `src/platform/credentials.rs`.
@@ -20,6 +24,7 @@ All notable changes to this project will be documented in this file.
 - Used `CARGO_PKG_VERSION` for RTSP `User-Agent`, startup log version, and updated stale `v0.1.0` strings in `raop.rs` and `app.rs`.
 
 ### Changed
+- Extracted `DEFAULT_HOTKEY` constant in `src/config.rs`.
 - Verified zero background telemetry across the entire codebase; renamed UI label to **Live Pipeline Stats (Local Only)**.
 - Improved user-facing messages in `firewall.rs`, `discovery.rs`, `app.rs`, `README.md`, and `website/index.html` (SmartScreen tip + uninstall instructions).
 - Enabled `TCP_NODELAY` on the RTSP control socket in `src/protocol/raop.rs` and preallocated the line buffer in `src/protocol/rtsp.rs`.
