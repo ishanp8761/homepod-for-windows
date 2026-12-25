@@ -21,10 +21,10 @@
 ## Quick Start
 
 1. Download **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Double-click it (same Wi-Fi network as your speaker).
+2. Double-click it (same Wi-Fi network as your speaker). If SmartScreen appears, click **More info → Run anyway**.
 3. Pick your speaker under **Speakers** and click **Connect**.
 
-Stuck? See the short [FAQ & Troubleshooting](docs/FAQ.md).
+Full guide: [Getting Started](docs/GETTING_STARTED.md) · Troubleshooting: [FAQ](docs/FAQ.md) · To uninstall, simply delete the `.exe`.
 
 ---
 
