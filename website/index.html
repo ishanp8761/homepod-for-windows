@@ -485,8 +485,8 @@
           <p>Verify your PC and speaker are on the same Wi-Fi network (not a guest network). Open <strong>Windows &amp; Firewall</strong> and click <strong>Setup Firewall Rule (UAC)</strong> to allow private-network UDP traffic, or connect directly by IP under <strong>Manual IP Connection</strong>.</p>
         </details>
         <details>
-          <summary>Is it safe? How can I verify my download?</summary>
-          <p>The entire codebase is open-source under the MIT License, scanned on every push with <code>cargo-audit</code>, <code>cargo-deny</code>, and Gitleaks. Releases include <code>SHA256SUMS.txt</code> — verify on Windows with <code>Get-FileHash HomePodForWindows.exe -Algorithm SHA256</code>.</p>
+          <summary>Is it safe? How can I verify my download on VirusTotal?</summary>
+          <p>The entire codebase is open-source under the MIT License, scanned on every push with <code>cargo-audit</code>, <code>cargo-deny</code>, and Gitleaks. Releases include <code>SHA256SUMS.txt</code> — verify on Windows with <code>Get-FileHash HomePodForWindows.exe -Algorithm SHA256</code> or upload/check the hash on <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>.</p>
         </details>
         <details>
           <summary>Why do newer HomePod models return 403 Forbidden?</summary>
@@ -506,6 +506,7 @@
     <footer>
       <p>
         Open-source under the <a href="https://github.com/ishanp8761/homepod-for-windows/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        · <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>
         · <a href="privacy.html">Privacy Policy</a>
         · <a href="terms.html">Terms of Use</a>
         · <a href="https://github.com/ishanp8761/homepod-for-windows" target="_blank" rel="noopener">Star on GitHub</a>
@@ -568,6 +569,7 @@
         const parts = [];
         if (tag) parts.push(`Windows 10/11 (x86_64) · ${tag}`);
         if (sums) parts.push(`<a href="${sums.browser_download_url}" target="_blank" rel="noopener">SHA256SUMS.txt</a>`);
+        parts.push(`<a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>`);
         parts.push(`<a href="${data.html_url}" target="_blank" rel="noopener">Release notes</a>`);
         metaEl.innerHTML = parts.join(" · ");
       } catch {
