@@ -5,6 +5,7 @@ use thiserror::Error;
 
 pub const MIN_LATENCY_MS: u32 = 100;
 pub const MAX_LATENCY_MS: u32 = 2000;
+const DEFAULT_HOTKEY: &str = "Ctrl+Shift+H";
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
@@ -129,7 +130,7 @@ impl Default for AppConfig {
             theme: ThemeMode::System,
             start_with_windows: false,
             minimize_to_tray: true,
-            global_hotkey: "Ctrl+Shift+H".to_string(),
+            global_hotkey: DEFAULT_HOTKEY.to_string(),
         }
     }
 }
@@ -145,7 +146,7 @@ impl AppConfig {
             self.target_sample_rate = 44_100;
         }
         if self.global_hotkey.trim().is_empty() {
-            self.global_hotkey = "Ctrl+Shift+H".to_string();
+            self.global_hotkey = DEFAULT_HOTKEY.to_string();
         }
     }
 
@@ -238,7 +239,7 @@ mod tests {
         assert_eq!(cfg.latency_ms, MAX_LATENCY_MS);
         assert!((cfg.volume - 0.75).abs() < f32::EPSILON);
         assert_eq!(cfg.target_sample_rate, 44_100);
-        assert_eq!(cfg.global_hotkey, "Ctrl+Shift+H");
+        assert_eq!(cfg.global_hotkey, DEFAULT_HOTKEY);
     }
 
     #[test]
