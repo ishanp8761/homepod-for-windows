@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Added `PRIVACY.md`, `TERMS.md`, `website/privacy.html`, and `website/terms.html` (linked from `website/index.html`, `website/sitemap.xml`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, and `docs/FAQ.md`).
+- Added in-app **Updates** card in `Diagnostics & Logs` with a **Check for Updates** button (opens official GitHub Releases in the browser — zero background telemetry) and active-maintenance / v2 notice.
+- Added `.github/dependabot.yml` for weekly Cargo and GitHub Actions updates.
+
 ### Fixed
 - Added scoped `cargo-deny` license exception for `epaint_default_fonts` (`OFL-1.1` and `LicenseRef-UFL-1.0`) and removed unused license allowances from `deny.toml`.
 - Matched removed mDNS services in `src/protocol/discovery.rs` by exact instance name instead of substring to avoid evicting unrelated speakers.
@@ -12,11 +17,12 @@ All notable changes to this project will be documented in this file.
 - Used `CARGO_PKG_VERSION` for RTSP `User-Agent`, startup log version, and updated stale `v0.1.0` strings in `raop.rs` and `app.rs`.
 
 ### Changed
+- Removed unused helper methods in `src/audio/encoder.rs`, `src/audio/resampler.rs`, and `src/audio/ring_buffer.rs`.
 - Reduced steady-state allocations and CPU work across `RetransmitBuffer::store`, `export_redacted_logs`, `rtsp::send_request`, `rtsp::read_bounded_line`, `RaopSession`, `AudioEncoder::sdp_codec_lines_for`, `converter.rs`, `test_tone.rs`, `hotkey.rs`, `pipeline.rs`, and `generate_app_icon`.
 - Improved shutdown responsiveness during WASAPI error retry backoff and reconnect backoff (`wait_or_stop`).
 - Extracted `to_wide` UTF-16 helpers in `autostart.rs` and `firewall.rs`.
-- Added Swedish, Vietnamese, Indonesian, and Czech README translations under `docs/`.
-- Added concise `README.md` badges/Quick Start, `docs/FAQ.md`, `.editorconfig`, `CODE_OF_CONDUCT.md`, and GitHub issue/PR templates.
+- Synced all 19 translated READMEs under `docs/` with the 3-step Quick Start and live website downloader link.
+- Added `docs/FAQ.md`, `.editorconfig`, `CODE_OF_CONDUCT.md`, GitHub Pages website, and issue/PR templates.
 
 ## [1.1.0] - 2026-12-22
 
