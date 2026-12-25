@@ -2,11 +2,23 @@
 
 Легкий, автономний застосунок з відкритим вихідним кодом для Windows (`HomePodForWindows.exe`), написаний на чистому Rust для бездротової потокової передачі системного аудіо Windows (Spotify, браузери, ігри, Discord тощо) на колонки AirPlay/RAOP через локальний Wi-Fi.
 
+🌐 **[Сайт і завантаження](https://ishanp8761.github.io/homepod-for-windows/)**
+
 - **Без хмарних залежностей, телеметрії та реклами**
 - **Без зовнішніх середовищ виконання** (без Electron, Node.js, Python і iTunes)
 - **Єдиний нативний виконуваний файл Windows** зі світлою/темною темою Windows 11 та інтеграцією в системний трей
 
 > **Примітка:** «Apple», «HomePod», «HomePod mini» і «AirPlay» є торговельними марками Apple Inc. Цей проєкт є незалежним ПЗ з відкритим вихідним кодом і **не пов'язаний з Apple Inc.**
+
+---
+
+## Швидкий старт (3 кроки)
+
+1. Завантажте **`HomePodForWindows.exe`** із [сайту](https://ishanp8761.github.io/homepod-for-windows/) або з [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Двічі клацніть файл (ПК і колонка мають бути в одній мережі Wi-Fi).
+3. Виберіть колонку на вкладці **Speakers** і натисніть **Connect**.
+
+Потрібна допомога? Дивіться [FAQ](FAQ.md).
 
 ---
 
