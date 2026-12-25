@@ -177,6 +177,8 @@ mod windows_impl {
     const WAVE_FORMAT_IEEE_FLOAT: u16 = 3;
     const WAVE_FORMAT_EXTENSIBLE: u16 = 0xFFFE;
 
+    const KSDATAFORMAT_SUBTYPE_PCM: windows::core::GUID =
+        windows::core::GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
     const KSDATAFORMAT_SUBTYPE_IEEE_FLOAT: windows::core::GUID =
         windows::core::GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
 
@@ -224,9 +226,9 @@ mod windows_impl {
                 let sub = ext.SubFormat;
                 if sub == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT && wf.wBitsPerSample == 32 {
                     SampleFormat::F32
-                } else if wf.wBitsPerSample == 16 {
+                } else if sub == KSDATAFORMAT_SUBTYPE_PCM && wf.wBitsPerSample == 16 {
                     SampleFormat::I16
-                } else if wf.wBitsPerSample == 32 {
+                } else if sub == KSDATAFORMAT_SUBTYPE_PCM && wf.wBitsPerSample == 32 {
                     SampleFormat::I32
                 } else {
                     return None;
