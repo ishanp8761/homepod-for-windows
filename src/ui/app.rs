@@ -689,7 +689,8 @@ impl HomePodApp {
                         ctx.open_url(egui::OpenUrl::new_tab(
                             "https://github.com/ishanp8761/homepod-for-windows/releases/latest",
                         ));
-                        self.status_toast = Some("Opened releases page to check for updates.".into());
+                        self.status_toast =
+                            Some("Opened releases page to check for updates.".into());
                     }
                 });
             });
