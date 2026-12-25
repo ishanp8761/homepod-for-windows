@@ -1,0 +1,23 @@
+# Privacy Policy
+
+**Effective date:** December 25, 2026
+
+HomePod for Windows is designed to be private by default.
+
+## Data We Collect
+**None.** HomePod for Windows does **not** collect, store, transmit, or sell any personal data, usage analytics, telemetry, crash reports, or audio recordings.
+
+## Local Network Only
+All audio streaming and device discovery happen exclusively over your local Wi-Fi / LAN (mDNS UDP 5353, RTSP TCP, and RAOP RTP/UDP).
+
+## Diagnostic Logs
+If you choose to click **Copy Redacted Logs**, the app automatically strips IPv4/IPv6 addresses, MAC/device IDs, and authentication headers before placing the text on your clipboard. Nothing is sent automatically.
+
+## Checking for Updates
+The app does not phone home or check for updates in the background. Clicking **Check for Updates** simply opens the official GitHub Releases page in your web browser.
+
+## Credentials
+If optional device credentials are stored, they are saved securely inside Windows Credential Manager — never in plaintext config files.
+
+## Contact
+Questions? Open an issue or discussion at https://github.com/ishanp8761/homepod-for-windows.
