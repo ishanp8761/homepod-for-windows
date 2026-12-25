@@ -89,7 +89,10 @@ fn run_netsh_elevated(args: &str) -> Result<(), String> {
         )
     };
     if (hinst.0 as isize) <= 32 {
-        return Err("UAC elevation was cancelled or failed to launch netsh.exe.".into());
+        return Err(
+            "Permission prompt was cancelled. You can retry anytime from Windows & Firewall."
+                .into(),
+        );
     }
     Ok(())
 }
