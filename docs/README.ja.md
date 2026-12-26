@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## ライセンス
 
 MIT ライセンス — [LICENSE](../LICENSE) および [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) を参照してください。
+
+---
+
+> **v1.2.0+（2027年を通じて継続更新）：** 8言語対応（EN / ES / FR / DE / RU / HI / ZH-CN / JA）の Windows インストーラーおよび v2 ロードマップ基盤を追加しました。
