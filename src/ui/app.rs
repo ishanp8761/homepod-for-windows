@@ -750,6 +750,10 @@ impl HomePodApp {
                         self.status_toast =
                             Some("Copied logs with IPs & device IDs redacted.".into());
                     }
+                    if ui.button("Clear Logs").clicked() {
+                        logging::clear_logs();
+                        self.status_toast = Some("Event log cleared.".into());
+                    }
                 });
             });
             ui.add_space(6.0);
