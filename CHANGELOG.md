@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added (v2 Roadmap Foundation)
+- Added HAP TLV8 encoder/decoder and transient pairing state machine primitives (`src/protocol/hap.rs`).
+- Added multi-room `SharedEncodedFrame` (`Arc<[u8]>`) fan-out and `MultiRoomTarget` with per-speaker volume and latency offsets (`src/protocol/multiroom.rs`).
+- Added `AudioSourceMode` for system vs per-application loopback capture (`src/audio/source.rs`).
+- Added `MediaMetadata` and DMAP/DAAP payload encoding for RTSP `SET_PARAMETER` (`src/platform/media.rs`).
+- Added cross-platform `SystemEvent` lifecycle enum for sleep/wake, network, and audio device changes (`src/platform/power.rs`).
+- Added Linux platform module (`src/platform/linux.rs`) and packaging scripts under `installer/linux/` (`.desktop`, `install.sh`, `build-deb.sh`, `build-appimage.sh`).
+- Added `remembered_devices`, `auto_connect_on_launch`, and per-speaker `latency_offset_ms` in `src/config.rs`.
+- Added collapsible **Stream Details (v2 Diagnostics)** drawer in `Diagnostics & Logs` (`src/ui/app.rs`) and `jitter_ms`/`retransmits` fields in `PipelineStats` (`src/pipeline.rs`).
+- Added `x86_64-unknown-linux-gnu` target to `deny.toml`.
+
 ### Added
 - Added quick `-` / `+` 5% volume step buttons (`Speakers`), **Reset Audio Defaults** (`Audio & Latency`), and **Clear Logs** (`Diagnostics & Logs`).
 - Added `AppConfig::nudge_volume`, `AppConfig::reset_audio_defaults`, and `logging::clear_logs` helpers with unit tests.
