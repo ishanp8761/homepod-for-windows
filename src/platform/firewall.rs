@@ -25,7 +25,9 @@ pub fn build_remove_rule_args() -> String {
 
 #[cfg(target_os = "windows")]
 pub fn check_rule_exists() -> bool {
+    use std::os::windows::process::CommandExt;
     use std::process::Command;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     Command::new("netsh")
         .args([
             "advfirewall",
@@ -34,6 +36,7 @@ pub fn check_rule_exists() -> bool {
             "rule",
             &format!("name={FIREWALL_RULE_NAME}"),
         ])
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)

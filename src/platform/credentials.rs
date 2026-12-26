@@ -16,7 +16,7 @@ pub enum CredentialError {
 
 fn target_name(device_id: &str) -> Result<String, CredentialError> {
     let clean = device_id.trim();
-    if clean.is_empty() || clean.len() > 128 {
+    if clean.is_empty() || clean.len() > 128 || clean.chars().any(char::is_control) {
         return Err(CredentialError::InvalidKey);
     }
     Ok(format!("{CREDENTIAL_PREFIX}{clean}"))
@@ -139,4 +139,21 @@ pub fn delete_secret(device_id: &str) -> Result<(), CredentialError> {
 pub fn delete_secret(device_id: &str) -> Result<(), CredentialError> {
     let _ = target_name(device_id)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn target_name_validates_key_bounds_and_control_chars() {
+        assert!(target_name("").is_err());
+        assert!(target_name("   ").is_err());
+        assert!(target_name("bad\nkey").is_err());
+        assert!(target_name(&"a".repeat(129)).is_err());
+        assert_eq!(
+            target_name("AA:BB:CC").unwrap(),
+            "HomePodForWindows:AA:BB:CC"
+        );
+    }
 }
