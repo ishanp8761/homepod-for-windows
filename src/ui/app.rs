@@ -120,13 +120,16 @@ impl HomePodApp {
 
     fn connect_device(&mut self, dev: DiscoveredDevice) {
         self.selected_device = Some(dev.clone());
-        self.config.last_device = Some(SavedDevice {
+        let saved = SavedDevice {
             name: dev.name.clone(),
             host: dev.host.clone(),
             port: dev.port,
             model: dev.model.clone(),
             device_id: Some(dev.id.clone()),
-        });
+            latency_offset_ms: 0,
+        };
+        self.config.last_device = Some(saved.clone());
+        self.config.remember_device(saved);
         let _ = self.config.save();
 
         self.pipeline.start(
@@ -737,6 +740,15 @@ impl HomePodApp {
                     if stats.local_muted { "Yes" } else { "No" }
                 ));
             });
+            ui.add_space(6.0);
+            egui::CollapsingHeader::new("Stream Details (v2 Diagnostics)")
+                .default_open(false)
+                .show(ui, |ui| {
+                    ui.label(format!("Codec: {}", self.config.codec.label()));
+                    ui.label("Encryption: Plain RAOP (AirPlay 1)");
+                    ui.label(format!("Network jitter: {} ms", stats.jitter_ms));
+                    ui.label(format!("RTP retransmits: {}", stats.retransmits));
+                });
         });
         ui.add_space(10.0);
 
