@@ -33,3 +33,9 @@ No installer, no accounts, and no extra software required.
 HomePod for Windows is completely portable:
 1. *(Optional)* Turn off **Start with Windows** and click **Remove Firewall Rule (Uninstall Cleanup)** in the **Windows & Firewall** tab.
 2. Delete `HomePodForWindows.exe`.
+
+---
+
+## Multi-Language Installer (v1.2.0+)
+
+Download `HomePodForWindows-Setup-v1.2.0-x86_64.exe` to choose English, Spanish, French, German, Russian, Hindi, Simplified Chinese, or Japanese during setup. Your choice carries into the app via `--lang`.
