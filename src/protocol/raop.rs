@@ -315,8 +315,8 @@ impl RaopSession {
             ],
             Some(body.as_bytes()),
         )?;
-        self.cseq += 1;
         let resp = read_response(&mut self.tcp_reader)?;
+        self.cseq = self.cseq.wrapping_add(1);
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
@@ -330,7 +330,7 @@ impl RaopSession {
             &[("Session", &self.session_id), ("RTP-Info", &rtp_info)],
             None,
         )?;
-        self.cseq += 1;
+        self.cseq = self.cseq.wrapping_add(1);
         self.first_audio_packet = true;
         self.retransmit.clear();
         let resp = read_response(&mut self.tcp_reader)?;
