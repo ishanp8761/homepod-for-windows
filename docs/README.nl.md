@@ -47,3 +47,7 @@ De gecompileerde binary bevindt zich op `target\x86_64-pc-windows-msvc\release\H
 ## Licentie
 
 MIT-licentie — zie [LICENSE](../LICENSE) en [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (actief onderhouden gedurende 2027):** Windows-installatieprogramma in 8 talen (EN, ES, FR, DE, RU, HI, ZH-CN, JA) en basis voor de v2-roadmap beschikbaar.
