@@ -18,3 +18,7 @@ Use HomePod for Windows only on networks and audio receivers you own or have per
 
 ## Changes
 We may update these terms as the project evolves (including future `v2` releases). Continued use of the software constitutes acceptance of any updated terms.
+
+---
+
+> **v1.2.0+ Note:** Applies equally to the multi-language Windows installer, portable `.exe`, and Linux packaging scripts.
