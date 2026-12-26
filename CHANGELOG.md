@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- Added multi-language support (`src/i18n.rs`) and in-app language selector for English, Spanish (`Español`), French (`Français`), German (`Deutsch`), Russian (`Русский`), Hindi (`हिन्दी`), Simplified Chinese (`简体中文`), and Japanese (`日本語`).
+- Added Windows system font fallback loader (`src/ui/theme.rs`) for crisp Hindi, Chinese, and Japanese rendering (`Nirmala UI`, `Microsoft YaHei`, `Yu Gothic`, `Meiryo`, `SimHei`) without bloating the binary.
+- Added Inno Setup multi-language installer (`installer/HomePodForWindows.iss`) with custom `Hindi.isl` and `ChineseSimplified.isl` language packs; passes `--lang <code>` on launch so the installer choice carries straight into the app.
+- Added `--lang <code>` CLI argument handling in `src/main.rs` and persisted `language` field in `src/config.rs`.
+- Added unit tests for RTSP invalid `Content-Length`/unterminated headers, ring buffer `skip()`, credential key control-character rejection, manual hostname length limit, and i18n language code roundtrips.
+
+### Fixed
+- Stripped `\r`/`\n` from RTSP `method` and `uri` in `src/protocol/rtsp.rs`, enforced header terminator check, and rejected invalid `Content-Length` values.
+- Reset stale `overruns` and `underruns` counters on `StreamingPipeline::start()`, replaced full `clear()` on backlog overflow with smooth `skip()`, and preserved pending volume/latency commands during reconnect backoff (`src/pipeline.rs`, `src/audio/ring_buffer.rs`).
+- Used atomic temp-file write and rename in `AppConfig::save_to_path` (`src/config.rs`) to avoid corrupting `config.toml` on crash.
+- Hidden `netsh` console window flash on Windows GUI builds via `CREATE_NO_WINDOW` (`src/platform/firewall.rs`).
+- Rejected control characters in `credentials::target_name` (`src/platform/credentials.rs`).
+- Enforced 255-character limit on manual speaker hostnames (`src/protocol/discovery.rs`).
+- Used `wrapping_add(1)` for RTSP `CSeq` counter (`src/protocol/raop.rs`).
+- Fixed `.github/workflows/release.yml` to pass `tag_name` to `softprops/action-gh-release@v3` on `workflow_dispatch` and compile/upload the multi-language Windows installer.
+
+### Changed
+- Added fast-path stereo conversion using `chunks_exact` (`src/audio/converter.rs`) and direct slice indexing inside the Hermite resampler loop (`src/audio/resampler.rs`).
+- Updated `Cargo.toml`, `Cargo.lock`, `src/protocol/raop.rs`, `src/ui/app.rs`, `README.md`, and `website/index.html` to `v1.2.0`.
+
+## [1.1.0] - 2026-12-22
+
 ### Added
 - Added `docs/SHOWCASE.md` launch post templates (GitHub topics, Hacker News, Reddit, and X/Twitter).
 - Added inline SVG favicons to `website/index.html`, `website/privacy.html`, and `website/terms.html`.

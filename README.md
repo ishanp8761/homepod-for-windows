@@ -21,17 +21,17 @@
 
 ## Quick Start
 
-1. Download **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+1. Download **`HomePodForWindows-Setup-v1.2.0-x86_64.exe`** (multi-language installer) or standalone **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
 2. Double-click it (same Wi-Fi network as your speaker). If SmartScreen appears, click **More info → Run anyway**.
-3. Pick your speaker under **Speakers** and click **Connect**.
+3. Pick your preferred language (English, Español, Français, Deutsch, Русский, हिन्दी, 简体中文, 日本語), select your speaker under **Speakers**, and click **Connect**.
 
-Full guide: [Getting Started](docs/GETTING_STARTED.md) · Troubleshooting: [FAQ](docs/FAQ.md) · To uninstall, simply delete the `.exe`.
+Full guide: [Getting Started](docs/GETTING_STARTED.md) · Troubleshooting: [FAQ](docs/FAQ.md) · Portable builds can be uninstalled by deleting the `.exe`.
 
 ---
 
 ## Compatibility
 
-| Device | Protocol | v1.1.0 Status | Notes |
+| Device | Protocol | v1.2.0 Status | Notes |
 | --- | --- | --- | --- |
 | **Shairport Sync** (Linux / Raspberry Pi) | RAOP (AirPlay 1) | Supported | Works via mDNS or manual IP (`5000`/`7000`). |
 | **AirPort Express** / AirPlay 1 Speakers | RAOP (AirPlay 1) | Supported | ALAC or PCM L16. |
