@@ -2,6 +2,7 @@ pub mod converter;
 pub mod encoder;
 pub mod resampler;
 pub mod ring_buffer;
+pub mod source;
 pub mod test_tone;
 pub mod wasapi;
 
