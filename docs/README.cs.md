@@ -47,3 +47,7 @@ Zkompilovaný binární soubor naleznete na cestě `target\x86_64-pc-windows-msv
 ## Licence
 
 Licence MIT — viz [LICENSE](../LICENSE) a [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (aktivně udržováno po celý rok 2027):** K dispozici je instalátor pro Windows v 8 jazycích (EN, ES, FR, DE, RU, HI, ZH-CN, JA) a základy plánu v2.
