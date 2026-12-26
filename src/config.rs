@@ -194,7 +194,23 @@ impl AppConfig {
         let mut sanitized = self.clone();
         sanitized.sanitize();
         let serialized = toml::to_string_pretty(&sanitized)?;
-        fs::write(path, serialized)?;
+        let tmp_path = path.with_extension("toml.tmp");
+        if let Err(err) = fs::write(&tmp_path, serialized) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(ConfigError::Io(err));
+        }
+        if let Err(err) = fs::rename(&tmp_path, path) {
+            // On Windows, rename can fail if target exists; fall back safely.
+            let _ = fs::remove_file(path);
+            if let Err(rename_err) = fs::rename(&tmp_path, path) {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(ConfigError::Io(if rename_err.raw_os_error().is_some() {
+                    rename_err
+                } else {
+                    err
+                }));
+            }
+        }
         Ok(())
     }
 
