@@ -47,3 +47,7 @@ Il binario compilato si trova in `target\x86_64-pc-windows-msvc\release\HomePodF
 ## Licenza
 
 Licenza MIT — vedi [LICENSE](../LICENSE) e [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (aggiornato attivamente per tutto il 2027):** Installer Windows disponibile in 8 lingue (EN, ES, FR, DE, RU, HI, ZH-CN, JA) con le basi della roadmap v2.
