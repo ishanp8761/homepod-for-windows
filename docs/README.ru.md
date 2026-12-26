@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## Лицензия
 
 Лицензия MIT — см. [LICENSE](../LICENSE) и [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (активно обновляется в течение 2027 года):** Доступен установщик Windows на 8 языках (EN, ES, FR, DE, RU, HI, ZH-CN, JA) и база дорожной карты v2.
