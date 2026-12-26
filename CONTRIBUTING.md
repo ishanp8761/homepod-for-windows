@@ -21,3 +21,9 @@ cargo build --release --target x86_64-pc-windows-msvc
 
 ## Policies
 - [Code of Conduct](CODE_OF_CONDUCT.md) · [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md)
+
+---
+
+## Toolchain & Checks
+
+Contributors should target Rust `1.80+` and verify `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --all-targets` before opening a PR.
