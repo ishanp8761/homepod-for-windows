@@ -170,6 +170,26 @@ impl AppConfig {
         };
     }
 
+    pub fn nudge_volume(&mut self, delta: f32) {
+        let next = if self.volume.is_finite() {
+            self.volume + delta
+        } else {
+            0.75
+        };
+        self.volume = next.clamp(0.0, 1.0);
+    }
+
+    pub fn reset_audio_defaults(&mut self) {
+        let defaults = Self::default();
+        self.audio_mode = defaults.audio_mode;
+        self.latency_preset = defaults.latency_preset;
+        self.latency_ms = defaults.latency_ms;
+        self.codec = defaults.codec;
+        self.target_sample_rate = defaults.target_sample_rate;
+        self.volume = defaults.volume;
+        self.muted = defaults.muted;
+    }
+
     pub fn raop_volume_db(&self) -> f32 {
         linear_volume_to_raop_db(self.volume, self.muted)
     }
@@ -290,5 +310,22 @@ mod tests {
         assert_eq!(loaded.audio_mode, AudioMode::LocalAndStream);
         assert_eq!(loaded.last_device, cfg.last_device);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nudge_volume_and_reset_audio_defaults_behave_safely() {
+        let mut cfg = AppConfig::default();
+        cfg.nudge_volume(0.5);
+        assert!((cfg.volume - 1.0).abs() < 1e-5);
+        cfg.nudge_volume(-2.0);
+        assert!((cfg.volume - 0.0).abs() < 1e-5);
+
+        cfg.latency_ms = 250;
+        cfg.codec = CodecPreference::PcmL16;
+        cfg.target_sample_rate = 48_000;
+        cfg.reset_audio_defaults();
+        assert_eq!(cfg.latency_ms, LatencyPreset::Music.default_ms());
+        assert_eq!(cfg.codec, CodecPreference::Alac);
+        assert_eq!(cfg.target_sample_rate, 44_100);
     }
 }
