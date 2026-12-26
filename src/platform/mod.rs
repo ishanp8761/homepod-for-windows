@@ -2,4 +2,8 @@ pub mod autostart;
 pub mod credentials;
 pub mod firewall;
 pub mod hotkey;
+#[cfg(target_os = "linux")]
+pub mod linux;
+pub mod media;
+pub mod power;
 pub mod tray;
