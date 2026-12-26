@@ -47,3 +47,7 @@ Biner hasil kompilasi berada di `target\x86_64-pc-windows-msvc\release\HomePodFo
 ## Lisensi
 
 Lisensi MIT — lihat [LICENSE](../LICENSE) dan [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (diperbarui aktif sepanjang 2027):** Tersedia installer Windows dalam 8 bahasa (EN, ES, FR, DE, RU, HI, ZH-CN, JA) beserta fondasi roadmap v2.
