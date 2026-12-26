@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## 许可证
 
 MIT 许可证 — 详见 [LICENSE](../LICENSE) 与 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
+
+---
+
+> **v1.2.0+（2027 年全年持续更新）：** 现已提供 8 语言 Windows 安装程序（EN、ES、FR、DE、RU、HI、ZH-CN、JA）及 v2 路线图基础模块。
