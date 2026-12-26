@@ -50,6 +50,8 @@ pub struct PipelineStats {
     pub overruns: u64,
     pub underruns: u64,
     pub local_muted: bool,
+    pub jitter_ms: u32,
+    pub retransmits: u64,
 }
 
 enum ControlCommand {
@@ -106,6 +108,8 @@ impl StreamingPipeline {
             overruns: self.overruns.load(Ordering::Relaxed),
             underruns: self.underruns.load(Ordering::Relaxed),
             local_muted: self.local_muted.load(Ordering::Relaxed),
+            jitter_ms: 0,
+            retransmits: 0,
         }
     }
 
