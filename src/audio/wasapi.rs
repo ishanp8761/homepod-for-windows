@@ -378,7 +378,7 @@ mod windows_impl {
                     let frames = num_frames as usize;
                     let is_silent = (flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
 
-                    if is_silent || data_ptr.is_null() {
+                    if is_silent || data_ptr.is_null() || block_align == 0 {
                         let needed = frames.saturating_mul(2);
                         if silence_scratch.len() < needed {
                             silence_scratch.resize(needed, 0.0);
