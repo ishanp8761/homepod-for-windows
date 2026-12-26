@@ -134,6 +134,9 @@ pub fn manual_device(
     if port == 0 {
         return Err("Port must be between 1 and 65535.".into());
     }
+    if trimmed.len() > 255 {
+        return Err("Host name is too long (maximum 255 characters).".into());
+    }
     if trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err("Host contains invalid whitespace or control characters.".into());
     }
@@ -275,6 +278,7 @@ mod tests {
     fn manual_device_rejects_bad_input() {
         assert!(manual_device("", 7000, None).is_err());
         assert!(manual_device("192.168.1.5\r\nEvil", 7000, None).is_err());
+        assert!(manual_device(&"a".repeat(256), 7000, None).is_err());
         assert!(manual_device("192.168.1.5", 0, None).is_err());
         let ok = manual_device("192.168.1.5", 5000, Some("Desk Speaker")).unwrap();
         assert_eq!(ok.name, "Desk Speaker");
