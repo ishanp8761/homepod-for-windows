@@ -47,3 +47,7 @@ Derlenen dosya `target\x86_64-pc-windows-msvc\release\HomePodForWindows.exe` kon
 ## Lisans
 
 MIT Lisansı — [LICENSE](../LICENSE) ve [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyalarına bakın.
+
+---
+
+> **v1.2.0+ (2027 boyunca aktif olarak güncellenir):** 8 dilli Windows yükleyicisi (EN, ES, FR, DE, RU, HI, ZH-CN, JA) ve v2 yol haritası temeli eklendi.
