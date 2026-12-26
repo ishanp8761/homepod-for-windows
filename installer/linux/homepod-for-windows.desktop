@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=HomePod for Windows
+Comment=Wirelessly stream system audio over local Wi-Fi via AirPlay/RAOP
+Exec=HomePodForWindows
+Icon=homepod-for-windows
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;
+Keywords=airplay;raop;homepod;audio;streaming;
