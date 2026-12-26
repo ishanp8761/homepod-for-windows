@@ -31,10 +31,14 @@ jobs:
       - name: Build optimized release EXE
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Package portable ZIP, standalone EXE, and SHA256SUMS.txt
+      - name: Package portable ZIP, standalone EXE, installer, and SHA256SUMS.txt
+        id: pkg
         shell: pwsh
         run: |
-          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v1.1.0" }
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v1.2.0" }
+          $ver = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $exe = "target/x86_64-pc-windows-msvc/release/HomePodForWindows.exe"
           Copy-Item $exe "dist/HomePodForWindows.exe"
@@ -54,9 +58,20 @@ jobs:
           $zipPath = "dist/HomePodForWindows-$tag-x86_64-windows.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -Force
 
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          & $iscc "/DAppVersion=$ver" "/DDistExePath=..\dist\HomePodForWindows.exe" "installer\HomePodForWindows.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
+          }
+
+          $installerPath = "dist/HomePodForWindows-Setup-$tag-x86_64.exe"
           $hashes = @(
             Get-FileHash "dist/HomePodForWindows.exe" -Algorithm SHA256
             Get-FileHash $zipPath -Algorithm SHA256
+            Get-FileHash $installerPath -Algorithm SHA256
           ) | ForEach-Object {
             "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)"
           }
@@ -65,8 +80,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.pkg.outputs.tag }}
           files: |
             dist/HomePodForWindows.exe
+            dist/HomePodForWindows-Setup-*-x86_64.exe
             dist/HomePodForWindows-*-x86_64-windows.zip
             dist/SHA256SUMS.txt
           generate_release_notes: true
