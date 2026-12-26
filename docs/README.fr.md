@@ -47,3 +47,7 @@ Le binaire compilé se trouve dans `target\x86_64-pc-windows-msvc\release\HomePo
 ## Licence
 
 Licence MIT — voir [LICENSE](../LICENSE) et [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (maintenu activement tout au long de 2027) :** Installateur Windows disponible en 8 langues (EN, ES, FR, DE, RU, HI, ZH-CN, JA) et fondations de la feuille de route v2.
