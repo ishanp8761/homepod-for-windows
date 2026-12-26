@@ -34,6 +34,35 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
     let frames = raw.len() / frame_bytes;
     out.reserve(frames.saturating_mul(2));
 
+    // Fast path for stereo input to avoid per-sample closures and extra match branches.
+    if ch == 2 {
+        match src.format {
+            SampleFormat::F32 => {
+                for chunk in raw.chunks_exact(4).take(frames * 2) {
+                    let v = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+                    out.push(if v.is_finite() {
+                        v.clamp(-1.0, 1.0)
+                    } else {
+                        0.0
+                    });
+                }
+            }
+            SampleFormat::I16 => {
+                for chunk in raw.chunks_exact(2).take(frames * 2) {
+                    let v = i16::from_le_bytes([chunk[0], chunk[1]]);
+                    out.push((v as f32) * INV_I16_SCALE);
+                }
+            }
+            SampleFormat::I32 => {
+                for chunk in raw.chunks_exact(4).take(frames * 2) {
+                    let v = i32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+                    out.push((v as f32) * INV_I32_SCALE);
+                }
+            }
+        }
+        return;
+    }
+
     for frame_idx in 0..frames {
         let base = frame_idx * frame_bytes;
         let sample_at = |c: usize| -> f32 {

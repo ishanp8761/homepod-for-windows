@@ -58,14 +58,27 @@ impl StereoResampler {
         };
 
         let limit = in_frames as f64;
+        let last_frame = in_frames - 1;
         while self.phase < limit {
             let i0 = self.phase.floor() as isize;
             let t = (self.phase - (i0 as f64)) as f32;
 
-            let p0 = frame_at(i0 - 1);
-            let p1 = frame_at(i0);
-            let p2 = frame_at(i0 + 1);
-            let p3 = frame_at(i0 + 2);
+            let (p0, p1, p2, p3) = if i0 >= 1 && (i0 as usize) + 2 <= last_frame {
+                let base = (i0 as usize) - 1;
+                (
+                    [input[base * 2], input[base * 2 + 1]],
+                    [input[(base + 1) * 2], input[(base + 1) * 2 + 1]],
+                    [input[(base + 2) * 2], input[(base + 2) * 2 + 1]],
+                    [input[(base + 3) * 2], input[(base + 3) * 2 + 1]],
+                )
+            } else {
+                (
+                    frame_at(i0 - 1),
+                    frame_at(i0),
+                    frame_at(i0 + 1),
+                    frame_at(i0 + 2),
+                )
+            };
 
             let l = hermite(p0[0], p1[0], p2[0], p3[0], t).clamp(-1.0, 1.0);
             let r = hermite(p0[1], p1[1], p2[1], p3[1], t).clamp(-1.0, 1.0);
