@@ -47,3 +47,7 @@ Tệp thực thi đã biên dịch nằm tại `target\x86_64-pc-windows-msvc\re
 ## Giấy phép
 
 Giấy phép MIT — xem [LICENSE](../LICENSE) và [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (cập nhật thường xuyên trong năm 2027):** Trình cài đặt Windows hỗ trợ 8 ngôn ngữ (EN, ES, FR, DE, RU, HI, ZH-CN, JA) và nền tảng lộ trình v2.
