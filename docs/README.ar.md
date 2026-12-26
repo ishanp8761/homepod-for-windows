@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## الترخيص
 
 ترخيص MIT — راجع [LICENSE](../LICENSE) و[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **الإصدار v1.2.0+ (تحديثات مستمرة خلال 2027):** يتوفر مثبّت Windows بـ 8 لغات (الإنجليزية والإسبانية والفرنسية والألمانية والروسية والهندية والصينية واليابانية) مع أساسيات خارطة طريق v2.
