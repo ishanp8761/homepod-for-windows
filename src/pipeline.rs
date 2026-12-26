@@ -346,7 +346,7 @@ fn run_pipeline_worker(
 
             let now = Instant::now();
             if next_tick > now {
-                let wait = (next_tick - now).min(Duration::from_millis(5));
+                let wait = (next_tick - now).min(Duration::from_millis(2));
                 thread::sleep(wait);
                 continue;
             }
