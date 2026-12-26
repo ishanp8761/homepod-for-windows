@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use homepod_for_windows::config::AppConfig;
+use homepod_for_windows::i18n::Language;
 use homepod_for_windows::logging;
 use homepod_for_windows::ui::app::HomePodApp;
 
@@ -47,7 +49,18 @@ fn generate_app_icon() -> (Vec<u8>, u32, u32) {
 fn main() -> eframe::Result<()> {
     logging::init_tracing();
     let (icon_rgba, icon_w, icon_h) = generate_app_icon();
-    let start_minimized = std::env::args().any(|a| a == "--minimized");
+    let args: Vec<String> = std::env::args().collect();
+    let start_minimized = args.iter().any(|a| a == "--minimized");
+
+    if let Some(pos) = args.iter().position(|a| a == "--lang") {
+        if let Some(code) = args.get(pos + 1).and_then(|s| Language::from_code(s)) {
+            let mut cfg = AppConfig::load();
+            if cfg.language != code {
+                cfg.language = code;
+                let _ = cfg.save();
+            }
+        }
+    }
 
     let viewport = egui::ViewportBuilder::default()
         .with_title("HomePod for Windows")

@@ -1,3 +1,4 @@
+use crate::i18n::Language;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -110,6 +111,7 @@ pub struct AppConfig {
     pub codec: CodecPreference,
     pub target_sample_rate: u32,
     pub theme: ThemeMode,
+    pub language: Language,
     pub start_with_windows: bool,
     pub minimize_to_tray: bool,
     pub global_hotkey: String,
@@ -128,6 +130,7 @@ impl Default for AppConfig {
             codec: CodecPreference::Alac,
             target_sample_rate: 44_100,
             theme: ThemeMode::System,
+            language: Language::En,
             start_with_windows: false,
             minimize_to_tray: true,
             global_hotkey: DEFAULT_HOTKEY.to_string(),
