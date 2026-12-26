@@ -277,7 +277,11 @@ impl eframe::App for HomePodApp {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut self.active_tab, ActiveTab::Speakers, t.tab_speakers);
-                ui.selectable_value(&mut self.active_tab, ActiveTab::AudioAndLatency, t.tab_audio);
+                ui.selectable_value(
+                    &mut self.active_tab,
+                    ActiveTab::AudioAndLatency,
+                    t.tab_audio,
+                );
                 ui.selectable_value(
                     &mut self.active_tab,
                     ActiveTab::WindowsAndFirewall,
