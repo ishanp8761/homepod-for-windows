@@ -47,3 +47,7 @@ Den kompilerade binären finns på `target\x86_64-pc-windows-msvc\release\HomePo
 ## Licens
 
 MIT-licens — se [LICENSE](../LICENSE) och [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (underhålls aktivt under hela 2027):** Windows-installationsprogram på 8 språk (EN, ES, FR, DE, RU, HI, ZH-CN, JA) och grund för v2-färdplanen.
