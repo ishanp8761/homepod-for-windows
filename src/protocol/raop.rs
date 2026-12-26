@@ -91,6 +91,8 @@ impl RaopSession {
         let audio_sock = UdpSocket::bind(bind_ip)?;
         let control_sock = UdpSocket::bind(bind_ip)?;
         let timing_sock = UdpSocket::bind(bind_ip)?;
+        let _ = audio_sock.set_write_timeout(Some(Duration::from_millis(200)));
+        let _ = control_sock.set_write_timeout(Some(Duration::from_millis(200)));
         control_sock.set_nonblocking(true)?;
         timing_sock.set_nonblocking(true)?;
 
@@ -279,15 +281,24 @@ impl RaopSession {
 
     fn service_retransmit_requests(&mut self) {
         let mut buf = [0u8; 64];
+        let mut sent = 0u32;
+        const MAX_RESENDS_PER_FRAME: u32 = 16;
         for _ in 0..8 {
+            if sent >= MAX_RESENDS_PER_FRAME {
+                break;
+            }
             match self.control_sock.recv_from(&mut buf) {
                 Ok((len, src)) if src.ip() == self.remote_ip => {
                     if let Some((first_seq, count)) = parse_resend_request(&buf[..len]) {
                         for offset in 0..count {
+                            if sent >= MAX_RESENDS_PER_FRAME {
+                                break;
+                            }
                             let target_seq = first_seq.wrapping_add(offset);
                             if let Some(orig) = self.retransmit.get(target_seq) {
                                 build_resend_response(orig, &mut self.resend_scratch);
                                 let _ = self.control_sock.send_to(&self.resend_scratch, src);
+                                sent += 1;
                             }
                         }
                     }
