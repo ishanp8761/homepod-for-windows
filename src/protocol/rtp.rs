@@ -50,6 +50,9 @@ pub fn parse_resend_request(packet: &[u8]) -> Option<(u16, u16)> {
     if packet.len() < 8 {
         return None;
     }
+    if (packet[0] & 0xC0) != 0x80 {
+        return None;
+    }
     let pt = packet[1] & 0x7F;
     if pt != RTP_PAYLOAD_RESEND_REQ {
         return None;
@@ -98,6 +101,9 @@ impl RetransmitBuffer {
             Some((stored_seq, buf)) => {
                 *stored_seq = seq;
                 buf.clear();
+                if buf.capacity() < packet.len() {
+                    buf.reserve(packet.len() - buf.capacity());
+                }
                 buf.extend_from_slice(packet);
             }
             slot => *slot = Some((seq, packet.to_vec())),
