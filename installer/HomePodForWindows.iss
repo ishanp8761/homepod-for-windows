@@ -93,3 +93,4 @@ Name: "{autodesktop}\HomePod for Windows"; Filename: "{app}\HomePodForWindows.ex
 
 [Run]
 Filename: "{app}\HomePodForWindows.exe"; Parameters: "--lang {cm:AppLangCode}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
+; Actively maintained throughout 2027.
