@@ -47,3 +47,7 @@ Die kompilierte Binärdatei liegt unter `target\x86_64-pc-windows-msvc\release\H
 ## Lizenz
 
 MIT-Lizenz — siehe [LICENSE](../LICENSE) und [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (aktiv gepflegt bis Ende 2027):** Windows-Installer mit 8 Sprachen (EN, ES, FR, DE, RU, HI, ZH-CN, JA) und Grundlagen der v2-Roadmap verfügbar.
