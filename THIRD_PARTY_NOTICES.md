@@ -20,3 +20,9 @@ open-source Rust crates (all MIT, Apache-2.0, or dual-licensed permissive):
 
 No GPL-licensed libraries (such as `airplay2-rs` or `owntone-server`) are linked
 into this MIT-licensed binary.
+
+---
+
+## Installer Tooling
+
+- **Inno Setup 6** (build-time packaging only; not linked into `HomePodForWindows.exe`).
