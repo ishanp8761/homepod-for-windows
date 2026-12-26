@@ -13,3 +13,7 @@ We are committed to providing a welcoming, respectful, and harassment-free exper
 
 ## Enforcement
 Maintainers may remove comments, lock threads, or restrict participation in response to violations. Report concerns privately via GitHub.
+
+---
+
+_Last reviewed for active maintenance through 2027._
