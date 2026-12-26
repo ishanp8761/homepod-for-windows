@@ -22,3 +22,9 @@ Open **Diagnostics & Logs → Updates** and click **Check for Updates**. No back
 ## Privacy, Terms & Bug Reports
 - [Privacy Policy](../PRIVACY.md) · [Terms of Use](../TERMS.md)
 - To report a bug, open **Diagnostics & Logs → Copy Redacted Logs** (IPs, MAC/device IDs, and auth headers are automatically stripped).
+
+---
+
+### Is this project still maintained?
+
+Yes — HomePod for Windows is actively maintained and updated throughout 2027 with bug fixes, latency tuning, dependency updates, and security audits.
