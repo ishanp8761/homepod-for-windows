@@ -47,3 +47,7 @@ Skompilowany plik binarny znajduje się w `target\x86_64-pc-windows-msvc\release
 ## Licencja
 
 Licencja MIT — zobacz [LICENSE](../LICENSE) i [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (aktywnie rozwijane przez cały 2027 rok):** Instalator Windows w 8 językach (EN, ES, FR, DE, RU, HI, ZH-CN, JA) oraz podstawy planu v2.
