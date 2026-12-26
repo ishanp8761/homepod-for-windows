@@ -49,8 +49,18 @@ pub fn record_event(level: &str, message: impl AsRef<str>) {
 pub fn recent_lines() -> Vec<String> {
     buffer()
         .lock()
-        .map(|g| g.iter().cloned().collect())
+        .map(|g| {
+            let mut out = Vec::with_capacity(g.len());
+            out.extend(g.iter().cloned());
+            out
+        })
         .unwrap_or_default()
+}
+
+pub fn clear_logs() {
+    if let Ok(mut guard) = buffer().lock() {
+        guard.clear();
+    }
 }
 
 pub fn export_redacted_logs() -> String {
