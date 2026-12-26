@@ -47,3 +47,7 @@ El binario compilado se encuentra en `target\x86_64-pc-windows-msvc\release\Home
 ## Licencia
 
 Licencia MIT — consulta [LICENSE](../LICENSE) y [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (mantenimiento activo durante 2027):** Instalador de Windows disponible en 8 idiomas (EN, ES, FR, DE, RU, HI, ZH-CN, JA) junto con la base de la hoja de ruta v2.
