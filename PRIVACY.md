@@ -21,3 +21,7 @@ If optional device credentials are stored, they are saved securely inside Window
 
 ## Contact
 Questions? Open an issue or discussion at https://github.com/ishanp8761/homepod-for-windows.
+
+---
+
+> **v1.2.0+ Note:** Language selection, remembered speakers, and diagnostics remain strictly local-only with zero telemetry.
