@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://ishanp8761.github.io/homepod-for-windows/sitemap.xml
+# Reviewed for v1.2.0+ and 2027 updates
