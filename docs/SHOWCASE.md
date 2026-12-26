@@ -52,3 +52,11 @@ Add these tags so users find the repo via GitHub search:
 >
 > Try it: https://ishanp8761.github.io/homepod-for-windows/
 > Star on GitHub: https://github.com/ishanp8761/homepod-for-windows
+
+---
+
+## v1.2.0+ Highlights
+
+- 8-language Windows installer (`EN`, `ES`, `FR`, `DE`, `RU`, `HI`, `ZH-CN`, `JA`)
+- Active maintenance throughout 2027
+- v2 roadmap foundation modules (HAP TLV8, multi-room fan-out, DMAP metadata, Linux installers)
