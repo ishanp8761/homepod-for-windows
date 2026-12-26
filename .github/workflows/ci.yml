@@ -29,6 +29,9 @@ jobs:
       - name: Cache Cargo registry and build
         uses: Swatinem/rust-cache@v2
 
+      - name: Show Rust toolchain version
+        run: rustc --version && cargo --version
+
       - name: Check formatting
         run: cargo fmt --check
 
