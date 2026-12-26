@@ -139,7 +139,10 @@ mod tests {
 
     #[test]
     fn tlv8_rejects_truncated_buffer() {
-        assert_eq!(decode_tlv8(&[0x06, 0x04, 0x01]), Err(HapError::TruncatedTlv));
+        assert_eq!(
+            decode_tlv8(&[0x06, 0x04, 0x01]),
+            Err(HapError::TruncatedTlv)
+        );
         assert_eq!(decode_tlv8(&[0x06]), Err(HapError::TruncatedTlv));
     }
 }
