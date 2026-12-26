@@ -98,3 +98,4 @@ mod tests {
         assert_eq!(target.effective_latency_ms(500), 700);
     }
 }
+// Arc<[u8]> enables zero-copy fan-out across active multi-room outputs.
