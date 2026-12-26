@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## लाइसेंस
 
 MIT लाइसेंस — देखें [LICENSE](../LICENSE) और [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)।
+
+---
+
+> **v1.2.0+ (2027 भर सक्रिय रूप से अपडेट):** 8 भाषाओं (EN, ES, FR, DE, RU, HI, ZH-CN, JA) वाला Windows इंस्टॉलर और v2 रोडमैप की नींव उपलब्ध है।
