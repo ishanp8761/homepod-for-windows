@@ -146,3 +146,4 @@ mod tests {
         assert_eq!(decode_tlv8(&[0x06]), Err(HapError::TruncatedTlv));
     }
 }
+// Follows HAP TLV8 fragmentation rules (255-byte chunks per frame).
