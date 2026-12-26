@@ -359,12 +359,22 @@ impl HomePodApp {
                     self.toggle_mute();
                 }
                 ui.label(t.volume);
+                if ui.small_button("-").clicked() {
+                    self.config.nudge_volume(-0.05);
+                    self.pipeline
+                        .set_volume(self.config.volume, self.config.muted);
+                }
                 if ui
                     .add(egui::Slider::new(&mut vol, 0.0..=1.0).show_value(false))
                     .changed()
                 {
                     self.config.volume = vol;
                     self.pipeline.set_volume(vol, self.config.muted);
+                }
+                if ui.small_button("+").clicked() {
+                    self.config.nudge_volume(0.05);
+                    self.pipeline
+                        .set_volume(self.config.volume, self.config.muted);
                 }
                 ui.label(format!("{}%", (self.config.volume * 100.0).round() as u32));
 
@@ -575,6 +585,15 @@ impl HomePodApp {
                         .small()
                         .weak(),
                 );
+            }
+            ui.add_space(6.0);
+            if ui.button("Reset Audio Defaults").clicked() {
+                self.config.reset_audio_defaults();
+                self.pipeline
+                    .set_volume(self.config.volume, self.config.muted);
+                self.pipeline.set_latency_ms(self.config.latency_ms);
+                let _ = self.config.save();
+                self.status_toast = Some("Audio settings reset to defaults.".into());
             }
         });
     }
