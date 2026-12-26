@@ -42,3 +42,4 @@ mod tests {
         assert!(SystemEvent::DefaultAudioDeviceChanged.should_reconnect());
     }
 }
+// Intended to bridge Windows WM_POWERBROADCAST and Linux D-Bus sleep signals.
