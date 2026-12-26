@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## 라이선스
 
 MIT 라이선스 — [LICENSE](../LICENSE) 및 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)를 참조하세요.
+
+---
+
+> **v1.2.0+ (2027년 내내 지속 업데이트):** 8개 언어(EN, ES, FR, DE, RU, HI, ZH-CN, JA) Windows 설치 프로그램과 v2 로드맵 기반이 포함되었습니다.
