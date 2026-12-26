@@ -47,3 +47,7 @@ O executável compilado fica em `target\x86_64-pc-windows-msvc\release\HomePodFo
 ## Licença
 
 Licença MIT — veja [LICENSE](../LICENSE) e [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (atualizado ativamente durante 2027):** Instalador do Windows em 8 idiomas (EN, ES, FR, DE, RU, HI, ZH-CN, JA) e base do roteiro v2 disponíveis.
