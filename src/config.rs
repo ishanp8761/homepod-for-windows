@@ -89,19 +89,23 @@ impl CodecPreference {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SavedDevice {
     pub name: String,
     pub host: String,
     pub port: u16,
     pub model: String,
     pub device_id: Option<String>,
+    #[serde(default)]
+    pub latency_offset_ms: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub last_device: Option<SavedDevice>,
+    pub remembered_devices: Vec<SavedDevice>,
+    pub auto_connect_on_launch: bool,
     pub auto_reconnect: bool,
     pub audio_mode: AudioMode,
     pub latency_preset: LatencyPreset,
@@ -121,6 +125,8 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             last_device: None,
+            remembered_devices: Vec::new(),
+            auto_connect_on_launch: false,
             auto_reconnect: true,
             audio_mode: AudioMode::StreamOnly,
             latency_preset: LatencyPreset::Music,
@@ -188,6 +194,23 @@ impl AppConfig {
         self.target_sample_rate = defaults.target_sample_rate;
         self.volume = defaults.volume;
         self.muted = defaults.muted;
+    }
+
+    pub fn remember_device(&mut self, dev: SavedDevice) {
+        if let Some(existing) = self
+            .remembered_devices
+            .iter_mut()
+            .find(|d| d.host == dev.host && d.port == dev.port)
+        {
+            *existing = dev;
+        } else {
+            self.remembered_devices.push(dev);
+        }
+    }
+
+    pub fn remove_remembered_device(&mut self, host: &str, port: u16) {
+        self.remembered_devices
+            .retain(|d| !(d.host == host && d.port == port));
     }
 
     pub fn raop_volume_db(&self) -> f32 {
@@ -302,6 +325,7 @@ mod tests {
             port: 7000,
             model: "AudioAccessory5,1".into(),
             device_id: Some("AA:BB:CC:DD:EE:FF".into()),
+            latency_offset_ms: 0,
         });
         cfg.save_to_path(&path).expect("save config");
         let loaded = AppConfig::load_from_path(&path).expect("load config");
@@ -327,5 +351,23 @@ mod tests {
         assert_eq!(cfg.latency_ms, LatencyPreset::Music.default_ms());
         assert_eq!(cfg.codec, CodecPreference::Alac);
         assert_eq!(cfg.target_sample_rate, 44_100);
+    }
+
+    #[test]
+    fn remember_and_remove_devices_deduplicates() {
+        let mut cfg = AppConfig::default();
+        let dev = SavedDevice {
+            name: "Office".into(),
+            host: "192.168.1.88".into(),
+            port: 5000,
+            model: "ShairportSync".into(),
+            device_id: None,
+            latency_offset_ms: 25,
+        };
+        cfg.remember_device(dev.clone());
+        cfg.remember_device(dev);
+        assert_eq!(cfg.remembered_devices.len(), 1);
+        cfg.remove_remembered_device("192.168.1.88", 5000);
+        assert!(cfg.remembered_devices.is_empty());
     }
 }
