@@ -22,3 +22,9 @@
 
 Please report security vulnerabilities privately via GitHub Security Advisories
 on this repository rather than opening a public issue.
+
+---
+
+## Automated Security Checks
+
+CI runs `cargo audit`, `cargo deny check`, `Gitleaks` secret scanning, and `cargo clippy --all-targets -- -D warnings` on Rust 1.80+ toolchains.
