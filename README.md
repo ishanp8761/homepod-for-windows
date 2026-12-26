@@ -72,6 +72,16 @@ cargo build --release --target x86_64-pc-windows-msvc
 
 Output: `target\x86_64-pc-windows-msvc\release\HomePodForWindows.exe`.
 
+## Linux Packaging (Experimental v2)
+
+Scripts under `installer/linux/` install or package Linux builds (`x86_64-unknown-linux-gnu`):
+
+```bash
+./installer/linux/install.sh        # Install to ~/.local/bin with .desktop entry
+./installer/linux/build-deb.sh      # Build .deb package
+./installer/linux/build-appimage.sh # Prepare/build AppImage
+```
+
 ---
 
 ## Contributing, Legal & License
