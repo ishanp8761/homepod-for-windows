@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Added quick `-` / `+` 5% volume step buttons (`Speakers`), **Reset Audio Defaults** (`Audio & Latency`), and **Clear Logs** (`Diagnostics & Logs`).
+- Added `AppConfig::nudge_volume`, `AppConfig::reset_audio_defaults`, and `logging::clear_logs` helpers with unit tests.
+- Documented active maintenance commitment throughout 2027 in `README.md` and `website/index.html`.
+
+### Fixed
+- Guarded against zero `block_align` in the Windows WASAPI loopback capture loop (`src/audio/wasapi.rs`).
+- Validated RTP v2 header bits in `parse_resend_request` and avoided buffer churn in `RetransmitBuffer::store` (`src/protocol/rtp.rs`).
+- Set bounded UDP write timeouts (`200 ms`) and capped per-frame retransmit servicing (`src/protocol/raop.rs`).
+
+### Changed
+- Tightened packet pacing sleep cap from `5 ms` to `2 ms` for lower jitter (`src/pipeline.rs`).
+- Preallocated `Vec` capacity in `logging::recent_lines()` (`src/logging.rs`).
+- Enabled multi-threaded LZMA2 compression and `UninstallDisplayIcon` in `installer/HomePodForWindows.iss`.
+- Logged active `rustc` / `cargo` versions in `.github/workflows/ci.yml` and raised MSRV `rust-version` to `1.80` in `Cargo.toml`.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added
