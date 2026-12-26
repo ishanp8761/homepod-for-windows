@@ -136,6 +136,8 @@ impl StreamingPipeline {
 
         packets_sent.store(0, Ordering::Relaxed);
         buffer_fill_ms.store(0, Ordering::Relaxed);
+        overruns.store(0, Ordering::Relaxed);
+        underruns.store(0, Ordering::Relaxed);
 
         let handle = thread::Builder::new()
             .name("raop-pipeline".into())
@@ -291,7 +293,7 @@ fn run_pipeline_worker(
                 }
                 attempt = attempt.saturating_add(1);
                 let backoff = Duration::from_secs((attempt as u64).min(8));
-                if wait_or_stop(&rx, backoff) {
+                if wait_or_stop(&rx, backoff, &mut volume, &mut muted, &mut latency_ms) {
                     set_state(&state, ConnectionState::Disconnected);
                     break;
                 }
@@ -364,7 +366,9 @@ fn run_pipeline_worker(
                 .max(RAOP_FRAMES_PER_PACKET * 4)
                 * STEREO_CHANNELS;
             if avail > max_backlog_samples.saturating_mul(2) {
-                consumer.clear();
+                let excess = avail.saturating_sub(max_backlog_samples);
+                let aligned = excess - (excess % STEREO_CHANNELS);
+                consumer.skip(aligned);
             }
 
             let read = consumer.pop_slice(&mut f32_frame);
@@ -397,7 +401,13 @@ fn run_pipeline_worker(
                 break;
             }
             attempt = attempt.saturating_add(1);
-            if wait_or_stop(&rx, Duration::from_secs(2)) {
+            if wait_or_stop(
+                &rx,
+                Duration::from_secs(2),
+                &mut volume,
+                &mut muted,
+                &mut latency_ms,
+            ) {
                 set_state(&state, ConnectionState::Disconnected);
                 break;
             }
@@ -415,7 +425,13 @@ fn set_state(state: &Arc<Mutex<ConnectionState>>, next: ConnectionState) {
     }
 }
 
-fn wait_or_stop(rx: &mpsc::Receiver<ControlCommand>, duration: Duration) -> bool {
+fn wait_or_stop(
+    rx: &mpsc::Receiver<ControlCommand>,
+    duration: Duration,
+    volume: &mut f32,
+    muted: &mut bool,
+    latency_ms: &mut u32,
+) -> bool {
     let deadline = Instant::now() + duration;
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
@@ -425,7 +441,17 @@ fn wait_or_stop(rx: &mpsc::Receiver<ControlCommand>, duration: Duration) -> bool
         match rx.recv_timeout(remaining) {
             Ok(ControlCommand::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return true,
             Err(mpsc::RecvTimeoutError::Timeout) => return false,
-            Ok(_) => {}
+            Ok(ControlCommand::SetVolume {
+                volume: v,
+                muted: m,
+            }) => {
+                *volume = v;
+                *muted = m;
+            }
+            Ok(ControlCommand::SetLatencyMs(ms)) => {
+                *latency_ms = ms;
+            }
+            Ok(ControlCommand::Flush) => {}
         }
     }
 }

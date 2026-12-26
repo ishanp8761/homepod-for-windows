@@ -108,6 +108,17 @@ impl AudioRingConsumer {
         to_read
     }
 
+    pub fn skip(&self, count: usize) -> usize {
+        let head = self.inner.head.load(Ordering::Acquire);
+        let tail = self.inner.tail.load(Ordering::Relaxed);
+        let avail = head.wrapping_sub(tail);
+        let skipped = count.min(avail);
+        self.inner
+            .tail
+            .store(tail.wrapping_add(skipped), Ordering::Release);
+        skipped
+    }
+
     pub fn clear(&self) {
         let head = self.inner.head.load(Ordering::Acquire);
         self.inner.tail.store(head, Ordering::Release);
@@ -161,5 +172,18 @@ mod tests {
         let mut out = [0.0f32; 16];
         assert_eq!(cons.pop_slice(&mut out), 0);
         assert_eq!(cons.underruns(), 16);
+    }
+
+    #[test]
+    fn skip_discards_oldest_samples_only() {
+        let (prod, cons) = audio_ring_buffer(64);
+        let input: Vec<f32> = (0..10).map(|i| i as f32).collect();
+        prod.push_slice(&input);
+        assert_eq!(cons.skip(4), 4);
+        assert_eq!(cons.available_read(), 6);
+        let mut out = [0.0f32; 6];
+        assert_eq!(cons.pop_slice(&mut out), 6);
+        assert_eq!(out[0], 4.0);
+        assert_eq!(out[5], 9.0);
     }
 }
