@@ -45,7 +45,18 @@ pub fn send_request<W: Write>(
     body: Option<&[u8]>,
 ) -> Result<(), RtspError> {
     let mut buf = Vec::with_capacity(512);
-    write!(buf, "{method} {uri} RTSP/1.0\r\n")?;
+    for b in method.bytes() {
+        if b != b'\r' && b != b'\n' {
+            buf.push(b);
+        }
+    }
+    buf.push(b' ');
+    for b in uri.bytes() {
+        if b != b'\r' && b != b'\n' {
+            buf.push(b);
+        }
+    }
+    buf.extend_from_slice(b" RTSP/1.0\r\n");
     write!(buf, "CSeq: {cseq}\r\n")?;
     write!(
         buf,
@@ -100,19 +111,26 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
     let reason = parts.next().unwrap_or("").trim().to_string();
 
     let mut headers = HashMap::new();
+    let mut terminated = false;
     for _ in 0..MAX_HEADER_LINES {
         let line = read_bounded_line(reader)?;
         if line.is_empty() {
+            terminated = true;
             break;
         }
         let (k, v) = line.split_once(':').ok_or(RtspError::MalformedHeaders)?;
         headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
     }
+    if !terminated {
+        return Err(RtspError::MalformedHeaders);
+    }
 
-    let content_len: usize = headers
-        .get("content-length")
-        .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(0);
+    let content_len: usize = match headers.get("content-length") {
+        Some(v) => v
+            .parse::<usize>()
+            .map_err(|_| RtspError::MalformedHeaders)?,
+        None => 0,
+    };
 
     if content_len > MAX_BODY_BYTES {
         return Err(RtspError::BodyTooLarge(content_len));
@@ -217,15 +235,37 @@ mod tests {
         let mut out = Vec::new();
         send_request(
             &mut out,
-            "OPTIONS",
-            "*",
+            "OPTIONS\r\nBAD",
+            "*\r\nInject: 1",
             1,
             &[("X-Test\r\nInjected", "ok\r\nEvil: 1")],
             None,
         )
         .expect("send request");
         let text = String::from_utf8(out).expect("utf8");
+        assert!(text.starts_with("OPTIONSBAD *Inject: 1 RTSP/1.0\r\n"));
         assert!(text.contains("X-TestInjected: okEvil: 1\r\n"));
         assert!(!text.contains("\r\nEvil:"));
+    }
+
+    #[test]
+    fn rejects_invalid_content_length_and_unterminated_headers() {
+        let bad_len = b"RTSP/1.0 200 OK\r\nContent-Length: abc\r\n\r\n";
+        let mut reader = BufReader::new(Cursor::new(&bad_len[..]));
+        assert!(matches!(
+            read_response(&mut reader),
+            Err(RtspError::MalformedHeaders)
+        ));
+
+        let mut many_headers = String::from("RTSP/1.0 200 OK\r\n");
+        for i in 0..MAX_HEADER_LINES + 2 {
+            many_headers.push_str(&format!("X-H-{i}: val\r\n"));
+        }
+        many_headers.push_str("\r\n");
+        let mut reader2 = BufReader::new(Cursor::new(many_headers.into_bytes()));
+        assert!(matches!(
+            read_response(&mut reader2),
+            Err(RtspError::MalformedHeaders)
+        ));
     }
 }
