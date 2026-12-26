@@ -47,3 +47,7 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## Ліцензія
 
 Ліцензія MIT — див. [LICENSE](../LICENSE) та [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+---
+
+> **v1.2.0+ (активно оновлюється протягом 2027 року):** Доступний інсталятор Windows 8 мовами (EN, ES, FR, DE, RU, HI, ZH-CN, JA) та основа дорожньої карти v2.
