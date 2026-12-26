@@ -77,3 +77,4 @@ mod tests {
         );
     }
 }
+// Metadata updates are rate-limited by callers to avoid RTSP chatter.
