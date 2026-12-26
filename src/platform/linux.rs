@@ -30,3 +30,4 @@ impl LinuxAudioBackend {
         }
     }
 }
+// Prefers PipeWire when available and falls back to PulseAudio.
