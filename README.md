@@ -21,11 +21,13 @@
 
 ## Quick Start
 
-1. Download **`HomePodForWindows-Setup-v1.2.0-x86_64.exe`** (multi-language installer) or standalone **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Double-click it (same Wi-Fi network as your speaker). If SmartScreen appears, click **More info → Run anyway**.
-3. Pick your preferred language (English, Español, Français, Deutsch, Русский, हिन्दी, 简体中文, 日本語), select your speaker under **Speakers**, and click **Connect**.
+1. Download **`HomePodForWindows-Setup-v1.2.0-x86_64.exe`** (8-language installer) or standalone **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Run it on the same Wi-Fi network as your speaker. If SmartScreen appears, choose **More info → Run anyway**.
+3. Pick your language, select your speaker under **Speakers**, and click **Connect**.
 
-Full guide: [Getting Started](docs/GETTING_STARTED.md) · Troubleshooting: [FAQ](docs/FAQ.md) · Portable builds can be uninstalled by deleting the `.exe`.
+> **Actively maintained throughout 2027:** Expect ongoing bug fixes, latency tuning, dependency upgrades, and security audits.
+
+Guides: [Getting Started](docs/GETTING_STARTED.md) · [FAQ](docs/FAQ.md) · To remove the portable build, delete the `.exe`.
 
 ---
 
