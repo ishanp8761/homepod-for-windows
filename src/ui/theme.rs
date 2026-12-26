@@ -43,6 +43,45 @@ pub fn apply_theme(ctx: &egui::Context, mode: ThemeMode) {
     ctx.set_visuals(visuals);
 }
 
+/// Attempts to register Windows system fallback fonts so Hindi, Chinese, and Japanese
+/// UI labels render crisply without bundling multi-megabyte font files in the binary.
+pub fn install_fallback_fonts(ctx: &egui::Context) {
+    #[cfg(target_os = "windows")]
+    {
+        let candidates = [
+            ("win_cjk_sc", r"C:\Windows\Fonts\msyh.ttc"),
+            ("win_cjk_sc_alt", r"C:\Windows\Fonts\simhei.ttf"),
+            ("win_jp", r"C:\Windows\Fonts\YuGothR.ttc"),
+            ("win_jp_alt", r"C:\Windows\Fonts\meiryo.ttc"),
+            ("win_hi", r"C:\Windows\Fonts\Nirmala.ttf"),
+        ];
+
+        let mut fonts = egui::FontDefinitions::default();
+        let mut added = false;
+        for (name, path) in candidates {
+            if let Ok(bytes) = std::fs::read(path) {
+                fonts
+                    .font_data
+                    .insert(name.to_owned(), egui::FontData::from_owned(bytes));
+                if let Some(list) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+                    list.push(name.to_owned());
+                }
+                if let Some(list) = fonts.families.get_mut(&egui::FontFamily::Monospace) {
+                    list.push(name.to_owned());
+                }
+                added = true;
+            }
+        }
+        if added {
+            ctx.set_fonts(fonts);
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = ctx;
+    }
+}
+
 pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
     let dark = ui.visuals().dark_mode;
     let fill = if dark {

@@ -2,6 +2,7 @@ use crate::config::{
     AppConfig, AudioMode, CodecPreference, LatencyPreset, SavedDevice, ThemeMode, MAX_LATENCY_MS,
     MIN_LATENCY_MS,
 };
+use crate::i18n::Language;
 use crate::logging;
 use crate::pipeline::{ConnectionState, StreamingPipeline};
 use crate::platform::{
@@ -12,7 +13,7 @@ use crate::platform::{
 use crate::protocol::discovery::{
     manual_device, DiscoveredDevice, DiscoveryManager, ProtocolCapability,
 };
-use crate::ui::theme::{apply_theme, card_frame};
+use crate::ui::theme::{apply_theme, card_frame, install_fallback_fonts};
 use egui::{Color32, RichText};
 use std::time::Duration;
 
@@ -51,6 +52,7 @@ impl HomePodApp {
         let mut config = AppConfig::load();
         config.start_with_windows = autostart::is_start_with_windows_enabled();
         apply_theme(&cc.egui_ctx, config.theme);
+        install_fallback_fonts(&cc.egui_ctx);
 
         let tray = match SystemTray::init(icon_rgba, icon_w, icon_h) {
             Ok(t) => Some(t),
@@ -217,6 +219,7 @@ impl eframe::App for HomePodApp {
 
         let conn_state = self.pipeline.state();
         let stats = self.pipeline.stats();
+        let t = self.config.language.strings();
 
         egui::TopBottomPanel::top("header_bar").show(ctx, |ui| {
             ui.add_space(6.0);
@@ -231,45 +234,59 @@ impl eframe::App for HomePodApp {
                         (Color32::from_rgb(255, 159, 10), conn_state.label())
                     }
                     ConnectionState::Error(_) => {
-                        (Color32::from_rgb(255, 69, 58), "Connection Error".into())
+                        (Color32::from_rgb(255, 69, 58), t.connection_error.into())
                     }
-                    ConnectionState::Disconnected => (Color32::GRAY, "Disconnected".into()),
+                    ConnectionState::Disconnected => (Color32::GRAY, t.disconnected.into()),
                 };
                 ui.colored_label(dot_color, format!("● {status_text}"));
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let next_theme = match self.config.theme {
-                        ThemeMode::Dark => ("Light", ThemeMode::Light),
-                        ThemeMode::Light => ("Dark", ThemeMode::Dark),
-                        ThemeMode::System => ("Dark", ThemeMode::Dark),
+                        ThemeMode::Dark => (t.theme_light, ThemeMode::Light),
+                        ThemeMode::Light => (t.theme_dark, ThemeMode::Dark),
+                        ThemeMode::System => (t.theme_dark, ThemeMode::Dark),
                     };
                     if ui
-                        .small_button(format!("Theme: {}", next_theme.0))
+                        .small_button(format!("{}: {}", t.theme_label, next_theme.0))
                         .clicked()
                     {
                         self.config.theme = next_theme.1;
                         apply_theme(ctx, self.config.theme);
                         let _ = self.config.save();
                     }
+
+                    egui::ComboBox::from_id_salt("language_selector")
+                        .selected_text(self.config.language.native_name())
+                        .width(96.0)
+                        .show_ui(ui, |ui| {
+                            for lang in Language::ALL {
+                                if ui
+                                    .selectable_value(
+                                        &mut self.config.language,
+                                        lang,
+                                        lang.native_name(),
+                                    )
+                                    .clicked()
+                                {
+                                    let _ = self.config.save();
+                                }
+                            }
+                        });
                 });
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.active_tab, ActiveTab::Speakers, "Speakers");
-                ui.selectable_value(
-                    &mut self.active_tab,
-                    ActiveTab::AudioAndLatency,
-                    "Audio & Latency",
-                );
+                ui.selectable_value(&mut self.active_tab, ActiveTab::Speakers, t.tab_speakers);
+                ui.selectable_value(&mut self.active_tab, ActiveTab::AudioAndLatency, t.tab_audio);
                 ui.selectable_value(
                     &mut self.active_tab,
                     ActiveTab::WindowsAndFirewall,
-                    "Windows & Firewall",
+                    t.tab_windows,
                 );
                 ui.selectable_value(
                     &mut self.active_tab,
                     ActiveTab::Diagnostics,
-                    "Diagnostics & Logs",
+                    t.tab_diagnostics,
                 );
             });
             ui.add_space(4.0);
@@ -278,13 +295,7 @@ impl eframe::App for HomePodApp {
         egui::TopBottomPanel::bottom("footer_bar").show(ctx, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(
-                        "Open-source MIT • Local Wi-Fi only • Not affiliated with Apple Inc.",
-                    )
-                    .small()
-                    .weak(),
-                );
+                ui.label(RichText::new(t.footer_text).small().weak());
                 if let Some(ref toast) = self.status_toast {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(RichText::new(toast).small());
@@ -300,7 +311,7 @@ impl eframe::App for HomePodApp {
                     card_frame(ui).show(ui, |ui| {
                         ui.colored_label(
                             Color32::from_rgb(255, 99, 90),
-                            RichText::new("Connection Notice").strong(),
+                            RichText::new(t.connection_notice).strong(),
                         );
                         ui.label(err_msg);
                     });
@@ -335,14 +346,15 @@ impl HomePodApp {
         });
         ui.add_space(10.0);
 
+        let t = self.config.language.strings();
         card_frame(ui).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let mut vol = self.config.volume;
-                let mute_label = if self.config.muted { "Unmute" } else { "Mute" };
+                let mute_label = if self.config.muted { t.unmute } else { t.mute };
                 if ui.button(mute_label).clicked() {
                     self.toggle_mute();
                 }
-                ui.label("Volume");
+                ui.label(t.volume);
                 if ui
                     .add(egui::Slider::new(&mut vol, 0.0..=1.0).show_value(false))
                     .changed()
@@ -354,14 +366,14 @@ impl HomePodApp {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
-                        .add_enabled(conn_state.is_active(), egui::Button::new("Test Audio"))
+                        .add_enabled(conn_state.is_active(), egui::Button::new(t.test_audio))
                         .on_hover_text("Play a stereo chime through the live streaming pipeline")
                         .clicked()
                     {
                         self.pipeline.play_test_tone();
                         self.status_toast = Some("Playing test tone through pipeline...".into());
                     }
-                    if conn_state.is_active() && ui.button("Disconnect").clicked() {
+                    if conn_state.is_active() && ui.button(t.disconnect).clicked() {
                         self.pipeline.stop();
                     }
                 });
@@ -370,18 +382,12 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Discovered Network Speakers (mDNS)").strong());
+            ui.label(RichText::new(t.discovered_speakers).strong());
             ui.add_space(6.0);
 
             let devices = self.discovery.snapshot();
             if devices.is_empty() {
-                ui.label(
-                    RichText::new(
-                        "Scanning local Wi-Fi for AirPlay / RAOP speakers... \
-                         Don't see yours? Try Setup Firewall Rule under Windows & Firewall, or enter its IP below.",
-                    )
-                    .weak(),
-                );
+                ui.label(RichText::new(t.scanning_hint).weak());
             } else {
                 for dev in devices {
                     let is_selected = self
@@ -407,9 +413,9 @@ impl HomePodApp {
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let label = if is_selected && conn_state.is_active() {
-                                "Disconnect"
+                                t.disconnect
                             } else {
-                                "Connect"
+                                t.connect
                             };
                             if ui.button(label).clicked() {
                                 if is_selected && conn_state.is_active() {
@@ -427,28 +433,28 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Manual IP Connection").strong());
+            ui.label(RichText::new(t.manual_ip).strong());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label("IP / Host:");
+                ui.label(t.ip_host);
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_host)
                         .hint_text("192.168.1.50")
                         .desired_width(140.0),
                 );
-                ui.label("Port:");
+                ui.label(t.port);
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_port)
                         .hint_text("5000")
                         .desired_width(58.0),
                 );
-                ui.label("Name:");
+                ui.label(t.name);
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_label)
-                        .hint_text("Optional")
+                        .hint_text(t.optional)
                         .desired_width(110.0),
                 );
-                if ui.button("Connect").clicked() {
+                if ui.button(t.connect).clicked() {
                     match self.manual_port.trim().parse::<u16>() {
                         Ok(port) => {
                             match manual_device(&self.manual_host, port, Some(&self.manual_label)) {
@@ -473,8 +479,9 @@ impl HomePodApp {
     }
 
     fn render_audio_tab(&mut self, ui: &mut egui::Ui, conn_state: &ConnectionState) {
+        let t = self.config.language.strings();
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Audio Output Mode").strong());
+            ui.label(RichText::new(t.audio_output_mode).strong());
             ui.add_space(4.0);
             for mode in [AudioMode::StreamOnly, AudioMode::LocalAndStream] {
                 if ui
@@ -495,7 +502,7 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Latency Presets & Buffer").strong());
+            ui.label(RichText::new(t.latency_presets).strong());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 for preset in [
@@ -519,7 +526,7 @@ impl HomePodApp {
                 .add(
                     egui::Slider::new(&mut ms, MIN_LATENCY_MS..=MAX_LATENCY_MS)
                         .suffix(" ms")
-                        .text("Buffer Latency"),
+                        .text(t.buffer_latency),
                 )
                 .changed()
             {
@@ -531,7 +538,7 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Encoding & Sample Rate").strong());
+            ui.label(RichText::new(t.encoding_rate).strong());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 for codec in [CodecPreference::Alac, CodecPreference::PcmL16] {
@@ -544,7 +551,7 @@ impl HomePodApp {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Target Sample Rate:");
+                ui.label(t.target_sample_rate);
                 for sr in [44_100u32, 48_000u32] {
                     if ui
                         .radio_value(
@@ -569,15 +576,13 @@ impl HomePodApp {
     }
 
     fn render_windows_tab(&mut self, ui: &mut egui::Ui) {
+        let t = self.config.language.strings();
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Windows Behavior").strong());
+            ui.label(RichText::new(t.windows_behavior).strong());
             ui.add_space(4.0);
 
             if ui
-                .checkbox(
-                    &mut self.config.start_with_windows,
-                    "Start with Windows (HKCU Run registry key)",
-                )
+                .checkbox(&mut self.config.start_with_windows, t.start_with_windows)
                 .changed()
             {
                 match autostart::set_start_with_windows(self.config.start_with_windows) {
@@ -593,20 +598,14 @@ impl HomePodApp {
             }
 
             if ui
-                .checkbox(
-                    &mut self.config.minimize_to_tray,
-                    "Minimize to system tray when closing window",
-                )
+                .checkbox(&mut self.config.minimize_to_tray, t.minimize_to_tray)
                 .changed()
             {
                 let _ = self.config.save();
             }
 
             if ui
-                .checkbox(
-                    &mut self.config.auto_reconnect,
-                    "Auto-reconnect if Wi-Fi or speaker drops",
-                )
+                .checkbox(&mut self.config.auto_reconnect, t.auto_reconnect)
                 .changed()
             {
                 let _ = self.config.save();
@@ -623,7 +622,7 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Windows Defender Firewall (Private Network)").strong());
+            ui.label(RichText::new(t.firewall_title).strong());
             ui.add_space(4.0);
             ui.label(
                 "mDNS discovery (UDP 5353) and RAOP control/retransmit packets require inbound UDP \
@@ -639,7 +638,7 @@ impl HomePodApp {
             ui.add_space(6.0);
 
             ui.horizontal(|ui| {
-                if ui.button("Setup Firewall Rule (UAC)").clicked() {
+                if ui.button(t.setup_firewall).clicked() {
                     match firewall::install_private_firewall_rule_uac() {
                         Ok(()) => {
                             self.firewall_installed = true;
@@ -648,7 +647,7 @@ impl HomePodApp {
                         Err(err) => self.status_toast = Some(err),
                     }
                 }
-                if ui.button("Remove Firewall Rule (Uninstall Cleanup)").clicked() {
+                if ui.button(t.remove_firewall).clicked() {
                     match firewall::remove_private_firewall_rule_uac() {
                         Ok(()) => {
                             self.firewall_installed = false;
@@ -658,7 +657,7 @@ impl HomePodApp {
                         Err(err) => self.status_toast = Some(err),
                     }
                 }
-                if ui.button("Refresh Status").clicked() {
+                if ui.button(t.refresh_status).clicked() {
                     self.firewall_installed = firewall::check_rule_exists();
                 }
             });
@@ -671,10 +670,11 @@ impl HomePodApp {
         ui: &mut egui::Ui,
         stats: &crate::pipeline::PipelineStats,
     ) {
+        let t = self.config.language.strings();
         card_frame(ui).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Updates").strong());
+                    ui.label(RichText::new(t.updates_title).strong());
                     ui.label(
                         RichText::new(format!(
                             "Current version: v{} • Actively maintained — v2 is coming soon!",
@@ -685,7 +685,7 @@ impl HomePodApp {
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("Check for Updates").clicked() {
+                    if ui.button(t.check_updates).clicked() {
                         ctx.open_url(egui::OpenUrl::new_tab(
                             "https://github.com/ishanp8761/homepod-for-windows/releases/latest",
                         ));
@@ -698,7 +698,7 @@ impl HomePodApp {
         ui.add_space(10.0);
 
         card_frame(ui).show(ui, |ui| {
-            ui.label(RichText::new("Live Pipeline Stats (Local Only)").strong());
+            ui.label(RichText::new(t.live_stats).strong());
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(format!("Packets sent: {}", stats.packets_sent));
@@ -719,9 +719,9 @@ impl HomePodApp {
 
         card_frame(ui).show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Recent Events").strong());
+                ui.label(RichText::new(t.recent_events).strong());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("Copy Redacted Logs").clicked() {
+                    if ui.button(t.copy_redacted_logs).clicked() {
                         let redacted = logging::export_redacted_logs();
                         ui.output_mut(|o| o.copied_text = redacted);
                         self.status_toast =
