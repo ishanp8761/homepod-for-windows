@@ -43,3 +43,4 @@ mod tests {
         assert_eq!(app.label(), "spotify.exe (PID 4242)");
     }
 }
+// Note: Per-process loopback requires Windows 10 2004+ or PipeWire on Linux.
