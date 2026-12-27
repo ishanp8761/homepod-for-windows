@@ -27,3 +27,11 @@ Installs the binary to `~/.local/bin/HomePodForWindows` and adds the `.desktop` 
 ```bash
 ./installer/linux/build-deb.sh
 ```
+
+## Build an `AppImage`
+
+```bash
+./installer/linux/build-appimage.sh
+```
+
+Uses `appimagetool` when installed; otherwise prepares `dist/HomePodForWindows.AppDir`.
