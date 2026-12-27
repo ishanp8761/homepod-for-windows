@@ -43,3 +43,9 @@ The Linux platform helper checks `PIPEWIRE_RUNTIME_DIR` first (PipeWire) and fal
 ## Configuration Path
 
 Settings are stored locally under `~/.config/HomePodForWindows/config.toml` with zero telemetry.
+
+## Uninstall
+
+```bash
+rm -f ~/.local/bin/HomePodForWindows ~/.local/share/applications/homepod-for-windows.desktop
+```
