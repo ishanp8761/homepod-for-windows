@@ -55,3 +55,7 @@ rm -f ~/.local/bin/HomePodForWindows ~/.local/share/applications/homepod-for-win
 - Ensure your PC and AirPlay/RAOP speaker share the same local Wi-Fi network.
 - Allow inbound UDP `5353` (mDNS) if a local firewall (`ufw`/`firewalld`) is active.
 - Modern HomePod / AirPlay 2 firmware may reject unauthenticated RAOP with `403 Forbidden`.
+
+## Translations
+
+[ar](LINUX.ar.md) · [cs](LINUX.cs.md) · [de](LINUX.de.md) · [es](LINUX.es.md) · [fr](LINUX.fr.md) · [hi](LINUX.hi.md) · [it](LINUX.it.md) · [ja](LINUX.ja.md) · [ko](LINUX.ko.md) · [nl](LINUX.nl.md) · [pl](LINUX.pl.md) · [pt](LINUX.pt.md) · [ru](LINUX.ru.md) · [tr](LINUX.tr.md) · [zh-CN](LINUX.zh-CN.md)
