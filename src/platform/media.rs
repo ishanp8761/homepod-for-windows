@@ -20,12 +20,18 @@ impl MediaMetadata {
     }
 }
 
+const MAX_DMAP_FIELD_BYTES: usize = 1024;
+
 fn push_dmap_str(buf: &mut Vec<u8>, tag: &[u8; 4], value: &str) {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return;
     }
-    let bytes = trimmed.as_bytes();
+    let mut end = trimmed.len().min(MAX_DMAP_FIELD_BYTES);
+    while end > 0 && !trimmed.is_char_boundary(end) {
+        end -= 1;
+    }
+    let bytes = &trimmed.as_bytes()[..end];
     buf.extend_from_slice(tag);
     buf.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
     buf.extend_from_slice(bytes);
