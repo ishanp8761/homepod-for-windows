@@ -28,3 +28,9 @@ Open **Diagnostics & Logs → Updates** and click **Check for Updates**. No back
 ### Is this project still maintained?
 
 Yes — HomePod for Windows is actively maintained and updated throughout 2027 with bug fixes, latency tuning, dependency updates, and security audits.
+
+---
+
+### Does it run on Linux?
+
+An experimental Linux packaging and platform foundation (`x86_64-unknown-linux-gnu`) is documented in [docs/LINUX.md](LINUX.md).
