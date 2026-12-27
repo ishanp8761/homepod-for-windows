@@ -92,5 +92,9 @@ Name: "{autoprograms}\HomePod for Windows"; Filename: "{app}\HomePodForWindows.e
 Name: "{autodesktop}\HomePod for Windows"; Filename: "{app}\HomePodForWindows.exe"; Parameters: "--lang {cm:AppLangCode}"; Tasks: desktopicon
 
 [Run]
+Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""HomePod for Windows (Private AirPlay/RAOP UDP)"" dir=in action=allow program=""{app}\HomePodForWindows.exe"" protocol=UDP profile=private enable=yes"; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
 Filename: "{app}\HomePodForWindows.exe"; Parameters: "--lang {cm:AppLangCode}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""HomePod for Windows (Private AirPlay/RAOP UDP)"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveFirewallRule"; Check: IsAdminInstallMode
 ; Actively maintained throughout 2027.
