@@ -20,17 +20,19 @@ pub enum StereoChannelRole {
 /// Extracts a single channel (duplicated to stereo) or passes through stereo frames.
 pub fn apply_channel_role(interleaved_stereo: &[f32], role: StereoChannelRole, out: &mut Vec<f32>) {
     out.clear();
-    out.reserve(interleaved_stereo.len());
+    let aligned_len = interleaved_stereo.len() - (interleaved_stereo.len() % 2);
+    let aligned = &interleaved_stereo[..aligned_len];
+    out.reserve(aligned.len());
     match role {
-        StereoChannelRole::Stereo => out.extend_from_slice(interleaved_stereo),
+        StereoChannelRole::Stereo => out.extend_from_slice(aligned),
         StereoChannelRole::LeftOnly => {
-            for frame in interleaved_stereo.chunks_exact(2) {
+            for frame in aligned.chunks_exact(2) {
                 out.push(frame[0]);
                 out.push(frame[0]);
             }
         }
         StereoChannelRole::RightOnly => {
-            for frame in interleaved_stereo.chunks_exact(2) {
+            for frame in aligned.chunks_exact(2) {
                 out.push(frame[1]);
                 out.push(frame[1]);
             }
