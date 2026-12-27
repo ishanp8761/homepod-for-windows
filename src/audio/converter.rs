@@ -8,6 +8,36 @@ pub enum SampleFormat {
     I32,
 }
 
+/// Routes a stereo `f32` frame stream into left-only, right-only, or stereo output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StereoChannelRole {
+    #[default]
+    Stereo,
+    LeftOnly,
+    RightOnly,
+}
+
+/// Extracts a single channel (duplicated to stereo) or passes through stereo frames.
+pub fn apply_channel_role(interleaved_stereo: &[f32], role: StereoChannelRole, out: &mut Vec<f32>) {
+    out.clear();
+    out.reserve(interleaved_stereo.len());
+    match role {
+        StereoChannelRole::Stereo => out.extend_from_slice(interleaved_stereo),
+        StereoChannelRole::LeftOnly => {
+            for frame in interleaved_stereo.chunks_exact(2) {
+                out.push(frame[0]);
+                out.push(frame[0]);
+            }
+        }
+        StereoChannelRole::RightOnly => {
+            for frame in interleaved_stereo.chunks_exact(2) {
+                out.push(frame[1]);
+                out.push(frame[1]);
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CaptureFormat {
     pub sample_rate: u32,
@@ -177,5 +207,15 @@ mod tests {
             &mut out,
         );
         assert_eq!(out, vec![0.0, 0.0]);
+    }
+
+    #[test]
+    fn splits_stereo_channels_for_left_and_right_speakers() {
+        let stereo = [0.2f32, 0.8, -0.5, 0.5];
+        let mut out = Vec::new();
+        apply_channel_role(&stereo, StereoChannelRole::LeftOnly, &mut out);
+        assert_eq!(out, vec![0.2, 0.2, -0.5, -0.5]);
+        apply_channel_role(&stereo, StereoChannelRole::RightOnly, &mut out);
+        assert_eq!(out, vec![0.8, 0.8, 0.5, 0.5]);
     }
 }
