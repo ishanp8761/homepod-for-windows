@@ -24,6 +24,14 @@ impl AudioSourceMode {
     }
 }
 
+/// Metadata for an active audio-producing application session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppSessionInfo {
+    pub pid: u32,
+    pub display_name: String,
+    pub is_active: bool,
+}
+
 /// Returns whether per-process loopback capture is supported on the current OS.
 pub fn supports_process_loopback() -> bool {
     cfg!(any(target_os = "windows", target_os = "linux"))
