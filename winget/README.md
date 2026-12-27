@@ -11,3 +11,5 @@ Validate locally on Windows with:
 ```powershell
 winget validate --manifest winget
 ```
+
+Submit updates to `microsoft/winget-pkgs` after verifying the release hash matches `SHA256SUMS.txt`.
