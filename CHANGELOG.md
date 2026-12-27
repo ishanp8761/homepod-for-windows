@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added (Zero-Config, Stereo Routing & Honest Audit)
+- Automated scoped Private-profile inbound UDP firewall rule registration and uninstall cleanup in `installer/HomePodForWindows.iss`.
+- Added `StereoChannelRole` and `apply_channel_role` L/R dual-mono splitter (`src/audio/converter.rs`) with unit tests.
+- Added `SyncProtocol` and `StereoPairRoute` (`src/protocol/stereo.rs`) and `VirtualEndpointSpec` (`src/platform/endpoint.rs`).
+- Added `docs/ROADMAP.md` honestly documenting current limitations for AirPlay 2 PTP/IEEE 1588 and native Windows 11 `IMMDevice` virtual drivers.
+
 ### Added (v2 Roadmap Foundation)
 - Added HAP TLV8 encoder/decoder and transient pairing state machine primitives (`src/protocol/hap.rs`).
 - Added multi-room `SharedEncodedFrame` (`Arc<[u8]>`) fan-out and `MultiRoomTarget` with per-speaker volume and latency offsets (`src/protocol/multiroom.rs`).
