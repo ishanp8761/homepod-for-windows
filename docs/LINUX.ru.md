@@ -1,0 +1,6 @@
+# HomePod for Windows — Руководство для Linux
+
+Экспериментальная основа v2 (`x86_64-unknown-linux-gnu`). Полные команды см. в [docs/LINUX.md](LINUX.md).
+
+- Локальная установка через `./installer/linux/install.sh`, пакет `.deb` через `build-deb.sh`, `AppImage` через `build-appimage.sh`.
+- Config: `~/.config/HomePodForWindows/config.toml`
