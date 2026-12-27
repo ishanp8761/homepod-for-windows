@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: ishanp8761.HomePodForWindows
+PackageVersion: 1.2.0
+PackageLocale: en-US
+Publisher: HomePod for Windows Contributors
+PublisherUrl: https://github.com/ishanp8761/homepod-for-windows
+PublisherSupportUrl: https://github.com/ishanp8761/homepod-for-windows/issues
+PackageName: HomePod for Windows
+PackageUrl: https://ishanp8761.github.io/homepod-for-windows/
+License: MIT
+LicenseUrl: https://github.com/ishanp8761/homepod-for-windows/blob/main/LICENSE
+ShortDescription: Lightweight open-source Windows app to wirelessly stream PC audio via AirPlay/RAOP.
+Tags:
+  - airplay
+  - raop
+  - homepod
+  - audio
+  - streaming
+  - wasapi
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
