@@ -92,3 +92,4 @@ Actively maintained — **v2 is coming soon!** If this project helps you, give i
 
 - Linux Guide: [docs/LINUX.md](docs/LINUX.md)
 - Technical Audit & Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
+- `winget` Manifests: [winget/README.md](winget/README.md)
