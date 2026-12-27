@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Audit & Hardening)
+- Added `ReconnectPolicy::should_retry` to prevent unbounded reconnect loops (`src/platform/power.rs`).
+- Capped DMAP metadata field lengths at `1024` bytes on UTF-8 boundaries (`src/platform/media.rs`).
+- Aligned odd-length slices in `apply_channel_role` (`src/audio/converter.rs`).
+- Guarded `AppConfig::remember_device` against blank hosts and port `0` (`src/config.rs`).
+
 ### Added (winget & Reliability Helpers)
 - Added ready-to-submit `winget` manifest YAML files under `winget/` using the verified `v1.2.0` release SHA256 digest.
 - Added `ReconnectPolicy` exponential backoff helper with unit tests (`src/platform/power.rs`).
