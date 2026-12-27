@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added (winget & Reliability Helpers)
+- Added ready-to-submit `winget` manifest YAML files under `winget/` using the verified `v1.2.0` release SHA256 digest.
+- Added `ReconnectPolicy` exponential backoff helper with unit tests (`src/platform/power.rs`).
+- Added `MediaKeyAction` DACP command mapping helper with unit tests (`src/platform/media.rs`).
+- Added `AppSessionInfo` metadata struct (`src/audio/source.rs`) and `FirewallRuleStatus` helper (`src/platform/firewall.rs`).
+
 ### Added (Zero-Config, Stereo Routing & Honest Audit)
 - Automated scoped Private-profile inbound UDP firewall rule registration and uninstall cleanup in `installer/HomePodForWindows.iss`.
 - Added `StereoChannelRole` and `apply_channel_role` L/R dual-mono splitter (`src/audio/converter.rs`) with unit tests.
