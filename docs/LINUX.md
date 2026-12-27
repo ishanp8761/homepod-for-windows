@@ -13,3 +13,11 @@
 ```bash
 cargo build --release --target x86_64-unknown-linux-gnu
 ```
+
+## Install Locally (`install.sh`)
+
+```bash
+./installer/linux/install.sh
+```
+
+Installs the binary to `~/.local/bin/HomePodForWindows` and adds the `.desktop` entry to `~/.local/share/applications/`.
