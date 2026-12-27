@@ -30,6 +30,32 @@ impl SystemEvent {
     }
 }
 
+/// Exponential backoff policy for silent reconnect after sleep/wake or network drops.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReconnectPolicy {
+    pub initial_delay_ms: u64,
+    pub max_delay_ms: u64,
+    pub max_attempts: u32,
+}
+
+impl Default for ReconnectPolicy {
+    fn default() -> Self {
+        Self {
+            initial_delay_ms: 1_000,
+            max_delay_ms: 16_000,
+            max_attempts: 8,
+        }
+    }
+}
+
+impl ReconnectPolicy {
+    pub fn delay_ms_for_attempt(self, attempt: u32) -> u64 {
+        let shift = attempt.min(10);
+        let scaled = self.initial_delay_ms.saturating_mul(1u64 << shift);
+        scaled.min(self.max_delay_ms)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,6 +66,15 @@ mod tests {
         assert!(SystemEvent::Resume.should_reconnect());
         assert!(SystemEvent::NetworkChanged.should_reconnect());
         assert!(SystemEvent::DefaultAudioDeviceChanged.should_reconnect());
+    }
+
+    #[test]
+    fn reconnect_backoff_doubles_and_caps() {
+        let policy = ReconnectPolicy::default();
+        assert_eq!(policy.delay_ms_for_attempt(0), 1_000);
+        assert_eq!(policy.delay_ms_for_attempt(1), 2_000);
+        assert_eq!(policy.delay_ms_for_attempt(4), 16_000);
+        assert_eq!(policy.delay_ms_for_attempt(99), 16_000);
     }
 }
 // Intended to bridge Windows WM_POWERBROADCAST and Linux D-Bus sleep signals.
