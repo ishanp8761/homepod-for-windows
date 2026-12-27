@@ -39,3 +39,9 @@ HomePod for Windows is completely portable:
 ## Multi-Language Installer (v1.2.0+)
 
 Download `HomePodForWindows-Setup-v1.2.0-x86_64.exe` to choose English, Spanish, French, German, Russian, Hindi, Simplified Chinese, or Japanese during setup. Your choice carries into the app via `--lang`.
+
+---
+
+## Linux Users
+
+See [docs/LINUX.md](LINUX.md) for Linux build and packaging instructions.
