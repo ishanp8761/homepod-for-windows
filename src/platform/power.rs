@@ -54,6 +54,10 @@ impl ReconnectPolicy {
         let scaled = self.initial_delay_ms.saturating_mul(1u64 << shift);
         scaled.min(self.max_delay_ms)
     }
+
+    pub fn should_retry(self, attempt: u32) -> bool {
+        attempt < self.max_attempts
+    }
 }
 
 #[cfg(test)]
@@ -75,6 +79,8 @@ mod tests {
         assert_eq!(policy.delay_ms_for_attempt(1), 2_000);
         assert_eq!(policy.delay_ms_for_attempt(4), 16_000);
         assert_eq!(policy.delay_ms_for_attempt(99), 16_000);
+        assert!(policy.should_retry(0));
+        assert!(!policy.should_retry(policy.max_attempts));
     }
 }
 // Intended to bridge Windows WM_POWERBROADCAST and Linux D-Bus sleep signals.
