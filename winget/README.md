@@ -1,0 +1,13 @@
+# winget Manifests
+
+Ready-to-submit `winget` manifests for `v1.2.0` using the verified SHA256 digest from GitHub Releases:
+
+- `ishanp8761.HomePodForWindows.yaml`
+- `ishanp8761.HomePodForWindows.installer.yaml`
+- `ishanp8761.HomePodForWindows.locale.en-US.yaml`
+
+Validate locally on Windows with:
+
+```powershell
+winget validate --manifest winget
+```
