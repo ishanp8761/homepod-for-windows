@@ -39,3 +39,7 @@ Uses `appimagetool` when installed; otherwise prepares `dist/HomePodForWindows.A
 ## Audio Backend Notes
 
 The Linux platform helper checks `PIPEWIRE_RUNTIME_DIR` first (PipeWire) and falls back to `PULSE_SERVER` (PulseAudio).
+
+## Configuration Path
+
+Settings are stored locally under `~/.config/HomePodForWindows/config.toml` with zero telemetry.
