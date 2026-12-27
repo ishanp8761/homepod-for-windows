@@ -49,3 +49,9 @@ Settings are stored locally under `~/.config/HomePodForWindows/config.toml` with
 ```bash
 rm -f ~/.local/bin/HomePodForWindows ~/.local/share/applications/homepod-for-windows.desktop
 ```
+
+## Troubleshooting
+
+- Ensure your PC and AirPlay/RAOP speaker share the same local Wi-Fi network.
+- Allow inbound UDP `5353` (mDNS) if a local firewall (`ufw`/`firewalld`) is active.
+- Modern HomePod / AirPlay 2 firmware may reject unauthenticated RAOP with `403 Forbidden`.
