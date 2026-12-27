@@ -4,3 +4,4 @@ pub mod multiroom;
 pub mod raop;
 pub mod rtp;
 pub mod rtsp;
+pub mod stereo;
