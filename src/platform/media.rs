@@ -46,6 +46,28 @@ pub fn build_dmap_metadata_payload(meta: &MediaMetadata) -> Vec<u8> {
     out
 }
 
+/// Global media key actions mapped to AirPlay/DACP remote control commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaKeyAction {
+    VolumeUp,
+    VolumeDown,
+    VolumeMute,
+    PlayPause,
+    NextTrack,
+    PrevTrack,
+}
+
+impl MediaKeyAction {
+    pub fn dacp_command(self) -> Option<&'static str> {
+        match self {
+            Self::PlayPause => Some("playpause"),
+            Self::NextTrack => Some("nextitem"),
+            Self::PrevTrack => Some("previtem"),
+            Self::VolumeUp | Self::VolumeDown | Self::VolumeMute => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +97,14 @@ mod tests {
             build_dmap_metadata_payload(&meta),
             b"mlit\x00\x00\x00\x00".to_vec()
         );
+    }
+
+    #[test]
+    fn maps_media_keys_to_dacp_commands() {
+        assert_eq!(MediaKeyAction::PlayPause.dacp_command(), Some("playpause"));
+        assert_eq!(MediaKeyAction::NextTrack.dacp_command(), Some("nextitem"));
+        assert_eq!(MediaKeyAction::PrevTrack.dacp_command(), Some("previtem"));
+        assert_eq!(MediaKeyAction::VolumeMute.dacp_command(), None);
     }
 }
 // Metadata updates are rate-limited by callers to avoid RTSP chatter.
