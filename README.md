@@ -91,3 +91,4 @@ Actively maintained — **v2 is coming soon!** If this project helps you, give i
 - MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 - Linux Guide: [docs/LINUX.md](docs/LINUX.md)
+- Technical Audit & Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
