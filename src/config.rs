@@ -197,6 +197,9 @@ impl AppConfig {
     }
 
     pub fn remember_device(&mut self, dev: SavedDevice) {
+        if dev.host.trim().is_empty() || dev.port == 0 {
+            return;
+        }
         if let Some(existing) = self
             .remembered_devices
             .iter_mut()
