@@ -35,3 +35,7 @@ Installs the binary to `~/.local/bin/HomePodForWindows` and adds the `.desktop` 
 ```
 
 Uses `appimagetool` when installed; otherwise prepares `dist/HomePodForWindows.AppDir`.
+
+## Audio Backend Notes
+
+The Linux platform helper checks `PIPEWIRE_RUNTIME_DIR` first (PipeWire) and falls back to `PULSE_SERVER` (PulseAudio).
