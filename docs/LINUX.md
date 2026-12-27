@@ -21,3 +21,9 @@ cargo build --release --target x86_64-unknown-linux-gnu
 ```
 
 Installs the binary to `~/.local/bin/HomePodForWindows` and adds the `.desktop` entry to `~/.local/share/applications/`.
+
+## Build a `.deb` Package
+
+```bash
+./installer/linux/build-deb.sh
+```
