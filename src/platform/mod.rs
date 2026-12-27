@@ -1,5 +1,6 @@
 pub mod autostart;
 pub mod credentials;
+pub mod endpoint;
 pub mod firewall;
 pub mod hotkey;
 #[cfg(target_os = "linux")]
