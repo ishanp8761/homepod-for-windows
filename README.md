@@ -89,3 +89,5 @@ Scripts under `installer/linux/` install or package Linux builds (`x86_64-unknow
 Actively maintained — **v2 is coming soon!** If this project helps you, give it a ⭐ on GitHub and share it with fellow Windows + AirPlay users!
 - [Contributing](CONTRIBUTING.md) · [Privacy Policy](PRIVACY.md) · [Terms of Use](TERMS.md) · [Security](SECURITY.md)
 - MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+- Linux Guide: [docs/LINUX.md](docs/LINUX.md)
