@@ -354,6 +354,13 @@ mod tests {
     }
 
     #[test]
+    fn video_preset_targets_low_latency_sync() {
+        let mut cfg = AppConfig::default();
+        cfg.apply_preset(LatencyPreset::Video);
+        assert_eq!(cfg.latency_ms, 350);
+    }
+
+    #[test]
     fn remember_and_remove_devices_deduplicates() {
         let mut cfg = AppConfig::default();
         let dev = SavedDevice {
