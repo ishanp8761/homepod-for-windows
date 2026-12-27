@@ -2,6 +2,27 @@ use std::path::Path;
 
 pub const FIREWALL_RULE_NAME: &str = "HomePod for Windows (Private AirPlay/RAOP UDP)";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirewallRuleStatus {
+    Installed,
+    Missing,
+    UnsupportedPlatform,
+}
+
+#[cfg(target_os = "windows")]
+pub fn rule_status() -> FirewallRuleStatus {
+    if check_rule_exists() {
+        FirewallRuleStatus::Installed
+    } else {
+        FirewallRuleStatus::Missing
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn rule_status() -> FirewallRuleStatus {
+    FirewallRuleStatus::UnsupportedPlatform
+}
+
 #[cfg(target_os = "windows")]
 fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
