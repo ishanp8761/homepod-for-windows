@@ -3,6 +3,21 @@
 //! Used by the streaming pipeline to pause cleanly on sleep/wake, network
 //! interface transitions, or default output device changes and auto-reconnect.
 
+/// Windows `WM_POWERBROADCAST` message and wParam constants for sleep/wake hooks.
+pub const WM_POWERBROADCAST: u32 = 0x0218;
+pub const PBT_APMSUSPEND: usize = 0x0004;
+pub const PBT_APMRESUMESUSPEND: usize = 0x0007;
+pub const PBT_APMRESUMEAUTOMATIC: usize = 0x0012;
+
+/// Maps a Windows `WM_POWERBROADCAST` `wparam` value to a `SystemEvent`.
+pub fn from_windows_power_broadcast(wparam: usize) -> Option<SystemEvent> {
+    match wparam {
+        PBT_APMSUSPEND => Some(SystemEvent::Suspend),
+        PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => Some(SystemEvent::Resume),
+        _ => None,
+    }
+}
+
 /// System-level lifecycle event relevant to an active streaming session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemEvent {
