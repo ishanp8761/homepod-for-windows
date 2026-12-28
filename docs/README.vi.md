@@ -50,4 +50,4 @@ Giấy phép MIT — xem [LICENSE](../LICENSE) và [THIRD_PARTY_NOTICES.md](../T
 
 ---
 
-> **v1.2.0+ (cập nhật thường xuyên trong năm 2027):** Trình cài đặt Windows hỗ trợ 8 ngôn ngữ (EN, ES, FR, DE, RU, HI, ZH-CN, JA) và nền tảng lộ trình v2.
+> **v1.5.0+ (cập nhật thường xuyên trong năm 2027):** Bao gồm kiến trúc kép AirPlay 2 + AirPlay 1 (RAOP) tự động chuyển đổi dự phòng, khôi phục sau khi ngủ/thức, định tuyến âm thanh theo từng ứng dụng, đồng bộ âm lượng/phím media và trình cài đặt Windows 8 ngôn ngữ (EN, ES, FR, DE, RU, HI, ZH-CN, JA).

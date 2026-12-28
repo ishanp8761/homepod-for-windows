@@ -50,4 +50,4 @@ MIT 许可证 — 详见 [LICENSE](../LICENSE) 与 [THIRD_PARTY_NOTICES.md](../T
 
 ---
 
-> **v1.2.0+（2027 年全年持续更新）：** 现已提供 8 语言 Windows 安装程序（EN、ES、FR、DE、RU、HI、ZH-CN、JA）及 v2 路线图基础模块。
+> **v1.5.0+（2027 年全年持续更新）：** 现已包含支持自动回退的双模 AirPlay 2 + AirPlay 1 (RAOP) 架构、休眠/唤醒自动重连、按应用音频路由、硬件音量/媒体键同步，以及 8 语言 Windows 安装程序（EN、ES、FR、DE、RU、HI、ZH-CN、JA）。
