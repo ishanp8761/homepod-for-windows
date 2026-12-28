@@ -654,7 +654,9 @@ impl HomePodApp {
                     }
                     if self.widener_enabled
                         && ui
-                            .add(egui::Slider::new(&mut self.widener_width, 0.0..=2.0).text("Width"))
+                            .add(
+                                egui::Slider::new(&mut self.widener_width, 0.0..=2.0).text("Width"),
+                            )
                             .changed()
                     {
                         self.pipeline

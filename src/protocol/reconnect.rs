@@ -122,6 +122,9 @@ mod tests {
         let rc = ReconnectController::default();
         assert_eq!(rc.evaluate_packet_loss(0.01), HealthStatus::Healthy);
         assert_eq!(rc.evaluate_packet_loss(0.15), HealthStatus::Degraded);
-        assert_eq!(rc.evaluate_packet_loss(0.30), HealthStatus::ReconnectRequired);
+        assert_eq!(
+            rc.evaluate_packet_loss(0.30),
+            HealthStatus::ReconnectRequired
+        );
     }
 }

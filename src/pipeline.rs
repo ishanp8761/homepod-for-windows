@@ -490,10 +490,7 @@ fn run_pipeline_worker(
             // Track silence for auto-standby logging without allocating.
             match standby.feed_interleaved_stereo(&f32_frame) {
                 StandbyTransition::EnterStandby => {
-                    logging::record_event(
-                        "INFO",
-                        "Auto-standby threshold reached (30s silence).",
-                    );
+                    logging::record_event("INFO", "Auto-standby threshold reached (30s silence).");
                 }
                 StandbyTransition::ResumeAudio => {
                     logging::record_event("INFO", "Audio resumed from standby.");
