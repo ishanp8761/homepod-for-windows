@@ -96,14 +96,26 @@ mod tests {
 
     #[test]
     fn auto_mode_prefers_airplay2_when_supported() {
-        assert_eq!(initial_protocol(ProtocolMode::Auto, true), ActiveProtocol::AirPlay2);
-        assert_eq!(initial_protocol(ProtocolMode::Auto, false), ActiveProtocol::AirPlay1Raop);
+        assert_eq!(
+            initial_protocol(ProtocolMode::Auto, true),
+            ActiveProtocol::AirPlay2
+        );
+        assert_eq!(
+            initial_protocol(ProtocolMode::Auto, false),
+            ActiveProtocol::AirPlay1Raop
+        );
     }
 
     #[test]
     fn force_modes_override_capability_detection() {
-        assert_eq!(initial_protocol(ProtocolMode::ForceAirPlay1, true), ActiveProtocol::AirPlay1Raop);
-        assert_eq!(initial_protocol(ProtocolMode::ForceAirPlay2, false), ActiveProtocol::AirPlay2);
+        assert_eq!(
+            initial_protocol(ProtocolMode::ForceAirPlay1, true),
+            ActiveProtocol::AirPlay1Raop
+        );
+        assert_eq!(
+            initial_protocol(ProtocolMode::ForceAirPlay2, false),
+            ActiveProtocol::AirPlay2
+        );
     }
 
     #[test]
@@ -114,7 +126,10 @@ mod tests {
         )
         .expect("auto mode must fall back");
         assert_eq!(sel.active, ActiveProtocol::AirPlay1Raop);
-        assert!(matches!(sel.fallback_reason, Some(FallbackReason::HandshakeFailed(_))));
+        assert!(matches!(
+            sel.fallback_reason,
+            Some(FallbackReason::HandshakeFailed(_))
+        ));
     }
 
     #[test]
