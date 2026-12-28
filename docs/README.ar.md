@@ -24,15 +24,15 @@
 
 ## توافق البروتوكولات (AirPlay / RAOP)
 
-يستخدم **AirPlay 2** من Apple اقتران/تشفير HomeKit Accessory Protocol (HAP) ومصادقة FairPlay. **`v1.1.0` ينفذ مرسل AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) بلغة Rust الخالصة.**
+يستخدم **AirPlay 2** من Apple اقتران/تشفير HomeKit Accessory Protocol (HAP) ومصادقة FairPlay. **`v1.5.0` ينفذ مرسل AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) بلغة Rust الخالصة.**
 
-| الجهاز | البروتوكول | حالة v1.1.0 | ملاحظات |
+| الجهاز | البروتوكول | حالة v1.5.0 | ملاحظات |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | مدعوم | يعمل عبر mDNS أو عنوان IP يدوي (`5000`/`7000`). |
 | **AirPort Express** / مكبرات AirPlay 1 | RAOP (AirPlay 1) | مدعوم | يعمل مع ALAC أو PCM L16. |
 | **OwnTone / مستقبلات AirPlay 1** | RAOP (AirPlay 1) | مدعوم | مصافحة قياسية RTSP/RTP/ALAC. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **محدود** | قد يرفض البرنامج الثابت الحديث RAOP بخطأ `403 Forbidden`. |
-| **أزواج HomePod الاستريو / الغرف المتعددة** | AirPlay 2 (PTP + HAP) | غير مدعوم في v1.1.0 | يتطلب مزامنة PTP وتشفير HAP. |
+| **أزواج HomePod الاستريو / الغرف المتعددة** | AirPlay 2 (PTP + HAP) | غير مدعوم في v1.5.0 | يتطلب مزامنة PTP وتشفير HAP. |
 
 ---
 

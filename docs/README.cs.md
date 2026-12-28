@@ -24,15 +24,15 @@ Potřebujete poradit? Podívejte se do [FAQ](FAQ.md).
 
 ## Kompatibilita protokolů (AirPlay / RAOP)
 
-Apple **AirPlay 2** používá proprietární párování/šifrování HomeKit Accessory Protocol (HAP) a ověřování FairPlay. **`v1.1.0` implementuje skutečný vysílač AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) v čistém Rustu.**
+Apple **AirPlay 2** používá proprietární párování/šifrování HomeKit Accessory Protocol (HAP) a ověřování FairPlay. **`v1.5.0` implementuje skutečný vysílač AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) v čistém Rustu.**
 
-| Zařízení | Protokol | Stav v1.1.0 | Poznámky |
+| Zařízení | Protokol | Stav v1.5.0 | Poznámky |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | Podporováno | Funguje přes mDNS nebo ruční IP (`5000`/`7000`). |
 | **AirPort Express** / Reproduktory AirPlay 1 | RAOP (AirPlay 1) | Podporováno | Funguje s kodekem ALAC nebo PCM L16. |
 | **OwnTone / Přijímače AirPlay 1** | RAOP (AirPlay 1) | Podporováno | Standardní RTSP/RTP/ALAC handshake. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **Omezeno** | Moderní firmware může odmítnout RAOP chybou `403 Forbidden`. |
-| **Stereo páry HomePod / Multi-room** | AirPlay 2 (PTP + HAP) | Nepodporováno ve v1.1.0 | Vyžaduje synchronizaci PTP a šifrování HAP. |
+| **Stereo páry HomePod / Multi-room** | AirPlay 2 (PTP + HAP) | Nepodporováno ve v1.5.0 | Vyžaduje synchronizaci PTP a šifrování HAP. |
 
 ---
 
