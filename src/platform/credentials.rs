@@ -43,13 +43,15 @@ pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialErro
         .collect();
     let mut blob = secret.to_vec();
 
+    let blob_size = u32::try_from(blob.len())
+        .map_err(|_| CredentialError::Platform("credential blob size overflow".into()))?;
     let cred = CREDENTIALW {
         Flags: CRED_FLAGS(0),
         Type: CRED_TYPE_GENERIC,
         TargetName: PWSTR(target_wide.as_mut_ptr()),
         Comment: PWSTR::null(),
         LastWritten: Default::default(),
-        CredentialBlobSize: blob.len() as u32,
+        CredentialBlobSize: blob_size,
         CredentialBlob: blob.as_mut_ptr(),
         Persist: CRED_PERSIST_LOCAL_MACHINE,
         AttributeCount: 0,
