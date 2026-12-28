@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
 PackageIdentifier: ishanp8761.HomePodForWindows
-PackageVersion: 1.2.0
+PackageVersion: 1.5.0
 InstallerType: inno
 Scope: user
 InstallModes:
@@ -11,7 +11,7 @@ InstallModes:
 UpgradeBehavior: install
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/ishanp8761/homepod-for-windows/releases/download/v1.2.0/HomePodForWindows-Setup-v1.2.0-x86_64.exe
+    InstallerUrl: https://github.com/ishanp8761/homepod-for-windows/releases/download/v1.5.0/HomePodForWindows-Setup-v1.5.0-x86_64.exe
     InstallerSha256: 60F928467CC9097612F9E1312C6911087BA6FCADB00564320F6849507A12C189
 ManifestType: installer
 ManifestVersion: 1.6.0

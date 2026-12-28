@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
 PackageIdentifier: ishanp8761.HomePodForWindows
-PackageVersion: 1.2.0
+PackageVersion: 1.5.0
 PackageLocale: en-US
 Publisher: HomePod for Windows Contributors
 PublisherUrl: https://github.com/ishanp8761/homepod-for-windows

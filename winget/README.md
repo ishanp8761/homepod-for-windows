@@ -1,6 +1,6 @@
 # winget Manifests
 
-Ready-to-submit `winget` manifests for `v1.2.0` using the verified SHA256 digest from GitHub Releases:
+Ready-to-submit `winget` manifests for `v1.5.0` using the verified SHA256 digest from GitHub Releases:
 
 - `ishanp8761.HomePodForWindows.yaml`
 - `ishanp8761.HomePodForWindows.installer.yaml`
