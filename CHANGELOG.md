@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [1.5.0] - 2026-12-28
 
+### Security & Hardening
+- Validated RTSP status codes are in `100..=599` and switched line length accounting to `saturating_add` (`src/protocol/rtsp.rs`).
+- Bounded `RetransmitBuffer` capacity to `64..=4096` to prevent memory exhaustion (`src/protocol/rtp.rs`).
+- Hardened Windows Firewall rule path validation against shell metacharacters and added `build_add_mdns_rule_args` (`src/platform/firewall.rs`).
+- Used checked `u32::try_from` for Windows Credential Manager blob sizing (`src/platform/credentials.rs`).
+- Rejected URI delimiter characters (`/`, `\`, `?`, `#`, `@`) in manual speaker hostnames (`src/protocol/discovery.rs`).
+- Bounded `audio_ring_buffer` capacity to `64..=4_194_304` samples to prevent allocation panics (`src/audio/ring_buffer.rs`).
+- Updated `SECURITY.md`, `README.md`, and `winget/README.md` with `v1.5.0` VirusTotal & SHA-256 verification instructions.
+
 ### Added (Dual AirPlay 2 + AirPlay 1 Fallback & Daily-Driver Reliability)
 - Added `ProtocolMode` (`Auto`, `ForceAirPlay2`, `ForceAirPlay1`) and `last_working_protocol` persistence per device (`src/config.rs`).
 - Added dual AirPlay 2 / AirPlay 1 coordinator with seamless automatic fallback to RAOP (`src/protocol/airplay2.rs`).
