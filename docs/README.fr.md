@@ -50,4 +50,4 @@ Licence MIT — voir [LICENSE](../LICENSE) et [THIRD_PARTY_NOTICES.md](../THIRD_
 
 ---
 
-> **v1.2.0+ (maintenu activement tout au long de 2027) :** Installateur Windows disponible en 8 langues (EN, ES, FR, DE, RU, HI, ZH-CN, JA) et fondations de la feuille de route v2.
+> **v1.5.0+ (maintenu activement tout au long de 2027) :** Inclut l’architecture double AirPlay 2 + AirPlay 1 (RAOP) avec bascule automatique, la reprise après veille/réveil, le routage audio par application, la synchronisation du volume/touches multimédias et l’installateur Windows en 8 langues (EN, ES, FR, DE, RU, HI, ZH-CN, JA).
