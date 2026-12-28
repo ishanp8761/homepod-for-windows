@@ -108,6 +108,9 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
     let status_code: u16 = code_str
         .parse()
         .map_err(|_| RtspError::MalformedStatus(status_line.clone()))?;
+    if !(100..=599).contains(&status_code) {
+        return Err(RtspError::MalformedStatus(status_line));
+    }
     let reason = parts.next().unwrap_or("").trim().to_string();
 
     let mut headers = HashMap::new();
@@ -162,7 +165,7 @@ fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspE
         }
         if let Some(pos) = avail.iter().position(|&b| b == b'\n') {
             let take = pos + 1;
-            total += take;
+            total = total.saturating_add(take);
             if total > MAX_LINE_LEN {
                 return Err(RtspError::MalformedHeaders);
             }
@@ -171,7 +174,7 @@ fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspE
             break;
         } else {
             let len = avail.len();
-            total += len;
+            total = total.saturating_add(len);
             if total > MAX_LINE_LEN {
                 return Err(RtspError::MalformedHeaders);
             }
