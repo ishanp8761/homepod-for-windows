@@ -23,7 +23,7 @@ pub struct AudioRingConsumer {
 }
 
 pub fn audio_ring_buffer(min_samples: usize) -> (AudioRingProducer, AudioRingConsumer) {
-    let capacity = min_samples.max(64).next_power_of_two();
+    let capacity = min_samples.clamp(64, 1 << 22).next_power_of_two();
     let mut vec = Vec::with_capacity(capacity);
     vec.resize_with(capacity, || UnsafeCell::new(0.0f32));
     let inner = Arc::new(RingInner {
