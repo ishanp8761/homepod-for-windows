@@ -50,4 +50,4 @@ Licenza MIT — vedi [LICENSE](../LICENSE) e [THIRD_PARTY_NOTICES.md](../THIRD_P
 
 ---
 
-> **v1.2.0+ (aggiornato attivamente per tutto il 2027):** Installer Windows disponibile in 8 lingue (EN, ES, FR, DE, RU, HI, ZH-CN, JA) con le basi della roadmap v2.
+> **v1.5.0+ (aggiornato attivamente per tutto il 2027):** Include l'architettura doppia AirPlay 2 + AirPlay 1 (RAOP) con fallback automatico, ripristino da sospensione/riattivazione, routing audio per app, sincronizzazione volume/tasti multimediali e installer Windows in 8 lingue (EN, ES, FR, DE, RU, HI, ZH-CN, JA).
