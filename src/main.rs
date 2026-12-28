@@ -50,7 +50,7 @@ fn main() -> eframe::Result<()> {
     logging::init_tracing();
     let (icon_rgba, icon_w, icon_h) = generate_app_icon();
     let args: Vec<String> = std::env::args().collect();
-    let start_minimized = args.iter().any(|a| a == "--minimized");
+    let start_minimized = args.iter().any(|a| a == "--minimized" || a == "--daemon");
 
     if let Some(pos) = args.iter().position(|a| a == "--lang") {
         if let Some(code) = args.get(pos + 1).and_then(|s| Language::from_code(s)) {

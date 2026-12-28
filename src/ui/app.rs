@@ -40,6 +40,14 @@ pub struct HomePodApp {
     firewall_installed: bool,
     status_toast: Option<String>,
     allow_close: bool,
+    eq_enabled: bool,
+    eq_gains_db: [f32; crate::audio::dsp::EQ_BAND_COUNT],
+    balance: f32,
+    night_mode_drc: bool,
+    widener_enabled: bool,
+    widener_width: f32,
+    voice_ducking_enabled: bool,
+    auto_jitter: bool,
 }
 
 impl HomePodApp {
@@ -115,6 +123,14 @@ impl HomePodApp {
             firewall_installed,
             status_toast: None,
             allow_close: false,
+            eq_enabled: false,
+            eq_gains_db: [0.0; crate::audio::dsp::EQ_BAND_COUNT],
+            balance: 0.0,
+            night_mode_drc: false,
+            widener_enabled: false,
+            widener_width: 1.0,
+            voice_ducking_enabled: false,
+            auto_jitter: true,
         }
     }
 
@@ -600,6 +616,91 @@ impl HomePodApp {
                 let _ = self.config.save();
                 self.status_toast = Some("Audio settings reset to defaults.".into());
             }
+        });
+        ui.add_space(10.0);
+
+        card_frame(ui).show(ui, |ui| {
+            egui::CollapsingHeader::new(RichText::new("Advanced DSP & Smart Audio").strong())
+                .default_open(false)
+                .show(ui, |ui| {
+                    if ui
+                        .checkbox(&mut self.auto_jitter, "Auto Adaptive Wi-Fi Jitter Buffer")
+                        .changed()
+                    {
+                        self.pipeline.set_auto_jitter(self.auto_jitter);
+                    }
+                    if ui
+                        .checkbox(&mut self.night_mode_drc, "Night Mode DRC (Limiter)")
+                        .changed()
+                    {
+                        self.pipeline.set_night_mode(self.night_mode_drc);
+                    }
+                    if ui
+                        .checkbox(
+                            &mut self.voice_ducking_enabled,
+                            "Smart Voice Ducking (Zoom / Teams / Discord)",
+                        )
+                        .changed()
+                    {
+                        self.pipeline
+                            .set_voice_ducking(self.voice_ducking_enabled, false);
+                    }
+                    if ui
+                        .checkbox(&mut self.widener_enabled, "Stereo Widening (Mid/Side)")
+                        .changed()
+                    {
+                        self.pipeline
+                            .set_stereo_widener(self.widener_enabled, self.widener_width);
+                    }
+                    if self.widener_enabled
+                        && ui
+                            .add(egui::Slider::new(&mut self.widener_width, 0.0..=2.0).text("Width"))
+                            .changed()
+                    {
+                        self.pipeline
+                            .set_stereo_widener(self.widener_enabled, self.widener_width);
+                    }
+                    ui.separator();
+                    if ui
+                        .add(
+                            egui::Slider::new(&mut self.balance, -1.0..=1.0)
+                                .text("L/R Channel Balance"),
+                        )
+                        .changed()
+                    {
+                        self.pipeline.set_balance(self.balance);
+                    }
+                    if ui
+                        .checkbox(&mut self.eq_enabled, "5-Band Biquad EQ")
+                        .changed()
+                    {
+                        self.pipeline.set_eq(self.eq_enabled, self.eq_gains_db);
+                    }
+                    if self.eq_enabled {
+                        let freqs = crate::audio::dsp::EQ_BAND_FREQUENCIES_HZ;
+                        let mut changed = false;
+                        for (i, &freq) in freqs.iter().enumerate() {
+                            let label = if freq >= 1000.0 {
+                                format!("{:.1} kHz", freq / 1000.0)
+                            } else {
+                                format!("{freq:.0} Hz")
+                            };
+                            if ui
+                                .add(
+                                    egui::Slider::new(&mut self.eq_gains_db[i], -12.0..=12.0)
+                                        .suffix(" dB")
+                                        .text(label),
+                                )
+                                .changed()
+                            {
+                                changed = true;
+                            }
+                        }
+                        if changed {
+                            self.pipeline.set_eq(self.eq_enabled, self.eq_gains_db);
+                        }
+                    }
+                });
         });
     }
 
