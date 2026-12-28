@@ -1,5 +1,6 @@
 pub mod converter;
 pub mod encoder;
+pub mod per_app;
 pub mod resampler;
 pub mod ring_buffer;
 pub mod source;
