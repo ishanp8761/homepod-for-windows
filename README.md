@@ -12,7 +12,8 @@
 🌐 **[Website & One-Click Download](https://ishanp8761.github.io/homepod-for-windows/)**
 
 - **Dual AirPlay 2 + AirPlay 1 (RAOP) architecture** — automatic fallback to AirPlay 1 if a speaker rejects AirPlay 2 pairing or only supports RAOP, with per-device manual override
-- **Daily-driver reliability** — sleep/wake recovery (`WM_POWERBROADCAST`), per-app audio routing (WASAPI process loopback on Windows 10 20348+/11 with full-loopback fallback), and hardware media key / volume sync
+- **Real-time DSP & dynamic sync** — zero-allocation 5-band biquad EQ, L/R channel balance, Night Mode DRC compressor/limiter, Mid/Side stereo widening & crossfeed, smart voice ducking (Zoom/Teams/Discord), smart profiles (Bass Boost, Low Latency + Voice Clarity, Movie Night), adaptive Wi-Fi jitter buffer (100–3,000 ms), and IEEE 1588 PTP port constants (UDP 319/320)
+- **Daily-driver reliability** — self-healing auto-reconnect (heartbeat & packet-loss monitoring with exponential backoff), sleep/wake recovery (`WM_POWERBROADCAST`), auto-standby silence detector (default 30s), per-app auto-connect rules & audio routing (WASAPI process loopback on Windows 10 20348+/11 with full-loopback fallback), two-way DACP / hardware media key sync, and CLI headless daemon flags (`--connect`, `--daemon`)
 - **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or virtual audio cables)
 - **Private by design** — zero cloud, zero background telemetry, zero ads, local Wi-Fi only
 - **Transparent & verifiable** — `SHA256SUMS.txt` on every release; verify `v1.5.0` builds on [VirusTotal](https://www.virustotal.com/gui/home/upload) (see [Security & Verification](SECURITY.md#virustotal--sha-256-verification-v150))
