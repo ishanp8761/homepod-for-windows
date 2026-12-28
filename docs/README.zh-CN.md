@@ -24,15 +24,15 @@
 
 ## 协议兼容性 (AirPlay / RAOP)
 
-Apple **AirPlay 2** 使用专有的 HomeKit 配件协议 (HAP) 配对/加密及 FairPlay 认证。**`v1.1.0` 使用纯 Rust 实现标准 AirPlay 1 / RAOP（RTSP + RTP/UDP + ALAC/PCM）发送端。**
+Apple **AirPlay 2** 使用专有的 HomeKit 配件协议 (HAP) 配对/加密及 FairPlay 认证。**`v1.5.0` 使用纯 Rust 实现标准 AirPlay 1 / RAOP（RTSP + RTP/UDP + ALAC/PCM）发送端。**
 
-| 设备 | 协议 | v1.1.0 状态 | 说明 |
+| 设备 | 协议 | v1.5.0 状态 | 说明 |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | 支持 | 支持 mDNS 发现或手动输入 IP（`5000`/`7000`）。 |
 | **AirPort Express** / AirPlay 1 扬声器 | RAOP (AirPlay 1) | 支持 | 支持 ALAC 或 PCM L16。 |
 | **OwnTone / AirPlay 1 接收端** | RAOP (AirPlay 1) | 支持 | 标准 RTSP/RTP/ALAC 握手。 |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **受限** | 新版固件可能以 `403 Forbidden` 拒绝 RAOP。 |
-| **HomePod 立体声组合 / 多房间** | AirPlay 2 (PTP + HAP) | v1.1.0 不支持 | 需要 PTP 时钟同步与 HAP 加密。 |
+| **HomePod 立体声组合 / 多房间** | AirPlay 2 (PTP + HAP) | v1.5.0 不支持 | 需要 PTP 时钟同步与 HAP 加密。 |
 
 ---
 
