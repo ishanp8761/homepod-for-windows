@@ -1,3 +1,4 @@
+pub mod airplay2;
 pub mod discovery;
 pub mod hap;
 pub mod multiroom;
