@@ -50,4 +50,4 @@ MIT ライセンス — [LICENSE](../LICENSE) および [THIRD_PARTY_NOTICES.md]
 
 ---
 
-> **v1.2.0+（2027年を通じて継続更新）：** 8言語対応（EN / ES / FR / DE / RU / HI / ZH-CN / JA）の Windows インストーラーおよび v2 ロードマップ基盤を追加しました。
+> **v1.5.0+（2027年を通じて継続更新）：** 自動フォールバック対応のデュアル AirPlay 2 + AirPlay 1 (RAOP) アーキテクチャ、スリープ／復帰リカバリー、アプリ別オーディオルーティング、音量・メディアキー同期、および8言語対応（EN / ES / FR / DE / RU / HI / ZH-CN / JA）の Windows インストーラーを搭載しています。
