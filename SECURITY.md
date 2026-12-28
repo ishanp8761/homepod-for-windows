@@ -4,7 +4,9 @@
 
 | Version | Supported |
 | --- | --- |
-| `1.1.x` | Yes (actively maintained; v2 coming soon) |
+| `1.5.x` | Yes (actively maintained; dual AirPlay 2 + AirPlay 1 fallback) |
+| `1.2.x` | Security fixes only |
+| `1.1.x` | EOL |
 | `0.1.x` | EOL |
 
 ## Security & Privacy Architecture
@@ -24,6 +26,19 @@ Please report security vulnerabilities privately via GitHub Security Advisories
 on this repository rather than opening a public issue.
 
 ---
+
+## VirusTotal & SHA-256 Verification (`v1.5.0`)
+
+Every GitHub Release includes a `SHA256SUMS.txt` file containing the SHA-256 digests of `HomePodForWindows.exe`, `HomePodForWindows-Setup-v1.5.0-x86_64.exe`, and the portable ZIP.
+
+1. Download the `v1.5.0` binary and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+2. Verify the digest locally in PowerShell:
+   ```powershell
+   Get-FileHash HomePodForWindows-Setup-v1.5.0-x86_64.exe -Algorithm SHA256
+   ```
+3. Search or upload that file/hash on [VirusTotal](https://www.virustotal.com/gui/home/upload) to independently verify it is clean.
+
+> **Note:** No fabricated VirusTotal scan URL is hardcoded before the `v1.5.0` release binaries are compiled by GitHub Actions. Always verify the exact hash published in `SHA256SUMS.txt` for the release you download.
 
 ## Automated Security Checks
 
