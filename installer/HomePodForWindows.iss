@@ -99,4 +99,4 @@ Filename: "{app}\HomePodForWindows.exe"; Parameters: "--lang {cm:AppLangCode}"; 
 [UninstallRun]
 Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""HomePod for Windows (Private AirPlay/RAOP UDP)"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveFirewallRule"; Check: IsAdminInstallMode
 Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""HomePod for Windows (Private mDNS UDP 5353)"""; Flags: runhidden waituntilterminated; RunOnceId: "RemoveMdnsFirewallRule"; Check: IsAdminInstallMode
-; Actively maintained throughout 2027.
+; v1.5.0: ships with concise 20-language docs and automatic Private-profile mDNS rule.
