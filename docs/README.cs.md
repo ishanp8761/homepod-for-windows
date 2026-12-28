@@ -50,4 +50,4 @@ Licence MIT — viz [LICENSE](../LICENSE) a [THIRD_PARTY_NOTICES.md](../THIRD_PA
 
 ---
 
-> **v1.2.0+ (aktivně udržováno po celý rok 2027):** K dispozici je instalátor pro Windows v 8 jazycích (EN, ES, FR, DE, RU, HI, ZH-CN, JA) a základy plánu v2.
+> **v1.5.0+ (aktivně udržováno po celý rok 2027):** Obsahuje duální architekturu AirPlay 2 + AirPlay 1 (RAOP) s automatickým záložním přepnutím, obnovu po spánku/probuzení, směrování zvuku pro jednotlivé aplikace, synchronizaci médií a hlasitosti a instalátor pro Windows v 8 jazycích (EN, ES, FR, DE, RU, HI, ZH-CN, JA).
