@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-1.2.0}"
+VERSION="${1:-1.5.0}"
 BIN_SRC="${2:-target/x86_64-unknown-linux-gnu/release/HomePodForWindows}"
 APPDIR="dist/HomePodForWindows.AppDir"
 
