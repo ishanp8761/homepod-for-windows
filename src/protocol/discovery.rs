@@ -137,9 +137,10 @@ pub fn manual_device(
     if trimmed.len() > 255 {
         return Err("Host name is too long (maximum 255 characters).".into());
     }
-    if trimmed.chars().any(|c| {
-        c.is_whitespace() || c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '@')
-    }) {
+    if trimmed
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '@'))
+    {
         return Err("Host contains invalid characters.".into());
     }
     let name = label
