@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.0] - 2026-12-28
+
+### Added (Dual AirPlay 2 + AirPlay 1 Fallback & Daily-Driver Reliability)
+- Added `ProtocolMode` (`Auto`, `ForceAirPlay2`, `ForceAirPlay1`) and `last_working_protocol` persistence per device (`src/config.rs`).
+- Added dual AirPlay 2 / AirPlay 1 coordinator with seamless automatic fallback to RAOP (`src/protocol/airplay2.rs`).
+- Added Windows `WM_POWERBROADCAST` sleep/wake constants and event mapper (`src/platform/power.rs`).
+- Added per-app audio routing types and Windows 10 build 20348+ / Windows 11 WASAPI process loopback fallback logic (`src/audio/per_app.rs`).
+- Added `VolumeSyncState` for synchronized hardware volume and media keys (`src/platform/media.rs`).
+- Added `AirPlay2GroupDescriptor` and `ClockSyncState` for stereo-pair/multi-room grouping and clock drift compensation (`src/protocol/stereo.rs`).
+- Updated Inno Setup installer (`installer/HomePodForWindows.iss`) to `v1.5.0` with automatic Private-profile mDNS UDP `5353` firewall rule and uninstall cleanup.
+- Bumped version to `1.5.0` across `Cargo.toml`, `winget/`, `website/`, `.github/workflows/release.yml`, and all 19 translated READMEs.
+
 ## [Unreleased]
 
 ### Fixed (Audit & Hardening)
