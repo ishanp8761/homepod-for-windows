@@ -1,12 +1,19 @@
 use crate::audio::converter::stereo_f32_to_i16;
+use crate::audio::drc::DynamicRangeCompressor;
+use crate::audio::dsp::{StereoDsp, EQ_BAND_COUNT};
+use crate::audio::ducking::VoiceDucking;
 use crate::audio::encoder::AudioEncoder;
+use crate::audio::jitter::AdaptiveJitterBuffer;
 use crate::audio::ring_buffer::audio_ring_buffer;
+use crate::audio::spatial::StereoWidener;
+use crate::audio::standby::{SilenceDetector, StandbyTransition};
 use crate::audio::wasapi::{LocalMuteGuard, LoopbackCapture, TestToneTrigger};
 use crate::audio::{RAOP_FRAMES_PER_PACKET, STEREO_CHANNELS};
 use crate::config::{linear_volume_to_raop_db, AudioMode, CodecPreference};
 use crate::logging;
 use crate::protocol::discovery::DiscoveredDevice;
 use crate::protocol::raop::{RaopError, RaopSession};
+use crate::protocol::reconnect::ReconnectController;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -55,8 +62,26 @@ pub struct PipelineStats {
 }
 
 enum ControlCommand {
-    SetVolume { volume: f32, muted: bool },
+    SetVolume {
+        volume: f32,
+        muted: bool,
+    },
     SetLatencyMs(u32),
+    SetEq {
+        enabled: bool,
+        gains_db: [f32; EQ_BAND_COUNT],
+    },
+    SetBalance(f32),
+    SetNightMode(bool),
+    SetStereoWidener {
+        enabled: bool,
+        width: f32,
+    },
+    SetVoiceDucking {
+        enabled: bool,
+        voice_active: bool,
+    },
+    SetAutoJitter(bool),
     Flush,
     Stop,
 }
@@ -182,6 +207,45 @@ impl StreamingPipeline {
         }
     }
 
+    pub fn set_eq(&self, enabled: bool, gains_db: [f32; EQ_BAND_COUNT]) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetEq { enabled, gains_db });
+        }
+    }
+
+    pub fn set_balance(&self, balance: f32) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetBalance(balance));
+        }
+    }
+
+    pub fn set_night_mode(&self, enabled: bool) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetNightMode(enabled));
+        }
+    }
+
+    pub fn set_stereo_widener(&self, enabled: bool, width: f32) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetStereoWidener { enabled, width });
+        }
+    }
+
+    pub fn set_voice_ducking(&self, enabled: bool, voice_active: bool) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetVoiceDucking {
+                enabled,
+                voice_active,
+            });
+        }
+    }
+
+    pub fn set_auto_jitter(&self, auto: bool) {
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetAutoJitter(auto));
+        }
+    }
+
     pub fn flush(&self) {
         if let Some(ref tx) = self.cmd_tx {
             let _ = tx.send(ControlCommand::Flush);
@@ -245,6 +309,18 @@ fn run_pipeline_worker(
     local_muted.store(mute_guard.is_muting_local(), Ordering::Relaxed);
 
     let mut attempt = 0u32;
+    let mut reconnect = ReconnectController::default();
+    let mut dsp = StereoDsp::new(sample_rate as f32);
+    let mut drc = DynamicRangeCompressor::night_mode(sample_rate as f32);
+    let mut widener = StereoWidener::default();
+    let mut ducking = VoiceDucking::default();
+    let mut standby = SilenceDetector::new(
+        crate::audio::standby::DEFAULT_SILENCE_THRESHOLD_RMS,
+        Duration::from_secs(crate::audio::standby::DEFAULT_STANDBY_TIMEOUT_SECS),
+        sample_rate,
+    );
+    let mut jitter_buf = AdaptiveJitterBuffer::default();
+    jitter_buf.set_manual_ms(latency_ms);
     let mut encoder = AudioEncoder::new(codec, sample_rate);
     let packet_samples = RAOP_FRAMES_PER_PACKET * STEREO_CHANNELS;
     let mut f32_frame = vec![0.0f32; packet_samples];
@@ -335,10 +411,41 @@ fn run_pipeline_worker(
                     }
                     ControlCommand::SetLatencyMs(ms) => {
                         latency_ms = ms;
+                        jitter_buf.set_manual_ms(ms);
                         session.update_latency_ms(sample_rate, latency_ms);
+                    }
+                    ControlCommand::SetEq { enabled, gains_db } => {
+                        dsp.set_enabled(enabled);
+                        dsp.set_all_gains_db(gains_db);
+                    }
+                    ControlCommand::SetBalance(balance) => {
+                        dsp.set_balance(balance);
+                    }
+                    ControlCommand::SetNightMode(enabled) => {
+                        drc.set_enabled(enabled);
+                    }
+                    ControlCommand::SetStereoWidener { enabled, width } => {
+                        widener.set_enabled(enabled);
+                        widener.set_width(width);
+                    }
+                    ControlCommand::SetVoiceDucking {
+                        enabled,
+                        voice_active,
+                    } => {
+                        ducking.set_enabled(enabled);
+                        ducking.set_voice_active(voice_active);
+                    }
+                    ControlCommand::SetAutoJitter(auto) => {
+                        jitter_buf.set_auto_mode(auto);
+                        if !auto {
+                            latency_ms = jitter_buf.target_ms();
+                            session.update_latency_ms(sample_rate, latency_ms);
+                        }
                     }
                     ControlCommand::Flush => {
                         consumer.clear();
+                        dsp.reset_state();
+                        drc.reset();
                         let _ = session.flush();
                     }
                     ControlCommand::Stop => {
@@ -380,6 +487,26 @@ fn run_pipeline_worker(
                 f32_frame[read..].fill(0.0);
             }
 
+            // Track silence for auto-standby logging without allocating.
+            match standby.feed_interleaved_stereo(&f32_frame) {
+                StandbyTransition::EnterStandby => {
+                    logging::record_event(
+                        "INFO",
+                        "Auto-standby threshold reached (30s silence).",
+                    );
+                }
+                StandbyTransition::ResumeAudio => {
+                    logging::record_event("INFO", "Audio resumed from standby.");
+                }
+                StandbyTransition::None => {}
+            }
+
+            // Zero-allocation real-time DSP chain.
+            dsp.process_interleaved_stereo(&mut f32_frame);
+            drc.process_interleaved_stereo(&mut f32_frame);
+            widener.process_interleaved_stereo(&mut f32_frame);
+            ducking.process_interleaved_stereo(&mut f32_frame);
+
             stereo_f32_to_i16(&f32_frame, &mut i16_frame);
             encoder.encode_packet(&i16_frame, &mut encoded_buf);
 
@@ -387,6 +514,7 @@ fn run_pipeline_worker(
                 stream_err = Some(err.to_string());
                 break 'stream;
             }
+            reconnect.record_heartbeat_ok();
             packets_sent.fetch_add(1, Ordering::Relaxed);
         }
 
@@ -405,13 +533,8 @@ fn run_pipeline_worker(
                 break;
             }
             attempt = attempt.saturating_add(1);
-            if wait_or_stop(
-                &rx,
-                Duration::from_secs(2),
-                &mut volume,
-                &mut muted,
-                &mut latency_ms,
-            ) {
+            let backoff = reconnect.next_backoff();
+            if wait_or_stop(&rx, backoff, &mut volume, &mut muted, &mut latency_ms) {
                 set_state(&state, ConnectionState::Disconnected);
                 break;
             }
@@ -455,7 +578,13 @@ fn wait_or_stop(
             Ok(ControlCommand::SetLatencyMs(ms)) => {
                 *latency_ms = ms;
             }
-            Ok(ControlCommand::Flush) => {}
+            Ok(ControlCommand::Flush)
+            | Ok(ControlCommand::SetEq { .. })
+            | Ok(ControlCommand::SetBalance(_))
+            | Ok(ControlCommand::SetNightMode(_))
+            | Ok(ControlCommand::SetStereoWidener { .. })
+            | Ok(ControlCommand::SetVoiceDucking { .. })
+            | Ok(ControlCommand::SetAutoJitter(_)) => {}
         }
     }
 }
