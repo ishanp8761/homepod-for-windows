@@ -28,16 +28,28 @@ fn to_wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+pub const MDNS_FIREWALL_RULE_NAME: &str = "HomePod for Windows (Private mDNS UDP 5353)";
+
 pub fn build_add_rule_args(exe_path: &Path) -> Result<String, String> {
     let path_str = exe_path
         .to_str()
         .ok_or_else(|| "Executable path is not valid UTF-8".to_string())?;
-    if path_str.contains('"') || path_str.chars().any(|c| c.is_control()) {
+    if path_str.contains('"')
+        || path_str
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '^'))
+    {
         return Err("Executable path contains unsafe characters.".into());
     }
     Ok(format!(
         "advfirewall firewall add rule name=\"{FIREWALL_RULE_NAME}\" dir=in action=allow program=\"{path_str}\" protocol=UDP profile=private enable=yes"
     ))
+}
+
+pub fn build_add_mdns_rule_args() -> String {
+    format!(
+        "advfirewall firewall add rule name=\"{MDNS_FIREWALL_RULE_NAME}\" dir=in action=allow protocol=UDP localport=5353 profile=private enable=yes"
+    )
 }
 
 pub fn build_remove_rule_args() -> String {
