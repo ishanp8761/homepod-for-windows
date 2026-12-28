@@ -1,8 +1,10 @@
 pub mod audio;
+pub mod cli;
 pub mod config;
 pub mod i18n;
 pub mod logging;
 pub mod pipeline;
 pub mod platform;
+pub mod profiles;
 pub mod protocol;
 pub mod ui;
