@@ -1,8 +1,7 @@
 //! Per-application audio routing using Windows WASAPI Process Loopback.
 //!
 //! Uses `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK` (Windows 10 build 20348+ / Windows 11)
-//! when targeting a specific application PID, with automatic fallback to full system
-//! loopback capture on older OS versions or non-Windows platforms.
+//! with automatic fallback to full system loopback on older OS versions.
 
 /// Minimum Windows 10/11 build number supporting `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`.
 pub const MIN_WINDOWS_PROCESS_LOOPBACK_BUILD: u32 = 20_348;
@@ -19,10 +18,8 @@ pub struct AudioProcessInfo {
 /// Selected audio capture target for the streaming pipeline.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum CaptureTarget {
-    /// Capture all system render output (default fallback).
     #[default]
     FullSystemLoopback,
-    /// Capture audio exclusively from the specified process ID.
     ProcessLoopback { pid: u32, app_name: String },
 }
 
@@ -34,18 +31,19 @@ impl CaptureTarget {
         }
     }
 
-    pub fn is_per_app(&self) -> bool {
+    #[inline]
+    pub const fn is_per_app(&self) -> bool {
         matches!(self, Self::ProcessLoopback { .. })
     }
 }
 
 /// Returns whether a given Windows build number supports per-process loopback capture.
-pub fn supports_process_loopback_build(windows_build: u32) -> bool {
+#[inline]
+pub const fn supports_process_loopback_build(windows_build: u32) -> bool {
     windows_build >= MIN_WINDOWS_PROCESS_LOOPBACK_BUILD
 }
 
-/// Resolves the effective capture target, falling back to full system loopback if
-/// per-process loopback is unavailable on the current platform or OS build.
+/// Resolves the effective capture target, falling back to full system loopback when unavailable.
 pub fn resolve_capture_target(requested: CaptureTarget, windows_build: Option<u32>) -> CaptureTarget {
     match (requested, windows_build) {
         (CaptureTarget::ProcessLoopback { pid, app_name }, Some(build))
@@ -74,14 +72,8 @@ mod tests {
             pid: 4242,
             app_name: "Spotify".into(),
         };
-        assert_eq!(
-            resolve_capture_target(req.clone(), Some(19_045)),
-            CaptureTarget::FullSystemLoopback
-        );
-        assert_eq!(
-            resolve_capture_target(req.clone(), None),
-            CaptureTarget::FullSystemLoopback
-        );
+        assert_eq!(resolve_capture_target(req.clone(), Some(19_045)), CaptureTarget::FullSystemLoopback);
+        assert_eq!(resolve_capture_target(req.clone(), None), CaptureTarget::FullSystemLoopback);
         assert_eq!(resolve_capture_target(req.clone(), Some(22_631)), req);
     }
 }
