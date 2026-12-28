@@ -88,7 +88,7 @@ pub struct RetransmitBuffer {
 
 impl RetransmitBuffer {
     pub fn new(capacity_pow2: usize) -> Self {
-        let cap = capacity_pow2.max(64).next_power_of_two();
+        let cap = capacity_pow2.clamp(64, 4096).next_power_of_two();
         Self {
             slots: vec![None; cap],
             mask: cap - 1,
