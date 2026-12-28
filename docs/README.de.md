@@ -50,4 +50,4 @@ MIT-Lizenz — siehe [LICENSE](../LICENSE) und [THIRD_PARTY_NOTICES.md](../THIRD
 
 ---
 
-> **v1.2.0+ (aktiv gepflegt bis Ende 2027):** Windows-Installer mit 8 Sprachen (EN, ES, FR, DE, RU, HI, ZH-CN, JA) und Grundlagen der v2-Roadmap verfügbar.
+> **v1.5.0+ (aktiv gepflegt bis Ende 2027):** Mit dualer AirPlay 2 + AirPlay 1 (RAOP) Architektur und automatischem Fallback, Ruhemodus-/Aufwach-Wiederherstellung, App-spezifischem Audio-Routing, Medien-/Lautstärkesynchronisierung sowie dem Windows-Installer in 8 Sprachen (EN, ES, FR, DE, RU, HI, ZH-CN, JA).
