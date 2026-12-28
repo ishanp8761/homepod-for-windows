@@ -12,4 +12,4 @@ Validate locally on Windows with:
 winget validate --manifest winget
 ```
 
-Submit updates to `microsoft/winget-pkgs` after verifying the release hash matches `SHA256SUMS.txt`.
+Submit updates to `microsoft/winget-pkgs` after verifying the release hash matches `SHA256SUMS.txt` and checking the digest on [VirusTotal](https://www.virustotal.com/gui/home/upload).
