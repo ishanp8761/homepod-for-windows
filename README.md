@@ -11,7 +11,9 @@
 
 🌐 **[Website & One-Click Download](https://ishanp8761.github.io/homepod-for-windows/)**
 
-- **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or iTunes)
+- **Dual AirPlay 2 + AirPlay 1 (RAOP) architecture** — automatic fallback to AirPlay 1 if a speaker rejects AirPlay 2 pairing or only supports RAOP, with per-device manual override
+- **Daily-driver reliability** — sleep/wake recovery (`WM_POWERBROADCAST`), per-app audio routing (WASAPI process loopback on Windows 10 20348+/11 with full-loopback fallback), and hardware media key / volume sync
+- **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or virtual audio cables)
 - **Private by design** — zero cloud, zero background telemetry, zero ads, local Wi-Fi only
 - **Transparent & verifiable** — `SHA256SUMS.txt` on every release; check any build on [VirusTotal](https://www.virustotal.com/gui/home/upload)
 
@@ -21,7 +23,7 @@
 
 ## Quick Start
 
-1. Download **`HomePodForWindows-Setup-v1.2.0-x86_64.exe`** (8-language installer) or standalone **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
+1. Download **`HomePodForWindows-Setup-v1.5.0-x86_64.exe`** (8-language installer) or standalone **`HomePodForWindows.exe`** from the [website](https://ishanp8761.github.io/homepod-for-windows/) or [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
 2. Run it on the same Wi-Fi network as your speaker. If SmartScreen appears, choose **More info → Run anyway**.
 3. Pick your language, select your speaker under **Speakers**, and click **Connect**.
 
@@ -33,7 +35,7 @@ Guides: [Getting Started](docs/GETTING_STARTED.md) · [FAQ](docs/FAQ.md) · To r
 
 ## Compatibility
 
-| Device | Protocol | v1.2.0 Status | Notes |
+| Device | Protocol | v1.5.0 Status | Notes |
 | --- | --- | --- | --- |
 | **Shairport Sync** (Linux / Raspberry Pi) | RAOP (AirPlay 1) | Supported | Works via mDNS or manual IP (`5000`/`7000`). |
 | **AirPort Express** / AirPlay 1 Speakers | RAOP (AirPlay 1) | Supported | ALAC or PCM L16. |
