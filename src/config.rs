@@ -89,6 +89,27 @@ impl CodecPreference {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ProtocolMode {
+    /// Try AirPlay 2 first and automatically fall back to AirPlay 1 (RAOP).
+    #[default]
+    Auto,
+    /// Force AirPlay 2 (HAP / HTTP) without falling back to RAOP.
+    ForceAirPlay2,
+    /// Force legacy AirPlay 1 (RAOP).
+    ForceAirPlay1,
+}
+
+impl ProtocolMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Auto (AirPlay 2 → AirPlay 1 fallback)",
+            Self::ForceAirPlay2 => "Force AirPlay 2",
+            Self::ForceAirPlay1 => "Force AirPlay 1 (RAOP)",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SavedDevice {
     pub name: String,
@@ -98,6 +119,10 @@ pub struct SavedDevice {
     pub device_id: Option<String>,
     #[serde(default)]
     pub latency_offset_ms: i32,
+    #[serde(default)]
+    pub protocol_mode: ProtocolMode,
+    #[serde(default)]
+    pub last_working_protocol: Option<ProtocolMode>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -329,6 +354,8 @@ mod tests {
             model: "AudioAccessory5,1".into(),
             device_id: Some("AA:BB:CC:DD:EE:FF".into()),
             latency_offset_ms: 0,
+            protocol_mode: ProtocolMode::Auto,
+            last_working_protocol: None,
         });
         cfg.save_to_path(&path).expect("save config");
         let loaded = AppConfig::load_from_path(&path).expect("load config");
@@ -373,6 +400,8 @@ mod tests {
             model: "ShairportSync".into(),
             device_id: None,
             latency_offset_ms: 25,
+            protocol_mode: ProtocolMode::Auto,
+            last_working_protocol: None,
         };
         cfg.remember_device(dev.clone());
         cfg.remember_device(dev);
