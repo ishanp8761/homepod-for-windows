@@ -24,15 +24,15 @@
 
 ## Сумісність протоколів (AirPlay / RAOP)
 
-Apple **AirPlay 2** використовує пропрієтарне сполучення/шифрування HomeKit Accessory Protocol (HAP) і автентифікацію FairPlay. **`v1.1.0` реалізує стандартний передавач AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) на чистому Rust.**
+Apple **AirPlay 2** використовує пропрієтарне сполучення/шифрування HomeKit Accessory Protocol (HAP) і автентифікацію FairPlay. **`v1.5.0` реалізує стандартний передавач AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) на чистому Rust.**
 
-| Пристрій | Протокол | Статус v1.1.0 | Примітки |
+| Пристрій | Протокол | Статус v1.5.0 | Примітки |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | Підтримується | Працює через mDNS або ручний IP (`5000`/`7000`). |
 | **AirPort Express** / Колонки AirPlay 1 | RAOP (AirPlay 1) | Підтримується | Працює з ALAC або PCM L16. |
 | **OwnTone / Приймачі AirPlay 1** | RAOP (AirPlay 1) | Підтримується | Стандартне рукостискання RTSP/RTP/ALAC. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **Обмежено** | Сучасна прошивка може відхиляти RAOP з `403 Forbidden`. |
-| **Стереопари HomePod / Мультирум** | AirPlay 2 (PTP + HAP) | Не підтримується в v1.1.0 | Потрібна синхронізація PTP і шифрування HAP. |
+| **Стереопари HomePod / Мультирум** | AirPlay 2 (PTP + HAP) | Не підтримується в v1.5.0 | Потрібна синхронізація PTP і шифрування HAP. |
 
 ---
 

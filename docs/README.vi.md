@@ -24,15 +24,15 @@ Cần hỗ trợ? Xem [FAQ](FAQ.md).
 
 ## Khả năng tương thích giao thức (AirPlay / RAOP)
 
-Apple **AirPlay 2** sử dụng cơ chế ghép nối/mã hóa HomeKit Accessory Protocol (HAP) độc quyền và xác thực FairPlay. **`v1.1.0` triển khai bộ phát AirPlay 1 / RAOP thực sự (RTSP + RTP/UDP + ALAC/PCM) bằng Rust thuần.**
+Apple **AirPlay 2** sử dụng cơ chế ghép nối/mã hóa HomeKit Accessory Protocol (HAP) độc quyền và xác thực FairPlay. **`v1.5.0` triển khai bộ phát AirPlay 1 / RAOP thực sự (RTSP + RTP/UDP + ALAC/PCM) bằng Rust thuần.**
 
-| Thiết bị | Giao thức | Trạng thái v1.1.0 | Ghi chú |
+| Thiết bị | Giao thức | Trạng thái v1.5.0 | Ghi chú |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | Được hỗ trợ | Hoạt động qua mDNS hoặc IP thủ công (`5000`/`7000`). |
 | **AirPort Express** / Loa AirPlay 1 | RAOP (AirPlay 1) | Được hỗ trợ | Hoạt động với ALAC hoặc PCM L16. |
 | **OwnTone / Bộ thu AirPlay 1** | RAOP (AirPlay 1) | Được hỗ trợ | Bắt tay RTSP/RTP/ALAC tiêu chuẩn. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **Hạn chế** | Firmware mới có thể từ chối RAOP với lỗi `403 Forbidden`. |
-| **Cặp stereo HomePod / Đa phòng** | AirPlay 2 (PTP + HAP) | Chưa hỗ trợ trong v1.1.0 | Yêu cầu đồng bộ PTP và mã hóa HAP. |
+| **Cặp stereo HomePod / Đa phòng** | AirPlay 2 (PTP + HAP) | Chưa hỗ trợ trong v1.5.0 | Yêu cầu đồng bộ PTP và mã hóa HAP. |
 
 ---
 
