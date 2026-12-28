@@ -50,4 +50,4 @@ MIT-licens — se [LICENSE](../LICENSE) och [THIRD_PARTY_NOTICES.md](../THIRD_PA
 
 ---
 
-> **v1.2.0+ (underhålls aktivt under hela 2027):** Windows-installationsprogram på 8 språk (EN, ES, FR, DE, RU, HI, ZH-CN, JA) och grund för v2-färdplanen.
+> **v1.5.0+ (underhålls aktivt under hela 2027):** Inkluderar dubbel AirPlay 2 + AirPlay 1 (RAOP)-arkitektur med automatisk fallback, återställning efter vila/väckning, app-specifik ljuddirigering, synkronisering av volym/mediatangenter och Windows-installationsprogram på 8 språk (EN, ES, FR, DE, RU, HI, ZH-CN, JA).

@@ -50,4 +50,4 @@ MIT Lisansı — [LICENSE](../LICENSE) ve [THIRD_PARTY_NOTICES.md](../THIRD_PART
 
 ---
 
-> **v1.2.0+ (2027 boyunca aktif olarak güncellenir):** 8 dilli Windows yükleyicisi (EN, ES, FR, DE, RU, HI, ZH-CN, JA) ve v2 yol haritası temeli eklendi.
+> **v1.5.0+ (2027 boyunca aktif olarak güncellenir):** Otomatik geri dönüşlü çift AirPlay 2 + AirPlay 1 (RAOP) mimarisi, uyku/uyanma kurtarma, uygulama başına ses yönlendirme, ses/medya tuşu senkronizasyonu ve 8 dilli Windows yükleyicisi (EN, ES, FR, DE, RU, HI, ZH-CN, JA) içerir.
