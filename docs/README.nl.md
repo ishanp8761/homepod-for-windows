@@ -50,4 +50,4 @@ MIT-licentie — zie [LICENSE](../LICENSE) en [THIRD_PARTY_NOTICES.md](../THIRD_
 
 ---
 
-> **v1.2.0+ (actief onderhouden gedurende 2027):** Windows-installatieprogramma in 8 talen (EN, ES, FR, DE, RU, HI, ZH-CN, JA) en basis voor de v2-roadmap beschikbaar.
+> **v1.5.0+ (actief onderhouden gedurende 2027):** Inclusief dual AirPlay 2 + AirPlay 1 (RAOP)-architectuur met automatische fallback, herstel na slaapstand/ontwaken, audioroutering per app, volume-/mediatoetssynchronisatie en het Windows-installatieprogramma in 8 talen (EN, ES, FR, DE, RU, HI, ZH-CN, JA).

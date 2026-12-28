@@ -50,4 +50,4 @@ MIT 라이선스 — [LICENSE](../LICENSE) 및 [THIRD_PARTY_NOTICES.md](../THIRD
 
 ---
 
-> **v1.2.0+ (2027년 내내 지속 업데이트):** 8개 언어(EN, ES, FR, DE, RU, HI, ZH-CN, JA) Windows 설치 프로그램과 v2 로드맵 기반이 포함되었습니다.
+> **v1.5.0+ (2027년 내내 지속 업데이트):** 자동 폴백을 지원하는 듀얼 AirPlay 2 + AirPlay 1 (RAOP) 아키텍처, 절전/복귀 자동 복구, 앱별 오디오 라우팅, 볼륨/미디어 키 동기화 및 8개 언어(EN, ES, FR, DE, RU, HI, ZH-CN, JA) Windows 설치 프로그램이 포함되었습니다.
