@@ -41,6 +41,46 @@ impl StereoPairRoute {
     }
 }
 
+/// AirPlay 2 multi-room / stereo-pair group descriptor used in `SETUP` / `RECORD` / `SETPEERS`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AirPlay2GroupDescriptor {
+    pub group_uuid: String,
+    pub members: Vec<StereoPairRoute>,
+    pub sync_protocol: SyncProtocol,
+}
+
+impl AirPlay2GroupDescriptor {
+    pub fn new(group_uuid: impl Into<String>, members: Vec<StereoPairRoute>) -> Self {
+        Self {
+            group_uuid: group_uuid.into(),
+            members,
+            sync_protocol: SyncProtocol::PtpIeee1588Planned,
+        }
+    }
+
+    pub fn member_hosts(&self) -> Vec<&str> {
+        self.members.iter().map(|m| m.host.as_str()).collect()
+    }
+}
+
+/// Lightweight PTP (IEEE 1588) / NTP clock offset and drift tracker for multi-room sync.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct ClockSyncState {
+    pub offset_ns: i64,
+    pub drift_ppm: f64,
+}
+
+impl ClockSyncState {
+    pub fn update_offset(&mut self, measured_offset_ns: i64) {
+        let delta = measured_offset_ns.saturating_sub(self.offset_ns);
+        self.offset_ns = self.offset_ns.saturating_add(delta / 2);
+    }
+
+    pub fn offset_ms(&self) -> f64 {
+        self.offset_ns as f64 / 1_000_000.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
