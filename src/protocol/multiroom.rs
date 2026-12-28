@@ -53,7 +53,7 @@ impl MultiRoomTarget {
 
     pub fn effective_latency_ms(&self, base_latency_ms: u32) -> u32 {
         let adjusted = base_latency_ms as i64 + self.latency_offset_ms as i64;
-        adjusted.clamp(100, 2000) as u32
+        adjusted.clamp(100, 3000) as u32
     }
 
     pub fn raop_volume_db(&self) -> f32 {

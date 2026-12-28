@@ -6,6 +6,11 @@
 
 use crate::audio::converter::StereoChannelRole;
 
+/// Standard IEEE 1588 PTP event UDP port used by AirPlay 2 multi-room sync.
+pub const PTP_EVENT_PORT: u16 = 319;
+/// Standard IEEE 1588 PTP general UDP port used by AirPlay 2 multi-room sync.
+pub const PTP_GENERAL_PORT: u16 = 320;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SyncProtocol {
     #[default]
