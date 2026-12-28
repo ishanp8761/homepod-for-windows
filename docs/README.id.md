@@ -24,15 +24,15 @@ Butuh bantuan? Lihat [FAQ](FAQ.md).
 
 ## Kompatibilitas Protokol (AirPlay / RAOP)
 
-Apple **AirPlay 2** menggunakan pemasangan/enkripsi HomeKit Accessory Protocol (HAP) eksklusif dan autentikasi FairPlay. **`v1.1.0` mengimplementasikan pengirim AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) murni dalam Rust.**
+Apple **AirPlay 2** menggunakan pemasangan/enkripsi HomeKit Accessory Protocol (HAP) eksklusif dan autentikasi FairPlay. **`v1.5.0` mengimplementasikan pengirim AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) murni dalam Rust.**
 
-| Perangkat | Protokol | Status v1.1.0 | Catatan |
+| Perangkat | Protokol | Status v1.5.0 | Catatan |
 | --- | --- | --- | --- |
 | **Shairport Sync** | RAOP (AirPlay 1) | Didukung | Berfungsi melalui mDNS atau IP manual (`5000`/`7000`). |
 | **AirPort Express** / Speaker AirPlay 1 | RAOP (AirPlay 1) | Didukung | Berfungsi dengan ALAC atau PCM L16. |
 | **OwnTone / Penerima AirPlay 1** | RAOP (AirPlay 1) | Didukung | Jabat tangan RTSP/RTP/ALAC standar. |
 | **Apple HomePod / HomePod mini** (HomePod OS 14–18+) | AirPlay 2 (HAP / FairPlay) | **Terbatas** | Firmware modern dapat menolak RAOP dengan `403 Forbidden`. |
-| **Pasangan stereo HomePod / Multi-ruang** | AirPlay 2 (PTP + HAP) | Tidak didukung di v1.1.0 | Memerlukan sinkronisasi PTP dan enkripsi HAP. |
+| **Pasangan stereo HomePod / Multi-ruang** | AirPlay 2 (PTP + HAP) | Tidak didukung di v1.5.0 | Memerlukan sinkronisasi PTP dan enkripsi HAP. |
 
 ---
 
