@@ -35,6 +35,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --check
 
+      - name: Check all targets
+        run: cargo check --all-targets
+
       - name: Run Clippy
         run: cargo clippy --all-targets -- -D warnings
 
@@ -43,6 +46,13 @@ jobs:
 
       - name: Build release binary (x86_64-pc-windows-msvc)
         run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Upload Windows release executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomePodForWindows-x86_64-windows
+          path: target/x86_64-pc-windows-msvc/release/HomePodForWindows.exe
+          if-no-files-found: error
 
   security-audit:
     name: Security Audit (cargo-audit & cargo-deny)
