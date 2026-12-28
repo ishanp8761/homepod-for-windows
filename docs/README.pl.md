@@ -18,3 +18,9 @@ Darmowa aplikacja open source dla Windows (`HomePodForWindows.exe`) w czystym Ru
 
 ## Licencja
 Licencja MIT — zobacz [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Nowe funkcje (DSP, synchronizacja i automatyzacja)
+- **DSP czasu rzeczywistego bez alokacji**: 5-pasmowy EQ biquad, balans L/R, Tryb Nocny (DRC) i poszerzenie stereo Mid/Side.
+- **Inteligentne wyciszanie głosu**: płynnie ścisza muzykę podczas rozmów Zoom, Teams lub Discord.
+- **Adaptacyjny bufor jittera Wi-Fi (100–3000 ms)** oraz stałe portów PTP (UDP 319/320).
+- **Automatyczne ponowne łączenie i tryb czuwania** (po 30 s ciszy), parser DACP i flagi CLI (`--connect`, `--daemon`).

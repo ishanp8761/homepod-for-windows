@@ -18,3 +18,9 @@ Wi-Fi로 Windows PC 오디오를 AirPlay/RAOP 스피커에 스트리밍하는 �
 
 ## 라이선스
 MIT 라이선스 — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## 새로운 기능 (DSP, 동기화 및 자동화)
+- **제로 할당 실시간 DSP**: 5밴드 바이쿼드 EQ, L/R 밸런스, 야간 모드(DRC), Mid/Side 스테레오 확장.
+- **스마트 보이스 더킹**: Zoom, Teams, Discord 통화 중 음악 볼륨을 부드럽게 줄입니다.
+- **적응형 Wi-Fi 지터 버퍼(100–3000 ms)** 및 PTP 포트 상수(UDP 319/320).
+- **자가 복구 자동 재연결 및 자동 대기**(30초 무음 시), DACP 파서, CLI 플래그(`--connect`, `--daemon`).

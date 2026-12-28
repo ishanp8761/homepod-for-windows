@@ -18,3 +18,9 @@ Kostenlose Open-Source-App für Windows (`HomePodForWindows.exe`) in reinem Rust
 
 ## Lizenz
 MIT-Lizenz — siehe [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Neue Funktionen (DSP, Sync & Automatisierung)
+- **Echtzeit-DSP ohne Allokationen**: 5-Band-Biquad-EQ, L/R-Balance, Nachtmodus (DRC-Limiter) und Mid/Side-Stereoverbreiterung.
+- **Intelligentes Voice-Ducking**: senkt die Musik bei aktiven Zoom-, Teams- oder Discord-Gesprächen sanft ab.
+- **Adaptiver WLAN-Jitter-Puffer (100–3000 ms)** und IEEE-1588-PTP-Portkonstanten (UDP 319/320).
+- **Selbstheilendes Auto-Reconnect & Auto-Standby** (nach 30 s Stille), DACP-Parser und CLI-Flags (`--connect`, `--daemon`).

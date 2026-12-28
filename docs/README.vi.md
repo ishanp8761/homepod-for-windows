@@ -18,3 +18,9 @@
 
 ## Giấy phép
 Giấy phép MIT — xem [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Tính năng mới (DSP, Đồng bộ & Tự động hóa)
+- **DSP thời gian thực không cấp phát bộ nhớ**: EQ biquad 5 băng tần, cân bằng L/R, Chế độ Ban đêm (DRC) và mở rộng stereo Mid/Side.
+- **Tự động giảm âm thông minh**: hạ nhỏ nhạc mượt mà khi có cuộc gọi Zoom, Teams hoặc Discord.
+- **Bộ đệm jitter Wi-Fi thích ứng (100–3000 ms)** và hằng số cổng PTP (UDP 319/320).
+- **Tự động kết nối lại & chờ thông minh** (sau 30 giây im lặng), bộ phân tích DACP và cờ CLI (`--connect`, `--daemon`).

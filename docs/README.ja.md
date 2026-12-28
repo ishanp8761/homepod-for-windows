@@ -18,3 +18,9 @@ Wi-Fi 経由で Windows PC の音声を AirPlay/RAOP スピーカーに送信す
 
 ## ライセンス
 MIT ライセンス — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## 新機能（DSP・同期・自動化）
+- **ゼロアロケーション・リアルタイム DSP**: 5バンド Biquad EQ、L/R バランス、ナイトモード（DRC）、Mid/Side ステレオ拡張。
+- **スマートボイスダッキング**: Zoom / Teams / Discord の通話中に音量を自動でスムーズに下げます。
+- **アダプティブ Wi-Fi ジッターバッファ（100–3000 ms）** および PTP ポート定数（UDP 319/320）。
+- **自己回復オート再接続・オートスタンバイ**（30秒無音で自動待機）、DACP パーサー、CLI フラグ（`--connect`, `--daemon`）。

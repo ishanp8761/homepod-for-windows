@@ -18,3 +18,9 @@ Aplikasi Windows gratis sumber terbuka (`HomePodForWindows.exe`) dalam Rust murn
 
 ## Lisensi
 Lisensi MIT — lihat [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Fitur Baru (DSP, Sinkronisasi & Otomatisasi)
+- **DSP real-time tanpa alokasi**: EQ biquad 5-band, keseimbangan L/R, Mode Malam (DRC), dan pelebaran stereo Mid/Side.
+- **Smart Voice Ducking**: menurunkan volume musik secara halus saat panggilan Zoom, Teams, atau Discord aktif.
+- **Buffer jitter Wi-Fi adaptif (100–3000 ms)** dan konstanta port PTP (UDP 319/320).
+- **Auto-reconnect mandiri & auto-standby** (setelah 30 detik hening), parser DACP, dan opsi CLI (`--connect`, `--daemon`).

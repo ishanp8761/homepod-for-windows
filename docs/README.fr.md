@@ -18,3 +18,9 @@ Application Windows gratuite et open source (`HomePodForWindows.exe`) en Rust pu
 
 ## Licence
 Licence MIT — voir [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Nouvelles fonctionnalités (DSP, synchronisation et automatisation)
+- **DSP temps réel sans allocation** : égaliseur biquad 5 bandes, balance G/D, mode Nuit (DRC) et élargissement stéréo Mid/Side.
+- **Atténuation vocale intelligente** : baisse automatiquement la musique pendant les appels Zoom, Teams ou Discord.
+- **Tampon adaptatif Wi-Fi (100–3000 ms)** et constantes de ports PTP (UDP 319/320).
+- **Reconnexion automatique et veille intelligente** (après 30 s de silence), analyseur DACP et options CLI (`--connect`, `--daemon`).

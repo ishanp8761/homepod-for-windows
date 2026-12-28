@@ -18,3 +18,9 @@ Bezplatná open-source aplikace pro Windows (`HomePodForWindows.exe`) v čistém
 
 ## Licence
 Licence MIT — viz [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Nové funkce (DSP, synchronizace a automatizace)
+- **Real-time DSP bez alokací**: 5pásmový biquad EQ, vyvážení L/R, noční režim (DRC) a rozšíření sterea (Mid/Side).
+- **Chytré ztišení při hovoru**: plynulé ztišení hudby při aktivitě Zoom, Teams nebo Discord.
+- **Adaptivní vyrovnávací paměť (100–3000 ms)** a konstanty portů PTP (UDP 319/320).
+- **Automatické znovupřipojení a úsporný režim** (po 30 s ticha), parser DACP a CLI režim (`--connect`, `--daemon`).

@@ -18,3 +18,9 @@ Wi-Fi üzerinden Windows PC sesini AirPlay/RAOP hoparlörlere aktaran ücretsiz,
 
 ## Lisans
 MIT Lisansı — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+
+## Yeni Özellikler (DSP, Senkronizasyon ve Otomasyon)
+- **Sıfır bellek tahsisli gerçek zamanlı DSP**: 5 bant biquad EQ, L/R denge, Gece Modu (DRC) ve Mid/Side stereo genişletme.
+- **Akıllı Ses Bastırma**: Zoom, Teams veya Discord aramalarında müziği yumuşakça kısar.
+- **Uyarlanabilir Wi-Fi gecikme tamponu (100–3000 ms)** ve PTP port sabitleri (UDP 319/320).
+- **Otomatik yeniden bağlanma ve bekleme modu** (30 sn sessizlikten sonra), DACP ayrıştırıcı ve CLI bayrakları (`--connect`, `--daemon`).
