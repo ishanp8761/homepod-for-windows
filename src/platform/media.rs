@@ -74,6 +74,48 @@ impl MediaKeyAction {
     }
 }
 
+/// Tracks synchronized Windows Core Audio endpoint volume and AirPlay hardware volume.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VolumeSyncState {
+    pub linear_volume: f32,
+    pub muted: bool,
+}
+
+impl Default for VolumeSyncState {
+    fn default() -> Self {
+        Self {
+            linear_volume: 0.75,
+            muted: false,
+        }
+    }
+}
+
+impl VolumeSyncState {
+    pub fn apply_key(&mut self, action: MediaKeyAction, step: f32) -> bool {
+        let delta = if step.is_finite() && step > 0.0 {
+            step
+        } else {
+            0.05
+        };
+        match action {
+            MediaKeyAction::VolumeUp => {
+                self.linear_volume = (self.linear_volume + delta).clamp(0.0, 1.0);
+                self.muted = false;
+                true
+            }
+            MediaKeyAction::VolumeDown => {
+                self.linear_volume = (self.linear_volume - delta).clamp(0.0, 1.0);
+                true
+            }
+            MediaKeyAction::VolumeMute => {
+                self.muted = !self.muted;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
