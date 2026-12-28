@@ -24,4 +24,4 @@ Questions? Open an issue or discussion at https://github.com/ishanp8761/homepod-
 
 ---
 
-> **v1.2.0+ Note:** Language selection, remembered speakers, and diagnostics remain strictly local-only with zero telemetry.
+> **v1.5.0+ Note:** Language selection, remembered speakers, protocol preferences, and diagnostics remain strictly local-only with zero telemetry.

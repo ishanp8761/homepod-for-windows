@@ -55,7 +55,7 @@ Add these tags so users find the repo via GitHub search:
 
 ---
 
-## v1.2.0+ Highlights
+## v1.5.0+ Highlights
 
 - 8-language Windows installer (`EN`, `ES`, `FR`, `DE`, `RU`, `HI`, `ZH-CN`, `JA`)
 - Active maintenance throughout 2027

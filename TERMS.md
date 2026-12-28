@@ -21,4 +21,4 @@ We may update these terms as the project evolves (including future `v2` releases
 
 ---
 
-> **v1.2.0+ Note:** Applies equally to the multi-language Windows installer, portable `.exe`, and Linux packaging scripts.
+> **v1.5.0+ Note:** Applies equally to the multi-language Windows installer, portable `.exe`, and Linux packaging scripts.
