@@ -50,4 +50,4 @@ Lisensi MIT — lihat [LICENSE](../LICENSE) dan [THIRD_PARTY_NOTICES.md](../THIR
 
 ---
 
-> **v1.2.0+ (diperbarui aktif sepanjang 2027):** Tersedia installer Windows dalam 8 bahasa (EN, ES, FR, DE, RU, HI, ZH-CN, JA) beserta fondasi roadmap v2.
+> **v1.5.0+ (diperbarui aktif sepanjang 2027):** Mencakup arsitektur ganda AirPlay 2 + AirPlay 1 (RAOP) dengan fallback otomatis, pemulihan sleep/wake, perutean audio per aplikasi, sinkronisasi volume/tombol media, dan installer Windows dalam 8 bahasa (EN, ES, FR, DE, RU, HI, ZH-CN, JA).
