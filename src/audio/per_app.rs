@@ -20,7 +20,10 @@ pub struct AudioProcessInfo {
 pub enum CaptureTarget {
     #[default]
     FullSystemLoopback,
-    ProcessLoopback { pid: u32, app_name: String },
+    ProcessLoopback {
+        pid: u32,
+        app_name: String,
+    },
 }
 
 impl CaptureTarget {
@@ -44,7 +47,10 @@ pub const fn supports_process_loopback_build(windows_build: u32) -> bool {
 }
 
 /// Resolves the effective capture target, falling back to full system loopback when unavailable.
-pub fn resolve_capture_target(requested: CaptureTarget, windows_build: Option<u32>) -> CaptureTarget {
+pub fn resolve_capture_target(
+    requested: CaptureTarget,
+    windows_build: Option<u32>,
+) -> CaptureTarget {
     match (requested, windows_build) {
         (CaptureTarget::ProcessLoopback { pid, app_name }, Some(build))
             if supports_process_loopback_build(build) && pid > 0 =>
@@ -72,8 +78,14 @@ mod tests {
             pid: 4242,
             app_name: "Spotify".into(),
         };
-        assert_eq!(resolve_capture_target(req.clone(), Some(19_045)), CaptureTarget::FullSystemLoopback);
-        assert_eq!(resolve_capture_target(req.clone(), None), CaptureTarget::FullSystemLoopback);
+        assert_eq!(
+            resolve_capture_target(req.clone(), Some(19_045)),
+            CaptureTarget::FullSystemLoopback
+        );
+        assert_eq!(
+            resolve_capture_target(req.clone(), None),
+            CaptureTarget::FullSystemLoopback
+        );
         assert_eq!(resolve_capture_target(req.clone(), Some(22_631)), req);
     }
 }
