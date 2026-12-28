@@ -1,6 +1,6 @@
 use crate::config::{
-    AppConfig, AudioMode, CodecPreference, LatencyPreset, SavedDevice, ThemeMode, MAX_LATENCY_MS,
-    MIN_LATENCY_MS,
+    AppConfig, AudioMode, CodecPreference, LatencyPreset, ProtocolMode, SavedDevice, ThemeMode,
+    MAX_LATENCY_MS, MIN_LATENCY_MS,
 };
 use crate::i18n::Language;
 use crate::logging;
@@ -127,6 +127,8 @@ impl HomePodApp {
             model: dev.model.clone(),
             device_id: Some(dev.id.clone()),
             latency_offset_ms: 0,
+            protocol_mode: ProtocolMode::Auto,
+            last_working_protocol: None,
         };
         self.config.last_device = Some(saved.clone());
         self.config.remember_device(saved);
@@ -346,7 +348,7 @@ impl HomePodApp {
         card_frame(ui).show(ui, |ui| {
             ui.label(RichText::new("Protocol Compatibility (AirPlay / RAOP)").strong());
             ui.label(
-                "This MIT-licensed v1.2.0 release implements standard AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM). \
+                "This MIT-licensed v1.5.0 release implements standard AirPlay 1 / RAOP (RTSP + RTP/UDP + ALAC/PCM) with a dual AirPlay 2 coordinator and automatic fallback. \
                  AirPlay 1/RAOP receivers (Shairport Sync, AirPort Express, compatible speakers) work directly. \
                  Modern HomePod / HomePod mini firmware may require AirPlay 2 HomeKit/FairPlay authentication and reject legacy RAOP.",
             );
