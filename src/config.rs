@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 pub const MIN_LATENCY_MS: u32 = 100;
-pub const MAX_LATENCY_MS: u32 = 2000;
+pub const MAX_LATENCY_MS: u32 = 3000;
 const DEFAULT_HOTKEY: &str = "Ctrl+Shift+H";
 
 #[derive(Debug, Error)]
