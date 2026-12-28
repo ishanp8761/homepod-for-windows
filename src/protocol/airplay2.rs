@@ -1,9 +1,4 @@
 //! Dual AirPlay 2 + AirPlay 1 (RAOP) protocol coordinator with automatic fallback.
-//!
-//! Keeps all existing AirPlay 1 (RAOP) paths intact while adding AirPlay 2 session
-//! negotiation, pairing state tracking, and seamless automatic fallback when a
-//! target device only supports AirPlay 1, rejects AirPlay 2 pairing, or fails the
-//! AirPlay 2 handshake.
 
 use crate::config::ProtocolMode;
 use crate::protocol::hap::HapPairingState;
@@ -16,14 +11,16 @@ pub enum ActiveProtocol {
 }
 
 impl ActiveProtocol {
-    pub fn label(self) -> &'static str {
+    #[inline]
+    pub const fn label(self) -> &'static str {
         match self {
             Self::AirPlay2 => "AirPlay 2 (HAP)",
             Self::AirPlay1Raop => "AirPlay 1 (RAOP fallback)",
         }
     }
 
-    pub fn to_protocol_mode(self) -> ProtocolMode {
+    #[inline]
+    pub const fn to_protocol_mode(self) -> ProtocolMode {
         match self {
             Self::AirPlay2 => ProtocolMode::ForceAirPlay2,
             Self::AirPlay1Raop => ProtocolMode::ForceAirPlay1,
@@ -48,9 +45,9 @@ pub struct ProtocolSelection {
     pub pairing_state: HapPairingState,
 }
 
-/// Resolves which protocol to try first given the user's per-device preference
-/// and the device's advertised AirPlay 2 capability.
-pub fn initial_protocol(mode: ProtocolMode, supports_airplay2: bool) -> ActiveProtocol {
+/// Resolves which protocol to try first given per-device preference and capability.
+#[inline]
+pub const fn initial_protocol(mode: ProtocolMode, supports_airplay2: bool) -> ActiveProtocol {
     match mode {
         ProtocolMode::ForceAirPlay1 => ActiveProtocol::AirPlay1Raop,
         ProtocolMode::ForceAirPlay2 => ActiveProtocol::AirPlay2,
@@ -64,10 +61,7 @@ pub fn initial_protocol(mode: ProtocolMode, supports_airplay2: bool) -> ActivePr
     }
 }
 
-/// Computes the next protocol action when an AirPlay 2 attempt fails.
-///
-/// In `ProtocolMode::Auto`, this seamlessly falls back to `ActiveProtocol::AirPlay1Raop`.
-/// In `ProtocolMode::ForceAirPlay2`, it returns `None` so the caller surfaces the error.
+/// Computes the fallback action when an AirPlay 2 attempt fails.
 pub fn fallback_on_airplay2_failure(
     mode: ProtocolMode,
     reason: FallbackReason,
@@ -88,12 +82,12 @@ pub fn fallback_on_airplay2_failure(
 }
 
 /// Maps a linear `[0.0, 1.0]` volume level and mute flag to AirPlay 2 `volume: db`.
+#[inline]
 pub fn linear_to_airplay2_db(volume: f32, muted: bool) -> f32 {
     if muted || !volume.is_finite() || volume <= 0.0001 {
         return -144.0;
     }
-    let clamped = volume.clamp(0.0, 1.0);
-    -30.0 + clamped * 30.0
+    -30.0 + volume.clamp(0.0, 1.0) * 30.0
 }
 
 #[cfg(test)]
@@ -102,26 +96,14 @@ mod tests {
 
     #[test]
     fn auto_mode_prefers_airplay2_when_supported() {
-        assert_eq!(
-            initial_protocol(ProtocolMode::Auto, true),
-            ActiveProtocol::AirPlay2
-        );
-        assert_eq!(
-            initial_protocol(ProtocolMode::Auto, false),
-            ActiveProtocol::AirPlay1Raop
-        );
+        assert_eq!(initial_protocol(ProtocolMode::Auto, true), ActiveProtocol::AirPlay2);
+        assert_eq!(initial_protocol(ProtocolMode::Auto, false), ActiveProtocol::AirPlay1Raop);
     }
 
     #[test]
     fn force_modes_override_capability_detection() {
-        assert_eq!(
-            initial_protocol(ProtocolMode::ForceAirPlay1, true),
-            ActiveProtocol::AirPlay1Raop
-        );
-        assert_eq!(
-            initial_protocol(ProtocolMode::ForceAirPlay2, false),
-            ActiveProtocol::AirPlay2
-        );
+        assert_eq!(initial_protocol(ProtocolMode::ForceAirPlay1, true), ActiveProtocol::AirPlay1Raop);
+        assert_eq!(initial_protocol(ProtocolMode::ForceAirPlay2, false), ActiveProtocol::AirPlay2);
     }
 
     #[test]
@@ -132,10 +114,7 @@ mod tests {
         )
         .expect("auto mode must fall back");
         assert_eq!(sel.active, ActiveProtocol::AirPlay1Raop);
-        assert!(matches!(
-            sel.fallback_reason,
-            Some(FallbackReason::HandshakeFailed(_))
-        ));
+        assert!(matches!(sel.fallback_reason, Some(FallbackReason::HandshakeFailed(_))));
     }
 
     #[test]
