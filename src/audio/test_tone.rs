@@ -9,9 +9,11 @@ pub struct TestToneGenerator {
 
 impl TestToneGenerator {
     pub fn new(sample_rate: u32, duration_ms: u32) -> Self {
-        let total = ((sample_rate as u64 * duration_ms as u64) / 1000) as usize;
+        let sr = sample_rate.max(8_000);
+        let bounded_ms = duration_ms.min(10_000);
+        let total = ((sr as u64 * bounded_ms as u64) / 1000) as usize;
         Self {
-            sample_rate: sample_rate.max(8_000),
+            sample_rate: sr,
             remaining_frames: total,
             total_frames: total.max(1),
             phase: 0.0,
@@ -50,7 +52,10 @@ impl TestToneGenerator {
             };
 
             let sample = (self.phase * TAU).sin() * 0.25 * env;
-            self.phase = (self.phase + freq * inv_sr) % 1.0;
+            self.phase += freq * inv_sr;
+            if self.phase >= 1.0 {
+                self.phase -= 1.0;
+            }
 
             out.push(sample);
             out.push(sample);
