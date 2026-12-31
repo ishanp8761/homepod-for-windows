@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (తెలుగు)
 
-Wi-Fi ద్వారా Windows PC ఆడియోను AirPlay/RAOP స్పీకర్లకు స్ట్రీమ్ చేసే ఉచిత ఓపెన్-సోర్స్ యాప్ (`HomePodForWindows.exe`). క్లౌడ్, టెలిమెట్రీ లేదా అదనపు సాఫ్ట్‌వేర్ అవసరం లేదు.
+> **Language / Telugu:** `te` · [English (HomePod for Windows)](../README.md) · [README](README.te.md)
 
-🌐 **[వెబ్‌సైట్ & డౌన్‌లోడ్](https://ishanp8761.github.io/homepod-for-windows/)**
+## అవలోకనం
 
-> **గమనిక:** "Apple", "HomePod", "AirPlay" Apple Inc. ట్రేడ్‌మార్క్‌లు. స్వతంత్ర ప్రాజెక్ట్.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## త్వరిత ప్రారంభం
-1. [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) నుండి `HomePodForWindows.exe` డౌన్‌లోడ్ చేయండి.
-2. మీ స్పీకర్ ఉన్న Wi-Fi లో దాన్ని తెరవండి.
-3. **Speakers** లో స్పీకర్‌ను ఎంచుకుని **Connect** క్లిక్ చేయండి.
 
-## అనుకూలత (`v1.5.0`)
-- **మద్దతు ఉంది:** Shairport Sync, AirPort Express, OwnTone, AirPlay 1 (RAOP) స్పీకర్లు.
-- **పరిమితం:** Apple HomePod (OS 14–18+) `403 Forbidden` ఇవ్వవచ్చు (ఆటో ఫాల్‌బ్యాక్‌తో డ్యూయల్ AirPlay 2 + 1).
-- **ఫీచర్లు:** స్లీప్/వేక్ రికవరీ, ప్రతి-యాప్ ఆడియో రూటింగ్, వాల్యూమ్/మీడియా కీ సింక్.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## లైసెన్స్
-MIT లైసెన్స్ — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## కొత్త ఫీచర్లు (v1.5.0+)
 
-## కొత్త ఫీచర్లు (DSP, సింక్ మరియు ఆటోమేషన్)
-- **జీరో-అలోకేషన్ రియల్-టైమ్ DSP**: 5-బ్యాండ్ బైక్వాడ్ EQ, L/R బ్యాలెన్స్, నైట్ మోడ్ (DRC లిమిటర్) మరియు Mid/Side స్టీరియో వైడెనింగ్.
-- **స్మార్ట్ వాయిస్ డకింగ్**: Zoom, Teams లేదా Discord కాల్‌ల సమయంలో సంగీతాన్ని మృదువుగా తగ్గిస్తుంది.
-- **అడాప్టివ్ Wi-Fi జిట్టర్ బఫర్ (100–3000 ms)** మరియు PTP పోర్ట్ స్థిరాంకాలు (UDP 319/320).
-- **ఆటో-రీకనెక్ట్ & ఆటో-స్టాండ్‌బై** (30 సెకన్ల నిశ్శబ్దం తర్వాత), DACP పార్సర్ మరియు CLI ఫ్లాగ్‌లు (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### బగ్ ఫిక్స్‌లు & నిర్వహణ (2026-12-30)
-- **IPv6 మద్దతు**: `--connect` మరియు RAOP/RTSP URI లలో `[::1]:5000` మరియు నేరుగా IPv6 చిరునామాలకు మద్దతు.
-- **మరింత స్థిరమైన DSP & రీకనెక్ట్**: EQ, DRC మరియు ఆటో-స్టాండ్‌బైలో `NaN`/`Inf` రక్షణ, వాయిస్ డకింగ్ తక్షణ అమలు, రీకనెక్ట్/స్పీకర్ మార్పులో DSP సెట్టింగ్‌ల సంరక్షణ మరియు లైవ్ `jitter_ms`.
-- **మెరుగైన లాగ్‌లు & డిస్కవరీ**: IPv6 మాస్కింగ్ సమయంలో UTC టైమ్‌స్టాంప్‌ల రక్షణ, ఖచ్చితమైన `RTSP/1.0`/`1.1` తనిఖీ మరియు చుక్కలు (`.`) ఉన్న mDNS స్పీకర్ పేర్ల సంరక్షణ.
-- **వేగం & తక్కువ లాటెన్సీ**: రింగ్ బఫర్‌లో వేగవంతమైన `memcpy` కాపీ, వాల్యూమ్ మార్పుల కోలెసింగ్, స్టార్టప్ బ్యాక్‌లాగ్ క్లియర్, డీనార్మల్-రహిత DSP/DRC, రీట్రాన్స్‌మిట్ బఫర్ పునర్వినియోగం, RTP టైమింగ్ ప్రతిస్పందన (`0x52`/`0x53`) మరియు లైవ్ `retransmits` గణాంకాలు.
-- **భద్రత & ఫీచర్లు**: HAP TLV8 మరియు mDNS పరిమితులు (128 పరికరాలు), వోలటైల్ సీక్రెట్ జీరోయిజేషన్ (`write_volatile`), ఆటోస్టార్ట్/ఫైర్‌వాల్ పాత్ తనిఖీ, Windows COM (`RPC_E_CHANGED_MODE`) భద్రత, పూర్తి CLI (`--connect`, `--minimized`, `--lang`, `--help`), ప్రారంభంలో ఆటో-కనెక్ట్ మరియు XSS-సురక్షిత వెబ్‌సైట్.
+## గోప్యత & భద్రత
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## తెలుగు Documentation Index
+
+[LINUX](LINUX.te.md) · [FAQ](FAQ.te.md) · [GETTING_STARTED](GETTING_STARTED.te.md) · [SHOWCASE](SHOWCASE.te.md) · [ROADMAP](ROADMAP.te.md) · [SECURITY](SECURITY.te.md) · [PRIVACY](PRIVACY.te.md) · [TERMS](TERMS.te.md) · [CONTRIBUTING](CONTRIBUTING.te.md) · [CHANGELOG](CHANGELOG.te.md) · [LINUX_INSTALLER](LINUX_INSTALLER.te.md) · [WINGET](WINGET.te.md)
