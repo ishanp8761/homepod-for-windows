@@ -249,10 +249,16 @@ fn simulated_pipeline_lifecycle_with_test_tone() {
     ));
 
     pipeline.play_test_tone();
+    for step in 0..5 {
+        pipeline.set_volume(0.5 + step as f32 * 0.05, false);
+    }
     thread::sleep(Duration::from_millis(120));
-    assert!(pipeline.stats().packets_sent > 0);
+    let stats = pipeline.stats();
+    assert!(stats.packets_sent > 0);
+    assert!(stats.jitter_ms >= 100);
 
     pipeline.stop();
     assert_eq!(pipeline.state(), ConnectionState::Disconnected);
     assert!(mock.saw_teardown.load(Ordering::Relaxed));
+    assert!(mock.saw_volume.load(Ordering::Relaxed));
 }
