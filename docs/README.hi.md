@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (हिन्दी)
 
-शुद्ध Rust में बना मुफ़्त, ओपन-सोर्स Windows ऐप (`HomePodForWindows.exe`) जो PC ऑडियो को Wi-Fi से AirPlay/RAOP स्पीकर पर स्ट्रीम करता है। कोई क्लाउड, टेलीमेट्री या अतिरिक्त रनटाइम नहीं।
+> **Language / Hindi:** `hi` · [English (HomePod for Windows)](../README.md) · [README](README.hi.md)
 
-🌐 **[वेबसाइट और डाउनलोड](https://ishanp8761.github.io/homepod-for-windows/)**
+## परिचय
 
-> **अस्वीकरण:** "Apple", "HomePod" और "AirPlay" Apple Inc. के ट्रेडमार्क हैं। यह स्वतंत्र प्रोजेक्ट है।
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## त्वरित शुरुआत
-1. [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) से `HomePodForWindows.exe` डाउनलोड करें।
-2. अपने स्पीकर वाले ही Wi-Fi पर खोलें।
-3. **Speakers** में स्पीकर चुनें और **Connect** दबाएँ।
 
-## संगतता (`v1.5.0`)
-- **समर्थित:** Shairport Sync, AirPort Express, OwnTone और AirPlay 1 (RAOP) स्पीकर।
-- **सीमित:** Apple HomePod (OS 14–18+) RAOP को `403 Forbidden` से रोक सकता है (ऑटो फ़ॉलबैक के साथ डुअल AirPlay 2 + 1)।
-- **फ़ीचर:** स्लीप/वेक रिकवरी, प्रति-ऐप ऑडियो रूटिंग और वॉल्यूమ్/मीडिया की सिंक।
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## लाइसेंस
-MIT लाइसेंस — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## नई सुविधाएँ (v1.5.0+)
 
-## नई सुविधाएँ (DSP, सिंक और ऑटोमेशन)
-- **ज़ीरो-एलोकेशन रियल-टाइम DSP**: 5-बैंड बायक्वाड EQ, L/R बैलेंस, नाइट मोड (DRC) और Mid/Side स्टीरियो वाइडनिंग।
-- **स्मार्ट वॉइस डकिंग**: Zoom, Teams या Discord कॉल के दौरान संगीत की आवाज़ अपने आप कम करता है।
-- **अडैप्टिव वाई-फाई जिटर बफ़र (100–3000 ms)** और PTP पोर्ट स्थिरांक (UDP 319/320)।
-- **सेल्फ-हीलिंग ऑटो-रीकनेक्ट और ऑटो-स्टैंडबाय** (30 सेकंड की शांति के बाद), DACP पार्सर और CLI फ़्लैग (`--connect`, `--daemon`)।
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### बग फ़िक्स और रखरखाव (2026-12-30)
-- **IPv6 समर्थन**: `--connect` और RAOP/RTSP URI में ब्रैकेट (`[::1]:5000`) और सीधे IPv6 पतों का समर्थन।
-- **अधिक स्थिर DSP और रीकनेक्ट**: EQ, नाइट मोड DRC और ऑटो-स्टैंडबाय में `NaN`/`Inf` सुरक्षा, वॉइस डकिंग का तुरंत लागू होना, रीकनेक्ट/स्पीकर बदलने पर DSP सेटिंग्स सुरक्षित रहना और लाइव `jitter_ms` आँकड़े।
-- **बेहतर लॉग और डिस्कवरी**: IPv6 लॉग रेडैक्शन के दौरान UTC टाइमस्टैम्प सुरक्षित, सख्त `RTSP/1.0`/`1.1` जाँच और डॉट वाले mDNS स्पीकर नामों का संरक्षण।
-- **प्रदर्शन और कम लेटेंसी**: रिंग बफ़र में तेज़ `memcpy` कॉपी, बिना रुकावट वॉल्यूम अपडेट कोलेसिंग, स्टार्टअप बैकलॉग सफ़ाई, डेनॉर्मल-मुक्त DSP/DRC, पुनः-उपयोगी रीट्रांसमिट बफ़र, RTP टाइमिंग प्रतिक्रिया (`0x52`/`0x53`) और लाइव `retransmits` आँकड़े।
-- **सुरक्षा और सुविधाएँ**: HAP TLV8 व mDNS सीमाएँ (128 डिवाइस), वोलेटाइल सीक्रेट ज़ीरोइज़ेशन (`write_volatile`), ऑटोस्टार्ट/फ़ायरवॉल पथ जाँच, सुरक्षित Windows COM (`RPC_E_CHANGED_MODE`), पूर्ण CLI (`--connect`, `--minimized`, `--lang`, `--help`), लॉन्च पर ऑटो-कनेक्ट और XSS-सुरक्षित वेबसाइट।
+## गोपनीयता और सुरक्षा
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## हिन्दी Documentation Index
+
+[LINUX](LINUX.hi.md) · [FAQ](FAQ.hi.md) · [GETTING_STARTED](GETTING_STARTED.hi.md) · [SHOWCASE](SHOWCASE.hi.md) · [ROADMAP](ROADMAP.hi.md) · [SECURITY](SECURITY.hi.md) · [PRIVACY](PRIVACY.hi.md) · [TERMS](TERMS.hi.md) · [CONTRIBUTING](CONTRIBUTING.hi.md) · [CHANGELOG](CHANGELOG.hi.md) · [LINUX_INSTALLER](LINUX_INSTALLER.hi.md) · [WINGET](WINGET.hi.md)
