@@ -90,6 +90,7 @@ pub struct StreamingPipeline {
     state: Arc<Mutex<ConnectionState>>,
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
+    jitter_ms: Arc<AtomicU32>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
@@ -110,6 +111,7 @@ impl StreamingPipeline {
             state: Arc::new(Mutex::new(ConnectionState::Disconnected)),
             packets_sent: Arc::new(AtomicU64::new(0)),
             buffer_fill_ms: Arc::new(AtomicU32::new(0)),
+            jitter_ms: Arc::new(AtomicU32::new(0)),
             overruns: Arc::new(AtomicU64::new(0)),
             underruns: Arc::new(AtomicU64::new(0)),
             local_muted: Arc::new(AtomicBool::new(false)),
@@ -133,7 +135,7 @@ impl StreamingPipeline {
             overruns: self.overruns.load(Ordering::Relaxed),
             underruns: self.underruns.load(Ordering::Relaxed),
             local_muted: self.local_muted.load(Ordering::Relaxed),
-            jitter_ms: 0,
+            jitter_ms: self.jitter_ms.load(Ordering::Relaxed),
             retransmits: 0,
         }
     }
@@ -158,6 +160,7 @@ impl StreamingPipeline {
         let state = Arc::clone(&self.state);
         let packets_sent = Arc::clone(&self.packets_sent);
         let buffer_fill_ms = Arc::clone(&self.buffer_fill_ms);
+        let jitter_ms = Arc::clone(&self.jitter_ms);
         let overruns = Arc::clone(&self.overruns);
         let underruns = Arc::clone(&self.underruns);
         let local_muted = Arc::clone(&self.local_muted);
@@ -165,6 +168,7 @@ impl StreamingPipeline {
 
         packets_sent.store(0, Ordering::Relaxed);
         buffer_fill_ms.store(0, Ordering::Relaxed);
+        jitter_ms.store(latency_ms, Ordering::Relaxed);
         overruns.store(0, Ordering::Relaxed);
         underruns.store(0, Ordering::Relaxed);
 
@@ -184,6 +188,7 @@ impl StreamingPipeline {
                     state,
                     packets_sent,
                     buffer_fill_ms,
+                    jitter_ms,
                     overruns,
                     underruns,
                     local_muted,
@@ -282,20 +287,76 @@ impl Drop for StreamingPipeline {
     }
 }
 
+struct AudioControls {
+    volume: f32,
+    muted: bool,
+    latency_ms: u32,
+    dsp: StereoDsp,
+    drc: DynamicRangeCompressor,
+    widener: StereoWidener,
+    ducking: VoiceDucking,
+    jitter_buf: AdaptiveJitterBuffer,
+    jitter_ms_out: Arc<AtomicU32>,
+}
+
+impl AudioControls {
+    fn apply_dsp_command(&mut self, cmd: ControlCommand) -> Option<ControlCommand> {
+        match cmd {
+            ControlCommand::SetEq { enabled, gains_db } => {
+                self.dsp.set_enabled(enabled);
+                self.dsp.set_all_gains_db(gains_db);
+                None
+            }
+            ControlCommand::SetBalance(balance) => {
+                self.dsp.set_balance(balance);
+                None
+            }
+            ControlCommand::SetNightMode(enabled) => {
+                self.drc.set_enabled(enabled);
+                None
+            }
+            ControlCommand::SetStereoWidener { enabled, width } => {
+                self.widener.set_enabled(enabled);
+                self.widener.set_width(width);
+                None
+            }
+            ControlCommand::SetVoiceDucking {
+                enabled,
+                voice_active,
+            } => {
+                self.ducking.set_enabled(enabled);
+                self.ducking.set_voice_active(voice_active);
+                None
+            }
+            ControlCommand::SetAutoJitter(auto) => {
+                self.jitter_buf.set_auto_mode(auto);
+                if !auto {
+                    self.latency_ms = self.jitter_buf.target_ms();
+                }
+                self.jitter_ms_out
+                    .store(self.jitter_buf.target_ms(), Ordering::Relaxed);
+                None
+            }
+            other => Some(other),
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run_pipeline_worker(
     device: DiscoveredDevice,
     sample_rate: u32,
     codec: CodecPreference,
-    mut latency_ms: u32,
-    mut volume: f32,
-    mut muted: bool,
+    latency_ms: u32,
+    volume: f32,
+    muted: bool,
     audio_mode: AudioMode,
     auto_reconnect: bool,
     rx: mpsc::Receiver<ControlCommand>,
     state: Arc<Mutex<ConnectionState>>,
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
+    jitter_ms: Arc<AtomicU32>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
@@ -310,17 +371,25 @@ fn run_pipeline_worker(
 
     let mut attempt = 0u32;
     let mut reconnect = ReconnectController::default();
-    let mut dsp = StereoDsp::new(sample_rate as f32);
-    let mut drc = DynamicRangeCompressor::night_mode(sample_rate as f32);
-    let mut widener = StereoWidener::default();
-    let mut ducking = VoiceDucking::default();
+    let mut jitter_buf = AdaptiveJitterBuffer::default();
+    jitter_buf.set_manual_ms(latency_ms);
+    jitter_ms.store(jitter_buf.target_ms(), Ordering::Relaxed);
+    let mut controls = AudioControls {
+        volume,
+        muted,
+        latency_ms,
+        dsp: StereoDsp::new(sample_rate as f32),
+        drc: DynamicRangeCompressor::night_mode(sample_rate as f32),
+        widener: StereoWidener::default(),
+        ducking: VoiceDucking::default(),
+        jitter_buf,
+        jitter_ms_out: jitter_ms,
+    };
     let mut standby = SilenceDetector::new(
         crate::audio::standby::DEFAULT_SILENCE_THRESHOLD_RMS,
         Duration::from_secs(crate::audio::standby::DEFAULT_STANDBY_TIMEOUT_SECS),
         sample_rate,
     );
-    let mut jitter_buf = AdaptiveJitterBuffer::default();
-    jitter_buf.set_manual_ms(latency_ms);
     let mut encoder = AudioEncoder::new(codec, sample_rate);
     let packet_samples = RAOP_FRAMES_PER_PACKET * STEREO_CHANNELS;
     let mut f32_frame = vec![0.0f32; packet_samples];
@@ -354,13 +423,13 @@ fn run_pipeline_worker(
             );
         }
 
-        let init_db = linear_volume_to_raop_db(volume, muted);
+        let init_db = linear_volume_to_raop_db(controls.volume, controls.muted);
         let mut session = match RaopSession::connect(
             &device.host,
             device.port,
             sample_rate,
             codec,
-            latency_ms,
+            controls.latency_ms,
             init_db,
         ) {
             Ok(s) => s,
@@ -372,8 +441,8 @@ fn run_pipeline_worker(
                     break;
                 }
                 attempt = attempt.saturating_add(1);
-                let backoff = Duration::from_secs((attempt as u64).min(8));
-                if wait_or_stop(&rx, backoff, &mut volume, &mut muted, &mut latency_ms) {
+                let backoff = reconnect.next_backoff();
+                if wait_or_stop(&rx, backoff, &mut controls) {
                     set_state(&state, ConnectionState::Disconnected);
                     break;
                 }
@@ -382,6 +451,7 @@ fn run_pipeline_worker(
         };
 
         attempt = 0;
+        reconnect.record_heartbeat_ok();
         set_state(
             &state,
             ConnectionState::Streaming {
@@ -396,62 +466,42 @@ fn run_pipeline_worker(
 
         'stream: loop {
             while let Ok(cmd) = rx.try_recv() {
-                match cmd {
-                    ControlCommand::SetVolume {
-                        volume: v,
-                        muted: m,
-                    } => {
-                        volume = v;
-                        muted = m;
-                        let db = linear_volume_to_raop_db(volume, muted);
-                        if let Err(err) = session.set_volume_db(db) {
-                            stream_err = Some(err.to_string());
+                if let Some(remaining) = controls.apply_dsp_command(cmd) {
+                    match remaining {
+                        ControlCommand::SetVolume {
+                            volume: v,
+                            muted: m,
+                        } => {
+                            controls.volume = v;
+                            controls.muted = m;
+                            let db = linear_volume_to_raop_db(controls.volume, controls.muted);
+                            if let Err(err) = session.set_volume_db(db) {
+                                stream_err = Some(err.to_string());
+                                break 'stream;
+                            }
+                        }
+                        ControlCommand::SetLatencyMs(ms) => {
+                            controls.latency_ms = ms;
+                            controls.jitter_buf.set_manual_ms(ms);
+                            controls
+                                .jitter_ms_out
+                                .store(controls.jitter_buf.target_ms(), Ordering::Relaxed);
+                            session.update_latency_ms(sample_rate, controls.latency_ms);
+                        }
+                        ControlCommand::Flush => {
+                            consumer.clear();
+                            controls.dsp.reset_state();
+                            controls.drc.reset();
+                            let _ = session.flush();
+                        }
+                        ControlCommand::Stop => {
+                            should_exit = true;
                             break 'stream;
                         }
+                        _ => {}
                     }
-                    ControlCommand::SetLatencyMs(ms) => {
-                        latency_ms = ms;
-                        jitter_buf.set_manual_ms(ms);
-                        session.update_latency_ms(sample_rate, latency_ms);
-                    }
-                    ControlCommand::SetEq { enabled, gains_db } => {
-                        dsp.set_enabled(enabled);
-                        dsp.set_all_gains_db(gains_db);
-                    }
-                    ControlCommand::SetBalance(balance) => {
-                        dsp.set_balance(balance);
-                    }
-                    ControlCommand::SetNightMode(enabled) => {
-                        drc.set_enabled(enabled);
-                    }
-                    ControlCommand::SetStereoWidener { enabled, width } => {
-                        widener.set_enabled(enabled);
-                        widener.set_width(width);
-                    }
-                    ControlCommand::SetVoiceDucking {
-                        enabled,
-                        voice_active,
-                    } => {
-                        ducking.set_enabled(enabled);
-                        ducking.set_voice_active(voice_active);
-                    }
-                    ControlCommand::SetAutoJitter(auto) => {
-                        jitter_buf.set_auto_mode(auto);
-                        if !auto {
-                            latency_ms = jitter_buf.target_ms();
-                            session.update_latency_ms(sample_rate, latency_ms);
-                        }
-                    }
-                    ControlCommand::Flush => {
-                        consumer.clear();
-                        dsp.reset_state();
-                        drc.reset();
-                        let _ = session.flush();
-                    }
-                    ControlCommand::Stop => {
-                        should_exit = true;
-                        break 'stream;
-                    }
+                } else {
+                    session.update_latency_ms(sample_rate, controls.latency_ms);
                 }
             }
 
@@ -473,7 +523,8 @@ fn run_pipeline_worker(
             overruns.store(consumer.overruns(), Ordering::Relaxed);
             underruns.store(consumer.underruns(), Ordering::Relaxed);
 
-            let max_backlog_samples = ((sample_rate as usize) * (latency_ms as usize) / 1000)
+            let max_backlog_samples = ((sample_rate as usize) * (controls.latency_ms as usize)
+                / 1000)
                 .max(RAOP_FRAMES_PER_PACKET * 4)
                 * STEREO_CHANNELS;
             if avail > max_backlog_samples.saturating_mul(2) {
@@ -499,10 +550,10 @@ fn run_pipeline_worker(
             }
 
             // Zero-allocation real-time DSP chain.
-            dsp.process_interleaved_stereo(&mut f32_frame);
-            drc.process_interleaved_stereo(&mut f32_frame);
-            widener.process_interleaved_stereo(&mut f32_frame);
-            ducking.process_interleaved_stereo(&mut f32_frame);
+            controls.dsp.process_interleaved_stereo(&mut f32_frame);
+            controls.drc.process_interleaved_stereo(&mut f32_frame);
+            controls.widener.process_interleaved_stereo(&mut f32_frame);
+            controls.ducking.process_interleaved_stereo(&mut f32_frame);
 
             stereo_f32_to_i16(&f32_frame, &mut i16_frame);
             encoder.encode_packet(&i16_frame, &mut encoded_buf);
@@ -531,7 +582,7 @@ fn run_pipeline_worker(
             }
             attempt = attempt.saturating_add(1);
             let backoff = reconnect.next_backoff();
-            if wait_or_stop(&rx, backoff, &mut volume, &mut muted, &mut latency_ms) {
+            if wait_or_stop(&rx, backoff, &mut controls) {
                 set_state(&state, ConnectionState::Disconnected);
                 break;
             }
@@ -552,9 +603,7 @@ fn set_state(state: &Arc<Mutex<ConnectionState>>, next: ConnectionState) {
 fn wait_or_stop(
     rx: &mpsc::Receiver<ControlCommand>,
     duration: Duration,
-    volume: &mut f32,
-    muted: &mut bool,
-    latency_ms: &mut u32,
+    controls: &mut AudioControls,
 ) -> bool {
     let deadline = Instant::now() + duration;
     loop {
@@ -563,25 +612,34 @@ fn wait_or_stop(
             return false;
         }
         match rx.recv_timeout(remaining) {
-            Ok(ControlCommand::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return true,
+            Ok(cmd) => {
+                if let Some(rest) = controls.apply_dsp_command(cmd) {
+                    match rest {
+                        ControlCommand::Stop => return true,
+                        ControlCommand::SetVolume {
+                            volume: v,
+                            muted: m,
+                        } => {
+                            controls.volume = v;
+                            controls.muted = m;
+                        }
+                        ControlCommand::SetLatencyMs(ms) => {
+                            controls.latency_ms = ms;
+                            controls.jitter_buf.set_manual_ms(ms);
+                            controls
+                                .jitter_ms_out
+                                .store(controls.jitter_buf.target_ms(), Ordering::Relaxed);
+                        }
+                        ControlCommand::Flush => {
+                            controls.dsp.reset_state();
+                            controls.drc.reset();
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return true,
             Err(mpsc::RecvTimeoutError::Timeout) => return false,
-            Ok(ControlCommand::SetVolume {
-                volume: v,
-                muted: m,
-            }) => {
-                *volume = v;
-                *muted = m;
-            }
-            Ok(ControlCommand::SetLatencyMs(ms)) => {
-                *latency_ms = ms;
-            }
-            Ok(ControlCommand::Flush)
-            | Ok(ControlCommand::SetEq { .. })
-            | Ok(ControlCommand::SetBalance(_))
-            | Ok(ControlCommand::SetNightMode(_))
-            | Ok(ControlCommand::SetStereoWidener { .. })
-            | Ok(ControlCommand::SetVoiceDucking { .. })
-            | Ok(ControlCommand::SetAutoJitter(_)) => {}
         }
     }
 }
