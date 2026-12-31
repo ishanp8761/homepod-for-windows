@@ -99,7 +99,7 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
     let version = parts
         .next()
         .ok_or_else(|| RtspError::MalformedStatus(status_line.clone()))?;
-    if !version.starts_with("RTSP/1.") {
+    if !matches!(version, "RTSP/1.0" | "RTSP/1.1") {
         return Err(RtspError::MalformedStatus(status_line));
     }
     let code_str = parts
@@ -224,6 +224,10 @@ mod tests {
         let bad = b"HTTP/1.1 200 OK\r\n\r\n";
         let mut reader = BufReader::new(Cursor::new(&bad[..]));
         assert!(read_response(&mut reader).is_err());
+
+        let bad_ver = b"RTSP/1.999 200 OK\r\n\r\n";
+        let mut reader_ver = BufReader::new(Cursor::new(&bad_ver[..]));
+        assert!(read_response(&mut reader_ver).is_err());
 
         let huge = b"RTSP/1.0 200 OK\r\nContent-Length: 99999999\r\n\r\n";
         let mut reader2 = BufReader::new(Cursor::new(&huge[..]));

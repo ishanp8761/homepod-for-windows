@@ -45,11 +45,7 @@ pub fn parse_service_info(info: &ServiceInfo, is_raop: bool) -> Option<Discovere
         .copied()?;
 
     let full_name = info.get_fullname();
-    let raw_instance = full_name
-        .split('.')
-        .next()
-        .unwrap_or("AirPlay Speaker")
-        .trim();
+    let raw_instance = strip_mdns_service_suffix(full_name);
 
     let (raop_id, friendly_name) = if let Some((prefix, rest)) = raw_instance.split_once('@') {
         (Some(prefix.to_string()), rest.to_string())
@@ -199,8 +195,7 @@ impl DiscoveryManager {
                                             }
                                         }
                                         ServiceEvent::ServiceRemoved(_, fullname) => {
-                                            let instance =
-                                                fullname.split('.').next().unwrap_or("").trim();
+                                            let instance = strip_mdns_service_suffix(&fullname);
                                             let removed_name = instance
                                                 .split_once('@')
                                                 .map(|(_, rest)| rest)
@@ -257,6 +252,31 @@ impl Drop for DiscoveryManager {
     }
 }
 
+fn strip_mdns_service_suffix(full_name: &str) -> &str {
+    let trimmed = full_name.trim().trim_end_matches('.');
+    if trimmed.is_empty() {
+        return "AirPlay Speaker";
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    for suffix in ["._raop._tcp.local", "._airplay._tcp.local"] {
+        if lower.ends_with(suffix) {
+            let cut = trimmed.len() - suffix.len();
+            let prefix = trimmed[..cut].trim();
+            return if prefix.is_empty() {
+                "AirPlay Speaker"
+            } else {
+                prefix
+            };
+        }
+    }
+    trimmed
+        .split('.')
+        .next()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("AirPlay Speaker")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,5 +306,22 @@ mod tests {
         let ok = manual_device("192.168.1.5", 5000, Some("Desk Speaker")).unwrap();
         assert_eq!(ok.name, "Desk Speaker");
         assert_eq!(ok.port, 5000);
+    }
+
+    #[test]
+    fn strip_mdns_suffix_preserves_dots_in_speaker_name() {
+        assert_eq!(
+            strip_mdns_service_suffix("AABBCCDDEEFF@Studio v2.0._raop._tcp.local."),
+            "AABBCCDDEEFF@Studio v2.0"
+        );
+        assert_eq!(
+            strip_mdns_service_suffix("Living Room.Mini._airplay._tcp.local."),
+            "Living Room.Mini"
+        );
+        assert_eq!(
+            strip_mdns_service_suffix("Kitchen._raop._tcp.local"),
+            "Kitchen"
+        );
+        assert_eq!(strip_mdns_service_suffix(""), "AirPlay Speaker");
     }
 }
