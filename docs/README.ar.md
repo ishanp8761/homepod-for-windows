@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (العربية)
 
-تطبيق Windows مجاني ومفتوح المصدر (`HomePodForWindows.exe`) بلغة Rust لبث صوت الحاسوب لاسلكياً عبر Wi-Fi إلى مكبرات صوت AirPlay/RAOP. بدون سحابة، بدون تتبع، بدون برامج إضافية.
+> **Language / Arabic:** `ar` · [English (HomePod for Windows)](../README.md) · [README](README.ar.md)
 
-🌐 **[الموقع والتنزيل](https://ishanp8761.github.io/homepod-for-windows/)**
+## نظرة عامة
 
-> **إخلاء مسؤولية:** "Apple" و"HomePod" و"AirPlay" علامات تجارية لشركة Apple Inc. هذا المشروع مستقل وغير تابع لها.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## البدء السريع
-1. نزّل `HomePodForWindows.exe` من [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. شغّله على نفس شبكة Wi-Fi الخاصة بمكبر الصوت.
-3. اختر مكبر الصوت من **Speakers** وانقر **Connect**.
 
-## التوافق (`v1.5.0`)
-- **مدعوم:** Shairport Sync، AirPort Express، OwnTone، ومكبرات AirPlay 1 (RAOP).
-- **محدود:** Apple HomePod (OS 14–18+) قد يرفض RAOP بخطأ `403 Forbidden` (بنية AirPlay 2 + 1 مع رجوع تلقائي).
-- **المميزات:** استعادة الاتصال بعد السكون، توجيه الصوت لكل تطبيق، ومزامنة مستوى الصوت/الوسائط.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## الترخيص
-رخصة MIT — راجع [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## الميزات الجديدة (v1.5.0+)
 
-## الميزات الجديدة (DSP والمزامنة والتشغيل التلقائي)
-- **معالج DSP في الوقت الحقيقي بدون تخصيص للذاكرة**: معادل صوت بـ 5 نطاقات، موازنة L/R، وضع الليل (DRC)، وتوسيع الستيريو (Mid/Side).
-- **خفض الصوت الذكي للاتصالات**: خفض تلقائي للموسيقى أثناء استخدام Zoom أو Teams أو Discord.
-- **مخزن تأخير متكيّف (100–3000 مللي ثانية)** وثوابت PTP (UDP 319/320).
-- **إعادة الاتصال التلقائي والاستعداد الذكي** (بعد 30 ثانية من الصمت)، ومحلل أوامر DACP، ووضع سطر الأوامر (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### إصلاحات الصيانة والاستقرار (2026-12-30)
-- **دعم IPv6**: دعم عناوين IPv6 داخل أقواس أو بدونها في `--connect` وعناوين RTSP/RAOP.
-- **حماية DSP وإعادة الاتصال**: حماية معالج EQ ووضع الليل DRC وكشف الصمت من قيم `NaN`/`Inf`، وتطبيق إعدادات الصوت فوراً عند تفعيل خفض الصوت، والحفاظ عليها أثناء إعادة الاتصال أو تبديل السماعة مع عرض `jitter_ms` المباشر.
-- **دقة السجلات والاكتشاف**: الحفاظ على الطوابع الزمنية UTC عند تنقيح سجلات IPv6، والتحقق الصارم من `RTSP/1.0`/`1.1`، والحفاظ على النقاط في أسماء سماعات mDNS.
-- **الأداء وتقليل التأخير**: نسخ متجاور سريع لحلقة الصوت (`memcpy`)، تجميع تحديثات مستوى الصوت لتفادي التقطيع، تفريغ المخزن المؤقت عند البدء، معالجة DSP/DRC خالية من قيم denormal، وإعادة استخدام مخزن إعادة الإرسال، مع دعم استجابة التوقيت RTP (`0x52`/`0x53`) وعرض `retransmits` المباشر.
-- **الأمان والوظائف**: تحديد حدود HAP TLV8 و mDNS (128 جهازاً)، مسح آمن للبيانات السرية (`write_volatile`)، التحقق من مسارات التشغيل التلقائي وجدار الحماية، معالجة COM (`RPC_E_CHANGED_MODE`)، تفعيل `--connect`/`--minimized`/`--lang`/`--help` والاتصال التلقائي عند الإقلاع، وحماية الموقع ضد XSS.
+## الخصوصية والأمان
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## العربية Documentation Index
+
+[LINUX](LINUX.ar.md) · [FAQ](FAQ.ar.md) · [GETTING_STARTED](GETTING_STARTED.ar.md) · [SHOWCASE](SHOWCASE.ar.md) · [ROADMAP](ROADMAP.ar.md) · [SECURITY](SECURITY.ar.md) · [PRIVACY](PRIVACY.ar.md) · [TERMS](TERMS.ar.md) · [CONTRIBUTING](CONTRIBUTING.ar.md) · [CHANGELOG](CHANGELOG.ar.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ar.md) · [WINGET](WINGET.ar.md)
