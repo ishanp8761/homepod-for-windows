@@ -27,11 +27,15 @@ fn push_dmap_str(buf: &mut Vec<u8>, tag: &[u8; 4], value: &str) {
     if trimmed.is_empty() {
         return;
     }
-    let mut end = trimmed.len().min(MAX_DMAP_FIELD_BYTES);
-    while end > 0 && !trimmed.is_char_boundary(end) {
+    let clean: String = trimmed.chars().filter(|&c| c != '\0').collect();
+    if clean.is_empty() {
+        return;
+    }
+    let mut end = clean.len().min(MAX_DMAP_FIELD_BYTES);
+    while end > 0 && !clean.is_char_boundary(end) {
         end -= 1;
     }
-    let bytes = &trimmed.as_bytes()[..end];
+    let bytes = &clean.as_bytes()[..end];
     buf.extend_from_slice(tag);
     buf.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
     buf.extend_from_slice(bytes);
@@ -93,18 +97,23 @@ impl Default for VolumeSyncState {
 impl VolumeSyncState {
     pub fn apply_key(&mut self, action: MediaKeyAction, step: f32) -> bool {
         let delta = if step.is_finite() && step > 0.0 {
-            step
+            step.min(1.0)
         } else {
             0.05
         };
+        let base = if self.linear_volume.is_finite() {
+            self.linear_volume.clamp(0.0, 1.0)
+        } else {
+            0.75
+        };
         match action {
             MediaKeyAction::VolumeUp => {
-                self.linear_volume = (self.linear_volume + delta).clamp(0.0, 1.0);
+                self.linear_volume = (base + delta).clamp(0.0, 1.0);
                 self.muted = false;
                 true
             }
             MediaKeyAction::VolumeDown => {
-                self.linear_volume = (self.linear_volume - delta).clamp(0.0, 1.0);
+                self.linear_volume = (base - delta).clamp(0.0, 1.0);
                 true
             }
             MediaKeyAction::VolumeMute => {
@@ -123,7 +132,7 @@ mod tests {
     #[test]
     fn encodes_dmap_mlit_with_track_fields() {
         let meta = MediaMetadata {
-            title: "Midnight City".into(),
+            title: "Midnight\0City".into(),
             artist: "M83".into(),
             album: "Hurry Up, We're Dreaming".into(),
             artwork_jpeg: None,
@@ -135,6 +144,7 @@ mod tests {
         assert!(payload.windows(4).any(|w| w == b"minm"));
         assert!(payload.windows(4).any(|w| w == b"asar"));
         assert!(payload.windows(4).any(|w| w == b"asal"));
+        assert!(!payload.windows(13).any(|w| w == b"Midnight\0City"));
     }
 
     #[test]
@@ -153,6 +163,17 @@ mod tests {
         assert_eq!(MediaKeyAction::NextTrack.dacp_command(), Some("nextitem"));
         assert_eq!(MediaKeyAction::PrevTrack.dacp_command(), Some("previtem"));
         assert_eq!(MediaKeyAction::VolumeMute.dacp_command(), None);
+    }
+
+    #[test]
+    fn volume_sync_recovers_from_nan_volume() {
+        let mut state = VolumeSyncState {
+            linear_volume: f32::NAN,
+            muted: true,
+        };
+        assert!(state.apply_key(MediaKeyAction::VolumeUp, 0.1));
+        assert!((state.linear_volume - 0.85).abs() < 1e-5);
+        assert!(!state.muted);
     }
 }
 // Metadata updates are rate-limited by callers to avoid RTSP chatter.
