@@ -169,6 +169,31 @@ impl Default for AppConfig {
     }
 }
 
+const MAX_REMEMBERED_DEVICES: usize = 64;
+const MIN_DEVICE_LATENCY_OFFSET_MS: i32 = -500;
+const MAX_DEVICE_LATENCY_OFFSET_MS: i32 = 500;
+
+fn sanitize_saved_device(dev: &mut SavedDevice) -> bool {
+    dev.host = dev.host.trim().to_string();
+    dev.name = dev.name.trim().to_string();
+    if dev.host.is_empty()
+        || dev.port == 0
+        || dev.host.len() > 255
+        || dev.host.chars().any(|c| {
+            c.is_whitespace() || c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '@')
+        })
+    {
+        return false;
+    }
+    if dev.name.is_empty() {
+        dev.name = dev.host.clone();
+    }
+    dev.latency_offset_ms = dev
+        .latency_offset_ms
+        .clamp(MIN_DEVICE_LATENCY_OFFSET_MS, MAX_DEVICE_LATENCY_OFFSET_MS);
+    true
+}
+
 impl AppConfig {
     pub fn sanitize(&mut self) {
         self.latency_ms = self.latency_ms.clamp(MIN_LATENCY_MS, MAX_LATENCY_MS);
@@ -182,6 +207,27 @@ impl AppConfig {
         if self.global_hotkey.trim().is_empty() {
             self.global_hotkey = DEFAULT_HOTKEY.to_string();
         }
+        if let Some(ref mut dev) = self.last_device {
+            if !sanitize_saved_device(dev) {
+                self.last_device = None;
+            }
+        }
+        let mut deduped =
+            Vec::with_capacity(self.remembered_devices.len().min(MAX_REMEMBERED_DEVICES));
+        for mut dev in self.remembered_devices.drain(..) {
+            if !sanitize_saved_device(&mut dev) {
+                continue;
+            }
+            if let Some(existing) = deduped
+                .iter_mut()
+                .find(|d: &&mut SavedDevice| d.host == dev.host && d.port == dev.port)
+            {
+                *existing = dev;
+            } else if deduped.len() < MAX_REMEMBERED_DEVICES {
+                deduped.push(dev);
+            }
+        }
+        self.remembered_devices = deduped;
     }
 
     pub fn apply_preset(&mut self, preset: LatencyPreset) {
@@ -221,8 +267,8 @@ impl AppConfig {
         self.muted = defaults.muted;
     }
 
-    pub fn remember_device(&mut self, dev: SavedDevice) {
-        if dev.host.trim().is_empty() || dev.port == 0 {
+    pub fn remember_device(&mut self, mut dev: SavedDevice) {
+        if !sanitize_saved_device(&mut dev) {
             return;
         }
         if let Some(existing) = self
@@ -232,6 +278,9 @@ impl AppConfig {
         {
             *existing = dev;
         } else {
+            if self.remembered_devices.len() >= MAX_REMEMBERED_DEVICES {
+                self.remembered_devices.remove(0);
+            }
             self.remembered_devices.push(dev);
         }
     }
@@ -268,7 +317,17 @@ impl AppConfig {
         let mut sanitized = self.clone();
         sanitized.sanitize();
         let serialized = toml::to_string_pretty(&sanitized)?;
-        let tmp_path = path.with_extension("toml.tmp");
+        static TMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = TMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("config.toml");
+        let tmp_name = format!(".{file_name}.tmp.{}.{seq}", std::process::id());
+        let tmp_path = match path.parent() {
+            Some(parent) => parent.join(tmp_name),
+            None => PathBuf::from(tmp_name),
+        };
         if let Err(err) = fs::write(&tmp_path, serialized) {
             let _ = fs::remove_file(&tmp_path);
             return Err(ConfigError::Io(err));
@@ -408,5 +467,52 @@ mod tests {
         assert_eq!(cfg.remembered_devices.len(), 1);
         cfg.remove_remembered_device("192.168.1.88", 5000);
         assert!(cfg.remembered_devices.is_empty());
+    }
+
+    #[test]
+    fn sanitize_prunes_invalid_devices_and_clamps_offsets() {
+        let mut cfg = AppConfig {
+            last_device: Some(SavedDevice {
+                name: "Bad".into(),
+                host: "192.168.1.5/evil".into(),
+                port: 5000,
+                model: "Test".into(),
+                device_id: None,
+                latency_offset_ms: 9999,
+                protocol_mode: ProtocolMode::Auto,
+                last_working_protocol: None,
+            }),
+            remembered_devices: vec![
+                SavedDevice {
+                    name: "   ".into(),
+                    host: "192.168.1.20".into(),
+                    port: 5000,
+                    model: "Shairport".into(),
+                    device_id: None,
+                    latency_offset_ms: 9999,
+                    protocol_mode: ProtocolMode::Auto,
+                    last_working_protocol: None,
+                },
+                SavedDevice {
+                    name: "ZeroPort".into(),
+                    host: "192.168.1.21".into(),
+                    port: 0,
+                    model: "Shairport".into(),
+                    device_id: None,
+                    latency_offset_ms: 0,
+                    protocol_mode: ProtocolMode::Auto,
+                    last_working_protocol: None,
+                },
+            ],
+            ..AppConfig::default()
+        };
+        cfg.sanitize();
+        assert!(cfg.last_device.is_none());
+        assert_eq!(cfg.remembered_devices.len(), 1);
+        assert_eq!(cfg.remembered_devices[0].name, "192.168.1.20");
+        assert_eq!(
+            cfg.remembered_devices[0].latency_offset_ms,
+            MAX_DEVICE_LATENCY_OFFSET_MS
+        );
     }
 }
