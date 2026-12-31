@@ -146,6 +146,11 @@ pub fn manual_device(
     {
         return Err("Host contains invalid characters.".into());
     }
+    if (trimmed.contains('[') || trimmed.contains(']'))
+        && !(trimmed.starts_with('[') && trimmed.ends_with(']') && trimmed.len() > 2)
+    {
+        return Err("IPv6 brackets in host must wrap a non-empty address (e.g. [fe80::1]).".into());
+    }
     let name = label
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -245,9 +250,19 @@ impl DiscoveryManager {
             .lock()
             .map(|g| g.values().cloned().collect())
             .unwrap_or_default();
-        list.sort_by_key(|a| a.name.to_lowercase());
+        list.sort_by(|a, b| cmp_ascii_case_insensitive(&a.name, &b.name));
         list
     }
+}
+
+fn cmp_ascii_case_insensitive(a: &str, b: &str) -> std::cmp::Ordering {
+    for (ca, cb) in a.bytes().zip(b.bytes()) {
+        let ord = ca.to_ascii_lowercase().cmp(&cb.to_ascii_lowercase());
+        if ord != std::cmp::Ordering::Equal {
+            return ord;
+        }
+    }
+    a.len().cmp(&b.len())
 }
 
 impl Drop for DiscoveryManager {
