@@ -29,3 +29,5 @@ MIT 라이선스 — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **IPv6 지원**: `--connect` 및 RAOP/RTSP URI에서 대괄호 형식(`[::1]:5000`) 및 일반 IPv6 주소를 지원합니다.
 - **DSP 및 재연결 안정화**: EQ, 야간 모드(DRC), 자동 대기 감지에서 `NaN`/`Inf` 샘플 보호, 보이스 더킹 즉시 반영, 재연결·스피커 전환 시 DSP 설정 유지, 실시간 `jitter_ms` 통계 제공.
 - **로그 및 검색 정확도 개선**: IPv6 마스킹 시 UTC 타임스탬프 유지, 엄격한 `RTSP/1.0`/`1.1` 검증, 점(`.`)이 포함된 mDNS 스피커 이름 보존.
+- **성능 및 저지연 개선**: 링 버퍼 연속 `memcpy` 복사, 빠른 볼륨 조절 병합으로 끊김 방지, 연결 직후 지연 버퍼 정리, 비정규화(denormal) 방지 DSP/DRC, 재전송 버퍼 재사용, RTP 타이밍 응답(`0x52`/`0x53`), 실시간 `retransmits` 표시.
+- **보안 및 기능 강화**: HAP TLV8 및 mDNS(최대 128대) 크기 제한, 휘발성 시크릿 삭제(`write_volatile`), 자동 실행/방화벽 경로 검증, Windows COM(`RPC_E_CHANGED_MODE`) 안전 처리, 전체 CLI(`--connect`, `--minimized`, `--lang`, `--help`), 시작 시 자동 연결, XSS 방지 웹사이트.
