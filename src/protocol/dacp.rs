@@ -8,8 +8,14 @@ use crate::platform::media::MediaKeyAction;
 
 /// Parses a DACP command path (e.g. `"/ctrl-int/1/playpause"`) into a [`MediaKeyAction`].
 pub fn parse_dacp_command(path: &str) -> Option<MediaKeyAction> {
-    let trimmed = path.split('?').next().unwrap_or(path).trim();
-    match trimmed {
+    let base = path
+        .split('?')
+        .next()
+        .unwrap_or(path)
+        .trim()
+        .trim_end_matches('/');
+    let lower = base.to_ascii_lowercase();
+    match lower.as_str() {
         "/ctrl-int/1/playpause" | "/ctrl-int/1/pause" | "/ctrl-int/1/play" => {
             Some(MediaKeyAction::PlayPause)
         }
@@ -42,8 +48,12 @@ mod tests {
             Some(MediaKeyAction::NextTrack)
         );
         assert_eq!(
-            parse_dacp_command("/ctrl-int/1/volumeup"),
+            parse_dacp_command("/CTRL-INT/1/VolumeUp/"),
             Some(MediaKeyAction::VolumeUp)
+        );
+        assert_eq!(
+            parse_dacp_command("/ctrl-int/1/mutetoggle/?session-id=42"),
+            Some(MediaKeyAction::VolumeMute)
         );
         assert_eq!(parse_dacp_command("/ctrl-int/1/unknown"), None);
     }
