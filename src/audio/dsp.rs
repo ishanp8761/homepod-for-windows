@@ -112,6 +112,23 @@ impl StereoBiquadState {
         self.z1_r = 0.0;
         self.z2_r = 0.0;
     }
+
+    #[inline]
+    fn flush_denormals(&mut self) {
+        const EPS: f32 = 1e-20;
+        if self.z1_l.abs() < EPS {
+            self.z1_l = 0.0;
+        }
+        if self.z2_l.abs() < EPS {
+            self.z2_l = 0.0;
+        }
+        if self.z1_r.abs() < EPS {
+            self.z1_r = 0.0;
+        }
+        if self.z2_r.abs() < EPS {
+            self.z2_r = 0.0;
+        }
+    }
 }
 
 /// Zero-allocation stereo DSP chain: 5-band peaking EQ + L/R channel balance.
@@ -237,6 +254,13 @@ impl StereoDsp {
             }
             frame[0] = (l * gain_l).clamp(-1.0, 1.0);
             frame[1] = (r * gain_r).clamp(-1.0, 1.0);
+        }
+
+        if eq_active {
+            // Flush subnormal filter states to zero to avoid x86 denormal CPU stalls during silence.
+            for state in &mut self.states {
+                state.flush_denormals();
+            }
         }
     }
 }
