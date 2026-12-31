@@ -117,8 +117,15 @@ pub fn current_ntp_timestamp() -> (u32, u32) {
     (secs, frac)
 }
 
+#[derive(Clone, Default)]
+struct RetransmitSlot {
+    seq: u16,
+    valid: bool,
+    data: Vec<u8>,
+}
+
 pub struct RetransmitBuffer {
-    slots: Vec<Option<(u16, Vec<u8>)>>,
+    slots: Vec<RetransmitSlot>,
     mask: usize,
 }
 
@@ -126,36 +133,34 @@ impl RetransmitBuffer {
     pub fn new(capacity_pow2: usize) -> Self {
         let cap = capacity_pow2.clamp(64, 4096).next_power_of_two();
         Self {
-            slots: vec![None; cap],
+            slots: vec![RetransmitSlot::default(); cap],
             mask: cap - 1,
         }
     }
 
     pub fn store(&mut self, seq: u16, packet: &[u8]) {
         let idx = (seq as usize) & self.mask;
-        match &mut self.slots[idx] {
-            Some((stored_seq, buf)) => {
-                *stored_seq = seq;
-                buf.clear();
-                if buf.capacity() < packet.len() {
-                    buf.reserve(packet.len() - buf.capacity());
-                }
-                buf.extend_from_slice(packet);
-            }
-            slot => *slot = Some((seq, packet.to_vec())),
-        }
+        let slot = &mut self.slots[idx];
+        slot.seq = seq;
+        slot.valid = true;
+        slot.data.clear();
+        slot.data.extend_from_slice(packet);
     }
 
     pub fn get(&self, seq: u16) -> Option<&[u8]> {
         let idx = (seq as usize) & self.mask;
-        match &self.slots[idx] {
-            Some((stored_seq, data)) if *stored_seq == seq => Some(data.as_slice()),
-            _ => None,
+        let slot = &self.slots[idx];
+        if slot.valid && slot.seq == seq {
+            Some(slot.data.as_slice())
+        } else {
+            None
         }
     }
 
     pub fn clear(&mut self) {
-        self.slots.fill(None);
+        for slot in &mut self.slots {
+            slot.valid = false;
+        }
     }
 }
 
