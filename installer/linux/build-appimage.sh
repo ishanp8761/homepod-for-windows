@@ -2,11 +2,15 @@
 set -euo pipefail
 
 VERSION="${1:-1.5.0}"
+if [[ ! "${VERSION}" =~ ^[0-9A-Za-z._~+-]+$ || "${VERSION}" == *".."* ]]; then
+  echo "Invalid VERSION '${VERSION}'. Allowed characters: 0-9 A-Z a-z . _ ~ + -" >&2
+  exit 1
+fi
 BIN_SRC="${2:-target/x86_64-unknown-linux-gnu/release/HomePodForWindows}"
 APPDIR="dist/HomePodForWindows.AppDir"
 
 if [[ ! -f "${BIN_SRC}" ]]; then
-  echo "Binary not found at ${BIN_SRC}"
+  echo "Binary not found at ${BIN_SRC}" >&2
   exit 1
 fi
 

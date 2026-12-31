@@ -34,10 +34,12 @@ pub fn build_add_rule_args(exe_path: &Path) -> Result<String, String> {
     let path_str = exe_path
         .to_str()
         .ok_or_else(|| "Executable path is not valid UTF-8".to_string())?;
-    if path_str.contains('"')
-        || path_str
-            .chars()
-            .any(|c| c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '^'))
+    if path_str.trim().is_empty()
+        || path_str.contains('"')
+        || path_str.split(['/', '\\']).any(|seg| seg == "..")
+        || path_str.chars().any(|c| {
+            c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '^' | '%' | '$' | '`')
+        })
     {
         return Err("Executable path contains unsafe characters.".into());
     }
@@ -160,5 +162,8 @@ mod tests {
 
         let evil = PathBuf::from(r#"C:\bad" & calc.exe"#);
         assert!(build_add_rule_args(&evil).is_err());
+        assert!(build_add_rule_args(&PathBuf::from(r"C:\Users\%TEMP%\app.exe")).is_err());
+        assert!(build_add_rule_args(&PathBuf::from(r"C:\app\..\evil.exe")).is_err());
+        assert!(build_add_rule_args(&PathBuf::from("")).is_err());
     }
 }
