@@ -43,6 +43,13 @@ impl BiquadCoeffs {
 
     /// Computes peaking EQ coefficients using the RBJ Audio EQ Cookbook formula.
     pub fn peaking_eq(sample_rate: f32, freq_hz: f32, q: f32, gain_db: f32) -> Self {
+        if !sample_rate.is_finite()
+            || !freq_hz.is_finite()
+            || !q.is_finite()
+            || !gain_db.is_finite()
+        {
+            return Self::identity();
+        }
         let gain_db = gain_db.clamp(MIN_EQ_GAIN_DB, MAX_EQ_GAIN_DB);
         if gain_db.abs() < 0.01
             || sample_rate <= 0.0
@@ -219,8 +226,8 @@ impl StereoDsp {
         }
 
         for frame in samples.chunks_exact_mut(2) {
-            let mut l = frame[0];
-            let mut r = frame[1];
+            let mut l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+            let mut r = if frame[1].is_finite() { frame[1] } else { 0.0 };
             if eq_active {
                 for band in 0..EQ_BAND_COUNT {
                     let (nl, nr) = self.states[band].process_sample(&self.coeffs[band], l, r);
@@ -277,5 +284,19 @@ mod tests {
         dsp.process_interleaved_stereo(&mut buf);
         let out_energy: f32 = buf.iter().map(|x| x * x).sum();
         assert!(out_energy > orig_energy);
+    }
+
+    #[test]
+    fn non_finite_inputs_return_identity_and_zero_samples() {
+        assert_eq!(
+            BiquadCoeffs::peaking_eq(44_100.0, 910.0, f32::NAN, 6.0),
+            BiquadCoeffs::identity()
+        );
+        let mut dsp = StereoDsp::new(44_100.0);
+        dsp.set_enabled(true);
+        dsp.set_band_gain_db(2, 6.0);
+        let mut buf = [f32::NAN, f32::INFINITY, 0.25, -0.25];
+        dsp.process_interleaved_stereo(&mut buf);
+        assert!(buf.iter().all(|s| s.is_finite()));
     }
 }

@@ -89,7 +89,9 @@ impl DynamicRangeCompressor {
             return;
         }
         for frame in samples.chunks_exact_mut(2) {
-            let peak = frame[0].abs().max(frame[1].abs());
+            let l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+            let r = if frame[1].is_finite() { frame[1] } else { 0.0 };
+            let peak = l.abs().max(r.abs());
             let coeff = if peak > self.envelope {
                 self.attack_coeff
             } else {
@@ -105,8 +107,8 @@ impl DynamicRangeCompressor {
                 self.makeup_gain
             };
 
-            frame[0] = (frame[0] * gain).clamp(-1.0, 1.0);
-            frame[1] = (frame[1] * gain).clamp(-1.0, 1.0);
+            frame[0] = (l * gain).clamp(-1.0, 1.0);
+            frame[1] = (r * gain).clamp(-1.0, 1.0);
         }
     }
 }
@@ -135,5 +137,16 @@ mod tests {
         let mut loud = vec![0.95_f32; 200];
         drc.process_interleaved_stereo(&mut loud);
         assert!(loud.iter().all(|s| s.abs() <= 1.0));
+    }
+
+    #[test]
+    fn non_finite_samples_do_not_poison_envelope() {
+        let mut drc = DynamicRangeCompressor::night_mode(44_100.0);
+        drc.set_enabled(true);
+        let mut bad = [f32::NAN, f32::INFINITY, 0.2, -0.2];
+        drc.process_interleaved_stereo(&mut bad);
+        assert!(bad.iter().all(|s| s.is_finite()));
+        assert_eq!(bad[0], 0.0);
+        assert_eq!(bad[1], 0.0);
     }
 }
