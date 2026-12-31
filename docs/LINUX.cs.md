@@ -1,8 +1,35 @@
-# HomePod for Windows — Průvodce pro Linux
+# HomePod for Windows — Linux Guide (Čeština)
 
-Experimentální základ v2 (`x86_64-unknown-linux-gnu`). Plné příkazy najdete v [docs/LINUX.md](LINUX.md).
+> **Language / Czech:** `cs` · [English (Linux Guide)](LINUX.md) · [README](README.cs.md)
 
-- Instalace přes `./installer/linux/install.sh`, balíček `.deb` přes `build-deb.sh`, `AppImage` přes `build-appimage.sh`.
-- Config: `~/.config/HomePodForWindows/config.toml`
-- Kompilace ze zdrojového kódu na Debian/Ubuntu vyžaduje vývojové balíčky GTK/X11 (`libgtk-3-dev`, `libxdo-dev` atd. — viz `docs/LINUX.md`). Sestavení na Linuxu prochází bez varování (`clippy -D warnings`).
-- Skripty `build-deb.sh` a `build-appimage.sh` striktně ověřují `VERSION` a záložní smyčka časuje pakety přesně podle vzorkovací frekvence (`44.1`/`48 kHz`).
+## Přehled
+
+Building, packaging (.deb / AppImage), and running on Linux. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
+
+## Rychlý start
+
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
+
+## Nové funkce (v1.5.0+)
+
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
+
+## Soukromí a zabezpečení
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Čeština Documentation Index
+
+[README](README.cs.md) · [FAQ](FAQ.cs.md) · [GETTING_STARTED](GETTING_STARTED.cs.md) · [SHOWCASE](SHOWCASE.cs.md) · [ROADMAP](ROADMAP.cs.md) · [SECURITY](SECURITY.cs.md) · [PRIVACY](PRIVACY.cs.md) · [TERMS](TERMS.cs.md) · [CONTRIBUTING](CONTRIBUTING.cs.md) · [CHANGELOG](CHANGELOG.cs.md) · [LINUX_INSTALLER](LINUX_INSTALLER.cs.md) · [WINGET](WINGET.cs.md)
