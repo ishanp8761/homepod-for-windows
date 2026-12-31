@@ -1,8 +1,35 @@
-# HomePod for Windows — Linux ガイド
+# HomePod for Windows — Linux Guide (日本語)
 
-実験的 v2 基盤 (`x86_64-unknown-linux-gnu`)。完全な手順は [docs/LINUX.md](LINUX.md) を参照してください。
+> **Language / Japanese:** `ja` · [English (Linux Guide)](LINUX.md) · [README](README.ja.md)
 
-- `./installer/linux/install.sh` でローカル導入、`build-deb.sh` で `.deb`、`build-appimage.sh` で `AppImage` を作成できます。
-- Config: `~/.config/HomePodForWindows/config.toml`
-- Debian/Ubuntu でソースからビルドするには GTK/X11 開発パッケージ（`libgtk-3-dev`, `libxdo-dev` など — `docs/LINUX.md` を参照）が必要です。Linux ビルドは `clippy -D warnings` で警告なしです。
-- `build-deb.sh` / `build-appimage.sh` は `VERSION` を厳密検証し、フォールバック音声ループは目標サンプルレート（`44.1`/`48 kHz`）で正確にペーシングします。
+## 概要
+
+Building, packaging (.deb / AppImage), and running on Linux. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
+
+## クイックスタート
+
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
+
+## 新機能 (v1.5.0+)
+
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
+
+## プライバシーとセキュリティ
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## 日本語 Documentation Index
+
+[README](README.ja.md) · [FAQ](FAQ.ja.md) · [GETTING_STARTED](GETTING_STARTED.ja.md) · [SHOWCASE](SHOWCASE.ja.md) · [ROADMAP](ROADMAP.ja.md) · [SECURITY](SECURITY.ja.md) · [PRIVACY](PRIVACY.ja.md) · [TERMS](TERMS.ja.md) · [CONTRIBUTING](CONTRIBUTING.ja.md) · [CHANGELOG](CHANGELOG.ja.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ja.md) · [WINGET](WINGET.ja.md)
