@@ -24,3 +24,8 @@ Licenza MIT — vedi [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Voice Ducking intelligente**: abbassa dolcemente la musica durante le chiamate Zoom, Teams o Discord.
 - **Buffer jitter Wi-Fi adattivo (100–3000 ms)** e costanti delle porte PTP (UDP 319/320).
 - **Riconnessione automatica e standby intelligente** (dopo 30 s di silenzio), parser DACP e flag CLI (`--connect`, `--daemon`).
+
+### Correzioni e manutenzione (2026-12-30)
+- **Supporto IPv6**: indirizzi IPv6 tra parentesi quadre (`[::1]:5000`) e diretti in `--connect` e negli URI RTSP/RAOP.
+- **DSP e riconnessione più affidabili**: protezione contro campioni `NaN`/`Inf` in EQ, DRC e standby automatico, attivazione immediata di Voice Ducking, impostazioni DSP mantenute durante riconnessioni/cambio altoparlante e valore `jitter_ms` in tempo reale.
+- **Log e scoperta**: timestamp UTC preservati nella redazione IPv6 dei log, controllo rigoroso di `RTSP/1.0`/`1.1` e nomi mDNS con punti mantenuti intatti.

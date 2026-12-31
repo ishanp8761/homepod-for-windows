@@ -4,3 +4,4 @@ Base sperimentale v2 (`x86_64-unknown-linux-gnu`). Consulta [docs/LINUX.md](LINU
 
 - Installa localmente con `./installer/linux/install.sh`, pacchetto `.deb` con `build-deb.sh` e `AppImage` con `build-appimage.sh`.
 - Config: `~/.config/HomePodForWindows/config.toml`
+- La compilazione da sorgente su Debian/Ubuntu richiede i pacchetti GTK/X11 (`libgtk-3-dev`, `libxdo-dev`, ecc. — vedi `docs/LINUX.md`). La build Linux passa pulita con `clippy -D warnings`.
