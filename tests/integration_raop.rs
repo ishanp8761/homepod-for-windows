@@ -262,3 +262,66 @@ fn simulated_pipeline_lifecycle_with_test_tone() {
     assert!(mock.saw_teardown.load(Ordering::Relaxed));
     assert!(mock.saw_volume.load(Ordering::Relaxed));
 }
+
+#[test]
+fn simulated_probe_and_sleep_timer_auto_disconnect() {
+    use homepod_for_windows::protocol::probe::{probe_speaker, ProbeStatus};
+
+    let mock_ok = MockReceiver::start(false, false);
+    assert!(matches!(
+        probe_speaker("127.0.0.1", mock_ok.port, Duration::from_secs(1)),
+        ProbeStatus::RaopReady { .. }
+    ));
+
+    let dev = DiscoveredDevice {
+        id: "mock:sleep".into(),
+        name: "Sleep Timer Speaker".into(),
+        model: "MockReceiver".into(),
+        host: "127.0.0.1".into(),
+        port: mock_ok.port,
+        requires_password: false,
+        capability: ProtocolCapability::RaopCompatible,
+        is_manual: true,
+    };
+
+    let mut pipeline = StreamingPipeline::new();
+    pipeline.start(
+        dev,
+        44_100,
+        CodecPreference::Alac,
+        200,
+        0.7,
+        false,
+        AudioMode::LocalAndStream,
+        false,
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline {
+        if matches!(pipeline.state(), ConnectionState::Streaming { .. }) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(15));
+    }
+    assert!(matches!(
+        pipeline.state(),
+        ConnectionState::Streaming { .. }
+    ));
+
+    pipeline.play_test_tone();
+    pipeline.set_sleep_timer_duration(Some(Duration::from_millis(180)), Duration::from_millis(90));
+    thread::sleep(Duration::from_millis(60));
+    let mid_stats = pipeline.stats();
+    assert!(mid_stats.health_score > 0);
+    assert!(mid_stats.sleep_remaining_secs.is_some());
+
+    let stop_deadline = Instant::now() + Duration::from_secs(2);
+    while Instant::now() < stop_deadline {
+        if pipeline.state() == ConnectionState::Disconnected {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(pipeline.state(), ConnectionState::Disconnected);
+    assert!(mock_ok.saw_teardown.load(Ordering::Relaxed));
+}
