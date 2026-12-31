@@ -1,4 +1,6 @@
+#[cfg(target_os = "windows")]
 const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(target_os = "windows")]
 const VALUE_NAME: &str = "HomePodForWindows";
 
 #[cfg(target_os = "windows")]

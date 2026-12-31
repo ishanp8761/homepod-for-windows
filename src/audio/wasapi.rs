@@ -1,4 +1,6 @@
+#[cfg(target_os = "windows")]
 use crate::audio::converter::{convert_to_stereo_f32, CaptureFormat, SampleFormat};
+#[cfg(target_os = "windows")]
 use crate::audio::resampler::StereoResampler;
 use crate::audio::ring_buffer::AudioRingProducer;
 use crate::audio::test_tone::TestToneGenerator;

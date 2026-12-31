@@ -56,6 +56,10 @@ pub fn build_remove_rule_args() -> String {
     format!("advfirewall firewall delete rule name=\"{FIREWALL_RULE_NAME}\"")
 }
 
+pub fn build_remove_mdns_rule_args() -> String {
+    format!("advfirewall firewall delete rule name=\"{MDNS_FIREWALL_RULE_NAME}\"")
+}
+
 #[cfg(target_os = "windows")]
 pub fn check_rule_exists() -> bool {
     use std::os::windows::process::CommandExt;
@@ -149,6 +153,10 @@ mod tests {
         let remove = build_remove_rule_args();
         assert!(remove.contains("delete rule"));
         assert!(remove.contains(FIREWALL_RULE_NAME));
+
+        let remove_mdns = build_remove_mdns_rule_args();
+        assert!(remove_mdns.contains("delete rule"));
+        assert!(remove_mdns.contains(MDNS_FIREWALL_RULE_NAME));
 
         let evil = PathBuf::from(r#"C:\bad" & calc.exe"#);
         assert!(build_add_rule_args(&evil).is_err());

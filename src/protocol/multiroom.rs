@@ -3,7 +3,7 @@
 //! Encodes each audio packet once into an `Arc<[u8]>` so multiple active RAOP
 //! speaker sessions can share the encoded payload with zero duplicate encoding.
 
-use crate::config::linear_volume_to_raop_db;
+use crate::config::{linear_volume_to_raop_db, MAX_LATENCY_MS, MIN_LATENCY_MS};
 use crate::protocol::discovery::DiscoveredDevice;
 use std::sync::Arc;
 
@@ -38,9 +38,14 @@ pub struct MultiRoomTarget {
 
 impl MultiRoomTarget {
     pub fn new(device: DiscoveredDevice, volume: f32) -> Self {
+        let safe_volume = if volume.is_finite() {
+            volume.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         Self {
             device,
-            volume: volume.clamp(0.0, 1.0),
+            volume: safe_volume,
             muted: false,
             latency_offset_ms: 0,
             enabled: true,
@@ -53,7 +58,7 @@ impl MultiRoomTarget {
 
     pub fn effective_latency_ms(&self, base_latency_ms: u32) -> u32 {
         let adjusted = base_latency_ms as i64 + self.latency_offset_ms as i64;
-        adjusted.clamp(100, 3000) as u32
+        adjusted.clamp(MIN_LATENCY_MS as i64, MAX_LATENCY_MS as i64) as u32
     }
 
     pub fn raop_volume_db(&self) -> f32 {
@@ -93,9 +98,13 @@ mod tests {
         assert!((target.volume - 1.0).abs() < f32::EPSILON);
         target.set_latency_offset_ms(-999);
         assert_eq!(target.latency_offset_ms, MIN_LATENCY_OFFSET_MS);
-        assert_eq!(target.effective_latency_ms(300), 100);
+        assert_eq!(target.effective_latency_ms(300), MIN_LATENCY_MS);
         target.set_latency_offset_ms(200);
         assert_eq!(target.effective_latency_ms(500), 700);
+        assert_eq!(target.effective_latency_ms(9_999), MAX_LATENCY_MS);
+
+        let nan_target = MultiRoomTarget::new(mock_device("Hallway"), f32::NAN);
+        assert_eq!(nan_target.volume, 0.0);
     }
 }
 // Arc<[u8]> enables zero-copy fan-out across active multi-room outputs.
