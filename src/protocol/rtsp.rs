@@ -36,6 +36,14 @@ impl RtspResponse {
     }
 }
 
+fn push_sanitized(buf: &mut Vec<u8>, s: &str) {
+    for b in s.bytes() {
+        if !b.is_ascii_control() {
+            buf.push(b);
+        }
+    }
+}
+
 pub fn send_request<W: Write>(
     stream: &mut W,
     method: &str,
@@ -45,17 +53,9 @@ pub fn send_request<W: Write>(
     body: Option<&[u8]>,
 ) -> Result<(), RtspError> {
     let mut buf = Vec::with_capacity(512);
-    for b in method.bytes() {
-        if b != b'\r' && b != b'\n' {
-            buf.push(b);
-        }
-    }
+    push_sanitized(&mut buf, method);
     buf.push(b' ');
-    for b in uri.bytes() {
-        if b != b'\r' && b != b'\n' {
-            buf.push(b);
-        }
-    }
+    push_sanitized(&mut buf, uri);
     buf.extend_from_slice(b" RTSP/1.0\r\n");
     write!(buf, "CSeq: {cseq}\r\n")?;
     write!(
@@ -64,17 +64,9 @@ pub fn send_request<W: Write>(
         env!("CARGO_PKG_VERSION")
     )?;
     for (k, v) in headers {
-        for b in k.bytes() {
-            if b != b'\r' && b != b'\n' {
-                buf.push(b);
-            }
-        }
+        push_sanitized(&mut buf, k);
         buf.extend_from_slice(b": ");
-        for b in v.bytes() {
-            if b != b'\r' && b != b'\n' {
-                buf.push(b);
-            }
-        }
+        push_sanitized(&mut buf, v);
         buf.extend_from_slice(b"\r\n");
     }
     if let Some(b) = body {
@@ -90,7 +82,8 @@ pub fn send_request<W: Write>(
 }
 
 pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse, RtspError> {
-    let status_line = read_bounded_line(reader)?;
+    let mut line_scratch = Vec::with_capacity(128);
+    let status_line = read_bounded_line(reader, &mut line_scratch)?;
     if status_line.is_empty() {
         return Err(RtspError::UnexpectedEof);
     }
@@ -116,13 +109,17 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
     let mut headers = HashMap::new();
     let mut terminated = false;
     for _ in 0..MAX_HEADER_LINES {
-        let line = read_bounded_line(reader)?;
+        let line = read_bounded_line(reader, &mut line_scratch)?;
         if line.is_empty() {
             terminated = true;
             break;
         }
         let (k, v) = line.split_once(':').ok_or(RtspError::MalformedHeaders)?;
-        headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+        let key = k.trim().to_ascii_lowercase();
+        if key.is_empty() {
+            return Err(RtspError::MalformedHeaders);
+        }
+        headers.insert(key, v.trim().to_string());
     }
     if !terminated {
         return Err(RtspError::MalformedHeaders);
@@ -152,8 +149,11 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
     })
 }
 
-fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspError> {
-    let mut raw = Vec::with_capacity(128);
+fn read_bounded_line<R: Read>(
+    reader: &mut BufReader<R>,
+    raw: &mut Vec<u8>,
+) -> Result<String, RtspError> {
+    raw.clear();
     let mut total = 0usize;
     loop {
         let avail = reader.fill_buf()?;
@@ -185,7 +185,7 @@ fn read_bounded_line<R: Read>(reader: &mut BufReader<R>) -> Result<String, RtspE
     while matches!(raw.last(), Some(b'\r' | b'\n')) {
         raw.pop();
     }
-    Ok(String::from_utf8_lossy(&raw).into_owned())
+    Ok(String::from_utf8_lossy(raw).into_owned())
 }
 
 pub fn parse_transport_port(transport: &str, key: &str) -> Option<u16> {
@@ -238,29 +238,37 @@ mod tests {
     }
 
     #[test]
-    fn send_request_strips_crlf_header_injection() {
+    fn send_request_strips_crlf_and_control_char_injection() {
         let mut out = Vec::new();
         send_request(
             &mut out,
-            "OPTIONS\r\nBAD",
+            "OPTIONS\r\n\0BAD",
             "*\r\nInject: 1",
             1,
-            &[("X-Test\r\nInjected", "ok\r\nEvil: 1")],
+            &[("X-Test\r\nInjected", "ok\x00\r\nEvil: 1")],
             None,
         )
         .expect("send request");
         let text = String::from_utf8(out).expect("utf8");
         assert!(text.starts_with("OPTIONSBAD *Inject: 1 RTSP/1.0\r\n"));
         assert!(text.contains("X-TestInjected: okEvil: 1\r\n"));
+        assert!(!text.contains('\0'));
         assert!(!text.contains("\r\nEvil:"));
     }
 
     #[test]
-    fn rejects_invalid_content_length_and_unterminated_headers() {
+    fn rejects_invalid_content_length_empty_header_and_unterminated_headers() {
         let bad_len = b"RTSP/1.0 200 OK\r\nContent-Length: abc\r\n\r\n";
         let mut reader = BufReader::new(Cursor::new(&bad_len[..]));
         assert!(matches!(
             read_response(&mut reader),
+            Err(RtspError::MalformedHeaders)
+        ));
+
+        let empty_key = b"RTSP/1.0 200 OK\r\n: stray\r\n\r\n";
+        let mut reader_empty = BufReader::new(Cursor::new(&empty_key[..]));
+        assert!(matches!(
+            read_response(&mut reader_empty),
             Err(RtspError::MalformedHeaders)
         ));
 
