@@ -4,3 +4,4 @@ Experimentální základ v2 (`x86_64-unknown-linux-gnu`). Plné příkazy najdet
 
 - Instalace přes `./installer/linux/install.sh`, balíček `.deb` přes `build-deb.sh`, `AppImage` přes `build-appimage.sh`.
 - Config: `~/.config/HomePodForWindows/config.toml`
+- Kompilace ze zdrojového kódu na Debian/Ubuntu vyžaduje vývojové balíčky GTK/X11 (`libgtk-3-dev`, `libxdo-dev` atd. — viz `docs/LINUX.md`). Sestavení na Linuxu prochází bez varování (`clippy -D warnings`).

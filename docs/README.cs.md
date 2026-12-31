@@ -24,3 +24,8 @@ Licence MIT — viz [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Chytré ztišení při hovoru**: plynulé ztišení hudby při aktivitě Zoom, Teams nebo Discord.
 - **Adaptivní vyrovnávací paměť (100–3000 ms)** a konstanty portů PTP (UDP 319/320).
 - **Automatické znovupřipojení a úsporný režim** (po 30 s ticha), parser DACP a CLI režim (`--connect`, `--daemon`).
+
+### Opravy a údržba (2026-12-30)
+- **Podpora IPv6**: podpora adres IPv6 (v hranatých závorkách i bez nich) v `--connect` a při sestavování RAOP/RTSP URI.
+- **Stabilnější DSP a znovupřipojení**: ochrana EQ, nočního režimu (DRC) a detekce ticha před hodnotami `NaN`/`Inf`, okamžité uplatnění `VoiceDucking`, zachování nastavení DSP při opětovném připojení i přepnutí reproduktoru a živý ukazatel `jitter_ms`.
+- **Přesnější logy a zjišťování**: zachování časových značek UTC při anonymizaci IPv6 logů, striktní kontrola `RTSP/1.0`/`1.1` a zachování teček v názvech mDNS reproduktorů.
