@@ -59,11 +59,21 @@ impl AudioRingProducer {
                 .overruns
                 .fetch_add((samples.len() - to_write) as u64, Ordering::Relaxed);
         }
+        if to_write == 0 {
+            return 0;
+        }
 
-        for (i, &sample) in samples[..to_write].iter().enumerate() {
-            let idx = head.wrapping_add(i) & self.inner.mask;
-            unsafe {
-                *self.inner.buf[idx].get() = sample;
+        let start = head & self.inner.mask;
+        let first_len = to_write.min(self.inner.capacity - start);
+        let second_len = to_write - first_len;
+
+        // SAFETY: SPSC guarantees only the producer writes to `[head..head+to_write)`.
+        // `UnsafeCell<f32>` has the exact same memory layout as `f32`.
+        unsafe {
+            let base = self.inner.buf.as_ptr() as *mut f32;
+            std::ptr::copy_nonoverlapping(samples.as_ptr(), base.add(start), first_len);
+            if second_len > 0 {
+                std::ptr::copy_nonoverlapping(samples.as_ptr().add(first_len), base, second_len);
             }
         }
 
@@ -96,10 +106,22 @@ impl AudioRingConsumer {
                 .underruns
                 .fetch_add((out.len() - to_read) as u64, Ordering::Relaxed);
         }
+        if to_read == 0 {
+            return 0;
+        }
 
-        for (i, dst) in out[..to_read].iter_mut().enumerate() {
-            let idx = tail.wrapping_add(i) & self.inner.mask;
-            *dst = unsafe { *self.inner.buf[idx].get() };
+        let start = tail & self.inner.mask;
+        let first_len = to_read.min(self.inner.capacity - start);
+        let second_len = to_read - first_len;
+
+        // SAFETY: Acquire on `head` synchronizes with the producer's Release store;
+        // `[tail..tail+to_read)` is exclusively read by the consumer.
+        unsafe {
+            let base = self.inner.buf.as_ptr() as *const f32;
+            std::ptr::copy_nonoverlapping(base.add(start), out.as_mut_ptr(), first_len);
+            if second_len > 0 {
+                std::ptr::copy_nonoverlapping(base, out.as_mut_ptr().add(first_len), second_len);
+            }
         }
 
         self.inner
@@ -185,5 +207,32 @@ mod tests {
         assert_eq!(cons.pop_slice(&mut out), 6);
         assert_eq!(out[0], 4.0);
         assert_eq!(out[5], 9.0);
+    }
+
+    #[test]
+    fn multi_wraparound_bulk_copy_preserves_exact_order() {
+        let (prod, cons) = audio_ring_buffer(64);
+        let mut next_write = 0u32;
+        let mut next_read = 0u32;
+        let mut scratch = [0.0f32; 23];
+
+        for _ in 0..40 {
+            let chunk: Vec<f32> = (0..23)
+                .map(|_| {
+                    let v = next_write as f32;
+                    next_write += 1;
+                    v
+                })
+                .collect();
+            assert_eq!(prod.push_slice(&chunk), 23);
+            assert_eq!(cons.pop_slice(&mut scratch), 23);
+            for &sample in &scratch {
+                assert_eq!(sample, next_read as f32);
+                next_read += 1;
+            }
+        }
+        assert_eq!(cons.available_read(), 0);
+        assert_eq!(prod.overruns(), 0);
+        assert_eq!(cons.underruns(), 0);
     }
 }
