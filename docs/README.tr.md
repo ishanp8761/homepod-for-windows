@@ -24,3 +24,8 @@ MIT Lisansı — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Akıllı Ses Bastırma**: Zoom, Teams veya Discord aramalarında müziği yumuşakça kısar.
 - **Uyarlanabilir Wi-Fi gecikme tamponu (100–3000 ms)** ve PTP port sabitleri (UDP 319/320).
 - **Otomatik yeniden bağlanma ve bekleme modu** (30 sn sessizlikten sonra), DACP ayrıştırıcı ve CLI bayrakları (`--connect`, `--daemon`).
+
+### Hata Düzeltmeleri ve Bakım (2026-12-30)
+- **IPv6 Desteği**: `--connect` ve RAOP/RTSP URI’lerinde köşeli parantezli (`[::1]:5000`) ve yalın IPv6 adresleri.
+- **Daha Kararlı DSP ve Yeniden Bağlanma**: EQ, DRC ve otomatik beklemede `NaN`/`Inf` koruması, ses bastırmanın anında devreye girmesi, yeniden bağlanma/hoparlör değişiminde DSP ayarlarının korunması ve canlı `jitter_ms`.
+- **Daha Temiz Günlükler ve Keşif**: IPv6 gizlemede UTC zaman damgalarının korunması, katı `RTSP/1.0`/`1.1` doğrulaması ve noktalı mDNS hoparlör adlarının korunması.
