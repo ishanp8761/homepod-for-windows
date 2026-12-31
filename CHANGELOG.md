@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [1.5.0] - 2026-12-28
 
+### Bug Fixes & Maintenance (2026-12-30)
+- Preserved UTC timestamps (`HH:MM:SSZ`) during IPv6 redaction in exported diagnostics logs (`src/logging.rs`).
+- Added bracketed (`[host]:port`, `[host]`) and bare IPv6 support to `--connect` CLI parsing and RAOP socket/RTSP URI formatting (`src/cli.rs`, `src/protocol/raop.rs`).
+- Tracked `voice_active` state in `VoiceDucking` so enabling ducking or updating duck gain takes effect immediately (`src/audio/ducking.rs`).
+- Guarded biquad EQ, Night Mode DRC, and auto-standby RMS silence detection against `NaN`/`Inf` audio samples (`src/audio/dsp.rs`, `src/audio/drc.rs`, `src/audio/standby.rs`).
+- Preserved queued DSP settings across reconnect backoff, unified initial connect backoff via `ReconnectController::next_backoff()`, and exposed live `jitter_ms` in `PipelineStats` (`src/pipeline.rs`).
+- Reapplied active UI DSP settings whenever starting a new streaming session (`src/ui/app.rs`).
+- Restricted RTSP response parsing to exact `RTSP/1.0` / `RTSP/1.1` versions and preserved dots in discovered mDNS speaker names (`src/protocol/rtsp.rs`, `src/protocol/discovery.rs`).
+- Synced `Cargo.lock` to `1.5.0` (removing stale `chrono`/`iana-time-zone` and duplicate `windows-*` entries), gated Windows-only imports/constants for clean Linux `-D warnings` builds, sanitized `NaN` volume and shared latency bounds in `multiroom.rs`, and added `build_remove_mdns_rule_args()` (`src/platform/firewall.rs`).
+
 ### Maintenance & Documentation
 - Trimmed all 20 translated READMEs under `docs/` (including Telugu and Korean; Tamil removed) to concise, easy-to-read `v1.5.0` guides.
 - Marked pure helpers in `src/protocol/airplay2.rs` and `src/audio/per_app.rs` as `const` and `#[inline]`.

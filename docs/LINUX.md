@@ -7,8 +7,14 @@
 - 64-bit Linux (`x86_64-unknown-linux-gnu`)
 - Rust `1.80+` toolchain (to build from source)
 - PipeWire (recommended) or PulseAudio
+- System development headers for `eframe`, `tray-icon`, and `global-hotkey` (Debian/Ubuntu):
+  ```bash
+  sudo apt-get install libglib2.0-dev libgtk-3-dev libatk1.0-dev libpango1.0-dev libgdk-pixbuf-2.0-dev libcairo2-dev libsoup-3.0-dev libxdo-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+  ```
 
 ## Build from Source
+
+Linux builds cleanly with `cargo clippy --all-targets -- -D warnings` (Windows-only imports and registry constants are `#[cfg(target_os = "windows")]`-gated).
 
 ```bash
 cargo build --release --target x86_64-unknown-linux-gnu

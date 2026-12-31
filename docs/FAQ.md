@@ -3,15 +3,16 @@
 ## My speaker doesn't show up in the list
 - Make sure your Windows PC and speaker are on the **same Wi-Fi network** (not a guest/isolated network).
 - Open the **Windows & Firewall** tab and click **Setup Firewall Rule (UAC)** to allow private-network UDP traffic.
-- You can always connect directly using the speaker's IP address and port (`5000` or `7000`) under **Manual IP Connection**.
+- You can always connect directly using the speaker's IPv4 or IPv6 address and port (`5000` or `7000`) under **Manual IP Connection** (or via `--connect [fe80::1]:5000`).
 
 ## I see a `403 Forbidden` or auth error on my HomePod
 Modern HomePod / HomePod mini firmware (HomePod OS 14–18+) typically requires **AirPlay 2** HomeKit (HAP) pairing and rejects unauthenticated AirPlay 1 (RAOP) connections. This app implements legitimate MIT-licensed AirPlay 1 / RAOP (Shairport Sync, AirPort Express, OwnTone, and compatible speakers work directly).
 
 ## Audio feels delayed or stutters
 Open **Audio & Latency**:
-- Pick **Gaming (150 ms)** for lower delay or **Music (1000 ms)** for the smoothest playback over busy Wi-Fi.
+- Pick **Gaming (150 ms)** for lower delay or **Music (1000 ms)** for the smoothest playback over busy Wi-Fi (manual range: `100–3000 ms`).
 - Toggle between **ALAC** (recommended) and **Uncompressed PCM (L16)** if a receiver prefers raw PCM.
+- Active DSP settings (EQ, balance, Night Mode DRC, stereo widening, voice ducking) are preserved across reconnects and speaker switches.
 
 ## My PC speakers are muted after streaming
 In **Stream only** mode, local speakers are muted automatically while streaming and restored on disconnect or exit. If the app was force-closed, simply unmute your Windows playback device from the taskbar volume icon.
@@ -21,7 +22,7 @@ Open **Diagnostics & Logs → Updates** and click **Check for Updates**. No back
 
 ## Privacy, Terms & Bug Reports
 - [Privacy Policy](../PRIVACY.md) · [Terms of Use](../TERMS.md)
-- To report a bug, open **Diagnostics & Logs → Copy Redacted Logs** (IPs, MAC/device IDs, and auth headers are automatically stripped).
+- To report a bug, open **Diagnostics & Logs → Copy Redacted Logs** (IPv4/IPv6 addresses, MAC/device IDs, and auth headers are automatically stripped while UTC timestamps remain intact).
 
 ---
 
