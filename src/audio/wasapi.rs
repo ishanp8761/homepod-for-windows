@@ -135,9 +135,12 @@ fn non_windows_fallback_loop(
     stop_flag: Arc<AtomicBool>,
 ) {
     let chunk_frames = 352usize;
+    let sr = target_sample_rate.max(8_000) as f64;
+    let chunk_interval = Duration::from_secs_f64(chunk_frames as f64 / sr);
     let mut active_tone: Option<TestToneGenerator> = None;
     let mut tone_buf = Vec::with_capacity(chunk_frames * 2);
     let silence = vec![0.0f32; chunk_frames * 2];
+    let mut next_tick = std::time::Instant::now();
 
     while !stop_flag.load(Ordering::Relaxed) {
         if let Some(ms) = tone_trigger.take() {
@@ -154,7 +157,13 @@ fn non_windows_fallback_loop(
         } else {
             producer.push_slice(&silence);
         }
-        thread::sleep(Duration::from_millis(8));
+        next_tick += chunk_interval;
+        let now = std::time::Instant::now();
+        if next_tick > now {
+            thread::sleep(next_tick - now);
+        } else if now.saturating_duration_since(next_tick) > Duration::from_millis(100) {
+            next_tick = now;
+        }
     }
 }
 
@@ -162,7 +171,7 @@ fn non_windows_fallback_loop(
 mod windows_impl {
     use super::*;
     use std::ffi::c_void;
-    use windows::Win32::Foundation::{BOOL, E_FAIL};
+    use windows::Win32::Foundation::{BOOL, E_FAIL, RPC_E_CHANGED_MODE};
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{
         eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
@@ -178,25 +187,38 @@ mod windows_impl {
     const WAVE_FORMAT_PCM: u16 = 1;
     const WAVE_FORMAT_IEEE_FLOAT: u16 = 3;
     const WAVE_FORMAT_EXTENSIBLE: u16 = 0xFFFE;
+    const MAX_CAPTURE_FRAMES: usize = 48_000;
 
     const KSDATAFORMAT_SUBTYPE_PCM: windows::core::GUID =
         windows::core::GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
     const KSDATAFORMAT_SUBTYPE_IEEE_FLOAT: windows::core::GUID =
         windows::core::GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
 
-    struct ComGuard;
+    struct ComGuard {
+        should_uninit: bool,
+    }
     impl ComGuard {
         fn init() -> windows::core::Result<Self> {
-            unsafe {
-                CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
+            let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+            if hr == RPC_E_CHANGED_MODE {
+                // Thread already initialized COM in another apartment (e.g. STA);
+                // MSDN requires NOT calling CoUninitialize in this case.
+                return Ok(Self {
+                    should_uninit: false,
+                });
             }
-            Ok(Self)
+            hr.ok()?;
+            Ok(Self {
+                should_uninit: true,
+            })
         }
     }
     impl Drop for ComGuard {
         fn drop(&mut self) {
-            unsafe {
-                CoUninitialize();
+            if self.should_uninit {
+                unsafe {
+                    CoUninitialize();
+                }
             }
         }
     }
@@ -377,7 +399,7 @@ mod windows_impl {
                         None,
                     )?;
 
-                    let frames = num_frames as usize;
+                    let frames = (num_frames as usize).min(MAX_CAPTURE_FRAMES);
                     let is_silent = (flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
 
                     if is_silent || data_ptr.is_null() || block_align == 0 {
