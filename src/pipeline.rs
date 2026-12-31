@@ -459,6 +459,8 @@ fn run_pipeline_worker(
 
         attempt = 0;
         reconnect.record_heartbeat_ok();
+        // Discard stale audio captured during the TCP/RTSP handshake so playback starts with minimal lag.
+        consumer.clear();
         set_state(
             &state,
             ConnectionState::Streaming {
@@ -472,6 +474,7 @@ fn run_pipeline_worker(
         let mut stream_err: Option<String> = None;
 
         'stream: loop {
+            let mut pending_volume: Option<(f32, bool)> = None;
             while let Ok(cmd) = rx.try_recv() {
                 if let Some(remaining) = controls.apply_dsp_command(cmd) {
                     match remaining {
@@ -481,11 +484,7 @@ fn run_pipeline_worker(
                         } => {
                             controls.volume = v;
                             controls.muted = m;
-                            let db = linear_volume_to_raop_db(controls.volume, controls.muted);
-                            if let Err(err) = session.set_volume_db(db) {
-                                stream_err = Some(err.to_string());
-                                break 'stream;
-                            }
+                            pending_volume = Some((v, m));
                         }
                         ControlCommand::SetLatencyMs(ms) => {
                             controls.latency_ms = ms;
@@ -512,12 +511,32 @@ fn run_pipeline_worker(
                 }
             }
 
+            if let Some((v, m)) = pending_volume {
+                let db = linear_volume_to_raop_db(v, m);
+                if let Err(err) = session.set_volume_db(db) {
+                    stream_err = Some(err.to_string());
+                    break 'stream;
+                }
+            }
+
             let now = Instant::now();
             if next_tick > now {
                 let wait = (next_tick - now).min(Duration::from_millis(2));
                 thread::sleep(wait);
                 continue;
             }
+            let wake_jitter_ms = now.saturating_duration_since(next_tick).as_secs_f32() * 1000.0;
+            let adaptive_target = controls.jitter_buf.observe_jitter_ms(wake_jitter_ms);
+            controls
+                .jitter_ms_out
+                .store(adaptive_target, Ordering::Relaxed);
+            if controls.jitter_buf.is_auto_mode()
+                && adaptive_target.abs_diff(controls.latency_ms) >= 25
+            {
+                controls.latency_ms = adaptive_target;
+                session.update_latency_ms(sample_rate, controls.latency_ms);
+            }
+
             next_tick += packet_interval;
             if now.saturating_duration_since(next_tick) > Duration::from_millis(200) {
                 next_tick = now + packet_interval;
