@@ -4,3 +4,4 @@
 
 - `./installer/linux/install.sh` से इंस्टॉल करें, `build-deb.sh` से `.deb` बनाएँ, और `build-appimage.sh` से `AppImage`।
 - Config: `~/.config/HomePodForWindows/config.toml`
+- Debian/Ubuntu पर स्रोत से बनाने के लिए GTK/X11 डेव पैकेज (`libgtk-3-dev`, `libxdo-dev` आदि — `docs/LINUX.md` देखें) आवश्यक हैं। Linux बिल्ड `clippy -D warnings` के साथ साफ पास होता है।
