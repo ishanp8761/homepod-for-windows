@@ -165,6 +165,28 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
     }
 }
 
+/// Applies a transparent soft-knee peak limiter above +/-0.85 to prevent harsh
+/// digital clipping when EQ bass boost or stereo widening drives peaks over 0 dBFS.
+///
+/// Signals within `[-0.85, 0.85]` pass through unmodified. Non-finite samples are zeroed.
+pub fn soft_limit_stereo(interleaved_stereo: &mut [f32]) {
+    const KNEE: f32 = 0.85;
+    const HEADROOM: f32 = 1.0 - KNEE;
+    for sample in interleaved_stereo.iter_mut() {
+        let s = *sample;
+        if !s.is_finite() {
+            *sample = 0.0;
+            continue;
+        }
+        let mag = s.abs();
+        if mag > KNEE {
+            let excess = (mag - KNEE) / HEADROOM;
+            let shaped = KNEE + HEADROOM * excess.tanh();
+            *sample = shaped.copysign(s);
+        }
+    }
+}
+
 pub fn stereo_f32_to_i16(input: &[f32], out: &mut Vec<i16>) {
     out.clear();
     out.reserve(input.len());
@@ -256,5 +278,17 @@ mod tests {
         let mut i16_out = Vec::new();
         stereo_f32_to_i16(&[f32::NAN, f32::INFINITY, -2.0, 2.0], &mut i16_out);
         assert_eq!(i16_out, vec![0, 0, -32767, 32767]);
+    }
+
+    #[test]
+    fn soft_limiter_preserves_normal_levels_and_tames_hot_peaks() {
+        let mut samples = [0.25f32, -0.80, 1.5, -2.0, f32::NAN, f32::INFINITY];
+        soft_limit_stereo(&mut samples);
+        assert_eq!(samples[0], 0.25);
+        assert_eq!(samples[1], -0.80);
+        assert!(samples[2] > 0.85 && samples[2] < 1.0);
+        assert!(samples[3] < -0.85 && samples[3] > -1.0);
+        assert_eq!(samples[4], 0.0);
+        assert_eq!(samples[5], 0.0);
     }
 }
