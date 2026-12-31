@@ -70,11 +70,19 @@ impl SilenceDetector {
             return StandbyTransition::None;
         }
         let mut sum_sq = 0.0_f64;
+        let mut finite_count = 0usize;
         for &s in samples {
-            let v = s as f64;
-            sum_sq += v * v;
+            if s.is_finite() {
+                let v = s as f64;
+                sum_sq += v * v;
+                finite_count += 1;
+            }
         }
-        let rms = (sum_sq / samples.len() as f64).sqrt() as f32;
+        let rms = if finite_count > 0 {
+            (sum_sq / finite_count as f64).sqrt() as f32
+        } else {
+            0.0
+        };
         let frames = (samples.len() / 2) as u64;
 
         if rms >= self.threshold_rms {
@@ -123,5 +131,13 @@ mod tests {
             StandbyTransition::ResumeAudio
         );
         assert!(!det.is_in_standby());
+    }
+
+    #[test]
+    fn ignores_nan_samples_when_measuring_rms() {
+        let mut det = SilenceDetector::new(0.01, Duration::from_secs(1), 100);
+        let mixed = [f32::NAN, 0.5, 0.5, 0.5];
+        assert_eq!(det.feed_interleaved_stereo(&mixed), StandbyTransition::None);
+        assert_eq!(det.silent_samples, 0);
     }
 }
