@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Čeština)
 
-Bezplatná open-source aplikace pro Windows (`HomePodForWindows.exe`) v čistém Rustu pro bezdrátové streamování zvuku přes Wi-Fi do reproduktorů AirPlay/RAOP. Bez cloudu, telemetrie i externích závislostí.
+> **Language / Czech:** `cs` · [English (HomePod for Windows)](../README.md) · [README](README.cs.md)
 
-🌐 **[Web & Stažení](https://ishanp8761.github.io/homepod-for-windows/)**
+## Přehled
 
-> **Prohlášení:** „Apple“, „HomePod“ a „AirPlay“ jsou ochranné známky společnosti Apple Inc. Nezávislý projekt.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Rychlý start
-1. Stáhněte `HomePodForWindows.exe` z [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Spusťte jej na stejné Wi-Fi síti jako reproduktor.
-3. Vyberte reproduktor v **Speakers** a klikněte **Connect**.
 
-## Kompatibilita (`v1.5.0`)
-- **Podporováno:** Shairport Sync, AirPort Express, OwnTone a reproduktory AirPlay 1 (RAOP).
-- **Omezeno:** Apple HomePod (OS 14–18+) může odmítnout RAOP chybou `403 Forbidden` (duální AirPlay 2 + 1 s automatickým fallbackem).
-- **Funkce:** obnova po spánku/probuzení, směrování zvuku pro jednotlivé aplikace a synchronizace hlasitosti/médií.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Licence
-Licence MIT — viz [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Nové funkce (v1.5.0+)
 
-## Nové funkce (DSP, synchronizace a automatizace)
-- **Real-time DSP bez alokací**: 5pásmový biquad EQ, vyvážení L/R, noční režim (DRC) a rozšíření sterea (Mid/Side).
-- **Chytré ztišení při hovoru**: plynulé ztišení hudby při aktivitě Zoom, Teams nebo Discord.
-- **Adaptivní vyrovnávací paměť (100–3000 ms)** a konstanty portů PTP (UDP 319/320).
-- **Automatické znovupřipojení a úsporný režim** (po 30 s ticha), parser DACP a CLI režim (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Opravy a údržba (2026-12-30)
-- **Podpora IPv6**: podpora adres IPv6 (v hranatých závorkách i bez nich) v `--connect` a při sestavování RAOP/RTSP URI.
-- **Stabilnější DSP a znovupřipojení**: ochrana EQ, nočního režimu (DRC) a detekce ticha před hodnotami `NaN`/`Inf`, okamžité uplatnění `VoiceDucking`, zachování nastavení DSP při opětovném připojení i přepnutí reproduktoru a živý ukazatel `jitter_ms`.
-- **Přesnější logy a zjišťování**: zachování časových značek UTC při anonymizaci IPv6 logů, striktní kontrola `RTSP/1.0`/`1.1` a zachování teček v názvech mDNS reproduktorů.
-- **Výkon a nižší latence**: blokové kopírování kruhového bufferu (`memcpy`), slučování rychlých změn hlasitosti bez zasekávání, vyčištění počátečního zpoždění, DSP/DRC bez denormálních čísel, opakované použití bufferu přenosů, odpovědi na RTP časování (`0x52`/`0x53`) a živý čítač `retransmits`.
-- **Bezpečnost a funkce**: limity HAP TLV8 a mDNS (128 zařízení), bezpečné mazání tajemství (`write_volatile`), ověřování cest autostartu/firewallu, bezpečná obsluha Windows COM (`RPC_E_CHANGED_MODE`), plné CLI (`--connect`, `--minimized`, `--lang`, `--help`), auto-připojení při startu a ochrana webu před XSS.
+## Soukromí a zabezpečení
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Čeština Documentation Index
+
+[LINUX](LINUX.cs.md) · [FAQ](FAQ.cs.md) · [GETTING_STARTED](GETTING_STARTED.cs.md) · [SHOWCASE](SHOWCASE.cs.md) · [ROADMAP](ROADMAP.cs.md) · [SECURITY](SECURITY.cs.md) · [PRIVACY](PRIVACY.cs.md) · [TERMS](TERMS.cs.md) · [CONTRIBUTING](CONTRIBUTING.cs.md) · [CHANGELOG](CHANGELOG.cs.md) · [LINUX_INSTALLER](LINUX_INSTALLER.cs.md) · [WINGET](WINGET.cs.md)
