@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [1.5.0] - 2026-12-28
 
+### Security, Performance & Reliability Audit (2026-12-30)
+- **Website & packaging security:** Replaced `innerHTML` with safe DOM nodes and HTTPS GitHub host validation in `website/index.html`, added `no-referrer` and `rel="noopener noreferrer"` across website pages, validated `VERSION` against path traversal/injection in `build-deb.sh`/`build-appimage.sh`, and hardened `install.sh`.
+- **Protocol & OS hardening:** Bounded HAP TLV8 decoding (`64 KiB` / `128` items / `16 KiB` values), stripped ASCII control bytes & rejected empty RTSP header keys (reusing line buffers), prevented CRLF log forging & redacted `token`/`secret`/`cookie`, used volatile zeroization for credential buffers, validated autostart & firewall paths against `%`/`$`/`` ` ``/`..`, and capped mDNS discovery at 128 entries while ignoring `port == 0` records.
+- **Audio lag & efficiency fixes:** Coalesced rapid `SetVolume` drags on the pipeline thread, cleared stale handshake backlog before streaming, wired live `AdaptiveJitterBuffer` measurements, switched the SPSC ring buffer to contiguous `memcpy` bulk copies, reused `RetransmitBuffer` slots across `FLUSH`, flushed x86 subnormal/denormal float states in biquad EQ & DRC, skipped unused ALAC allocation in PCM mode, added `StereoWidener` unity bypass & `NaN` guards, replaced per-sample `fmod` in `TestToneGenerator`, fixed 4.0/7.1 surround downmix, and avoided per-frame disk writes on latency slider drags.
+- **Functional completeness & Windows stability:** Handled Windows COM `RPC_E_CHANGED_MODE` safely & capped WASAPI capture scratch allocation, answered inbound RTP timing requests (`0x52`/`0x53`), reported live `retransmits` stats, tried resolved dual-stack addresses IPv4-first with CSeq checks, wired `--connect`/`--daemon`/`--minimized`/`--lang`/`--help` and `auto_connect_on_launch` (plus UI toggle & full DSP reset), drained queued hotkey presses to stop double-mutes, and normalized DACP paths.
+
 ### Bug Fixes & Maintenance (2026-12-30)
 - Preserved UTC timestamps (`HH:MM:SSZ`) during IPv6 redaction in exported diagnostics logs (`src/logging.rs`).
 - Added bracketed (`[host]:port`, `[host]`) and bare IPv6 support to `--connect` CLI parsing and RAOP socket/RTSP URI formatting (`src/cli.rs`, `src/protocol/raop.rs`).

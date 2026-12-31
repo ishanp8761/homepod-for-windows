@@ -6,7 +6,10 @@
 
 ## 2. True Stereo Pair & Low-Latency Sync
 - **Implemented:** `StereoChannelRole` and `apply_channel_role` (`src/audio/converter.rs`) plus `StereoPairRoute` (`src/protocol/stereo.rs`) for L/R dual-mono channel routing.
-- **Reliability & hardening (v1.5.0):** IPv6 support in `--connect` and RAOP socket/RTSP URIs, `NaN`-safe DSP/DRC/auto-standby processing, `VoiceDucking` state tracking, DSP persistence across reconnect backoff and speaker switches, strict `RTSP/1.0` / `RTSP/1.1` version validation, dotted mDNS speaker names, and UTC timestamp preservation in redacted logs.
+- **Reliability, performance & security (v1.5.0):**
+  - **Protocol & sync:** RTP timing request/response responder (`0x52`/`0x53`), live `retransmits` & adaptive `jitter_ms` metrics, dual-stack IPv4-first connect fallback, IPv6 `--connect` & RAOP URIs, strict `RTSP/1.0`/`1.1` & CSeq validation, and dotted mDNS names.
+  - **Low-latency audio:** contiguous `memcpy` ring buffer, reusable `RetransmitBuffer` slots across `FLUSH`, coalesced `SetVolume` commands, startup backlog flush, denormal-free `NaN`-safe DSP/DRC/widener/resampler, zero-overhead PCM mode, and 4.0/7.1 surround downmix.
+  - **Hardening:** Windows COM `RPC_E_CHANGED_MODE` safety, capped WASAPI frame scratch, volatile credential zeroization, bounded HAP TLV8 & mDNS tables, hardened firewall/autostart/Linux packaging scripts, anti-forging redacted logs, and XSS-safe `no-referrer` website.
 - **Current limitation (honest):** Native Apple HomePod stereo-pair grouping and AirPlay 2 **PTP (IEEE 1588)** clock synchronization rely on proprietary HAP/FairPlay pairing. This MIT-licensed build currently uses **NTP sync (RAOP / AirPlay 1)** with configurable latency (`100–3000 ms`).
 
 ## 3. Native Windows 11 Audio Device Integration (`IMMDevice`)

@@ -22,12 +22,13 @@ No installer, no accounts, and no extra software required.
 2. Open the **Speakers** tab, find your speaker, and click **Connect**.
 3. If your speaker does not appear automatically:
    - Open **Windows & Firewall** and click **Setup Firewall Rule (UAC)**, **or**
-   - Enter the speaker's IPv4 or IPv6 address under **Manual IP Connection** (port `5000` or `7000`), or launch with `--connect <HOST[:PORT]>` (for IPv6 with port: `--connect [::1]:5000`).
+   - Enter the speaker's IPv4 or IPv6 address under **Manual IP Connection** (port `5000` or `7000`), or launch with `--connect <HOST[:PORT]>` (for IPv6 with port: `--connect [::1]:5000`; run `--help` for all CLI flags).
+   - Enable **Auto-connect to last speaker on launch** under **Windows & Firewall** to reconnect automatically on startup.
 
 ## 5. Adjust Audio (Optional)
 - **Stream only** mutes your PC speakers while streaming and restores them when you disconnect.
 - **Audio & Latency**: pick **Gaming (150 ms)** for low delay, **Music (1000 ms)** for the smoothest playback, or a custom buffer (`100–3000 ms`).
-- **Advanced DSP**: EQ, balance, Night Mode DRC, stereo widening, and voice ducking stay active across reconnects and speaker switches.
+- **Advanced DSP**: EQ, balance, Night Mode DRC, stereo widening, and voice ducking stay active across reconnects and speaker switches (clicking **Reset Audio Defaults** resets both audio and DSP controls).
 - **Global Mute Hotkey**: press `Ctrl+Shift+H` (or `Ctrl+Alt+H`) anytime.
 
 ## 6. How to Uninstall

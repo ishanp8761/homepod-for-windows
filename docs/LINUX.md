@@ -40,11 +40,11 @@ Installs the binary to `~/.local/bin/HomePodForWindows` and adds the `.desktop` 
 ./installer/linux/build-appimage.sh
 ```
 
-Uses `appimagetool` when installed; otherwise prepares `dist/HomePodForWindows.AppDir`.
+Uses `appimagetool` when installed; otherwise prepares `dist/HomePodForWindows.AppDir`. Both `build-deb.sh` and `build-appimage.sh` strictly validate `VERSION` strings (`[0-9A-Za-z._~+-]+`, no `..`), and `install.sh` verifies both the binary and `.desktop` file before installing.
 
 ## Audio Backend Notes
 
-The Linux platform helper checks `PIPEWIRE_RUNTIME_DIR` first (PipeWire) and falls back to `PULSE_SERVER` (PulseAudio).
+The Linux platform helper checks `PIPEWIRE_RUNTIME_DIR` first (PipeWire) and falls back to `PULSE_SERVER` (PulseAudio). The non-Windows audio fallback loop paces packets by exact target sample rate (`44.1` / `48 kHz`) to avoid buffer underruns.
 
 ## Configuration Path
 
