@@ -47,3 +47,10 @@ Download `HomePodForWindows-Setup-v1.5.0-x86_64.exe` to choose English, Spanish,
 ## Linux Users
 
 See [docs/LINUX.md](LINUX.md) for Linux build and packaging instructions.
+
+## Smart Controls & Quick Diagnostics
+1. Use **Test Connection** next to Manual IP to confirm reachability and RTT latency before connecting.
+2. Watch the live **L/R level bars**, **CLIP** indicator, and **Health /100** badge in **Speakers** to verify audio is actively flowing.
+3. Try the 1-click **Quick Profiles** (`Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, `Movie Night`) inside **Advanced DSP & Smart Audio**.
+4. Set a **Sleep Timer** (`15m`, `30m`, `60m`) or **Safe Max Volume Cap** for comfortable bedtime listening.
+5. Need help? Open **Diagnostics** and click **Copy Support Report** to share a privacy-redacted summary.

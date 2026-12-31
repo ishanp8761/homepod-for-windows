@@ -25,3 +25,8 @@ Questions? Open an issue or discussion at https://github.com/ishanp8761/homepod-
 ---
 
 > **v1.5.0+ Note:** Language selection, remembered speakers, protocol preferences, and diagnostics remain strictly local-only with zero telemetry.
+
+## Zero-Telemetry Additions (v1.5.0+)
+- The **Test Connection** probe only contacts the exact LAN host and port you enter.
+- **VPN/LAN hints** are calculated 100% locally in memory with no network traffic.
+- **Copy Support Report** uses the same automatic IPv4/IPv6/MAC/secret redaction pipeline as **Copy Redacted Logs**.

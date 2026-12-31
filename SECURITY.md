@@ -44,3 +44,8 @@ Every GitHub Release includes a `SHA256SUMS.txt` file containing the SHA-256 dig
 ## Automated Security Checks
 
 CI runs `cargo audit`, `cargo deny check`, `Gitleaks` secret scanning, and `cargo clippy --all-targets -- -D warnings` on Rust 1.80+ toolchains.
+
+## Local Speaker Probe & Support Reports (v1.5.0+)
+- **Speaker probe (`src/protocol/probe.rs`):** Only runs when the user clicks **Test Connection**. Enforces host/port validation, bounded timeouts (`100 ms–5 s`), IPv4-first connect, and bounded RTSP response parsing.
+- **VPN / LAN subnet classifier (`src/protocol/network.rs`):** Pure offline address classification; performs zero DNS queries or outbound HTTP requests.
+- **Redacted support reports (`src/logging.rs`):** **Copy Support Report** automatically strips IPv4, IPv6, MAC/device IDs, and secret tokens before placing markdown on the clipboard.

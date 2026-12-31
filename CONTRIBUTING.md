@@ -27,3 +27,13 @@ cargo build --release --target x86_64-pc-windows-msvc
 ## Toolchain & Checks
 
 Contributors should target Rust `1.80+` and verify `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --all-targets` before opening a PR.
+
+## 60-Language Documentation Parity
+All 13 documentation suites under `docs/` are maintained across 60 languages. When editing English core docs, keep technical identifiers, CLI flags, and security guidance aligned across translations, and run:
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all-targets
+bash -n installer/linux/*.sh
+```

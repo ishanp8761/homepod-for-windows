@@ -38,3 +38,10 @@ Yes — HomePod for Windows is actively maintained and updated throughout 2027 w
 ### Does it run on Linux?
 
 An experimental Linux packaging and platform foundation (`x86_64-unknown-linux-gnu`) is documented in [docs/LINUX.md](LINUX.md).
+
+## New v1.5.0+ Features FAQ
+- **How does Silence Fast-Bypass work?** When audio stays below `-72 dBFS` for ~200 ms, DSP filters enter sleep mode (`DSP Idle`) to save CPU and wake instantly on the first audible sample.
+- **What happens when the Sleep Timer finishes?** Audio smoothly fades down over the final 30 seconds and the stream disconnects cleanly.
+- **How do I prevent accidental loud bursts?** Lower **Safe Max Volume Cap** in **Audio & Latency** (`10%–100%`). All sliders, +/- buttons, and saved speaker volumes respect the ceiling.
+- **Why does Test Connection say RTSP 403?** Your speaker is reachable on the network, but its firmware requires AirPlay 2 / HomeKit authentication. In the Apple Home app, try setting **Allow Speaker & TV Access** to **Everyone**.
+- **What does Copy Support Report include?** App version, OS/arch, codec, sample rate, latency, 0–100 health score, jitter, retransmits, and the last 40 redacted events (no IPs, MACs, or secrets).

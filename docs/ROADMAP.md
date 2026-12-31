@@ -15,3 +15,13 @@
 ## 3. Native Windows 11 Audio Device Integration (`IMMDevice`)
 - **Current limitation (honest):** Standard user-mode Rust apps cannot create native Windows 11 `IMMDevice` playback endpoints via Core Audio alone. That requires a signed **WDM/AVStream virtual audio driver** (Windows Driver Kit + EV code signing).
 - **Prepared:** `VirtualEndpointSpec` (`src/platform/endpoint.rs`) defines the metadata interface for a future signed driver.
+
+## Recently Completed (v1.5.0+ Competitor-Gap Upgrade)
+- [x] Silence Fast-Bypass with 0 ms wake latency
+- [x] Sleep Timer (`15m` / `30m` / `60m`) with smooth 30s cosine fade-out
+- [x] Safe Max Volume Cap & per-speaker preferred volume recall
+- [x] Live lock-free stereo L/R level meter, `CLIP` indicator & 0–100 Stream Health Score
+- [x] Soft-knee peak limiter & 1-click Smart Audio Profile chips in UI
+- [x] Non-blocking TCP/RTSP `OPTIONS` speaker reachability probe & offline VPN/LAN hints
+- [x] One-click redacted markdown Support Report export
+- [x] 60-language documentation parity across all 13 doc suites

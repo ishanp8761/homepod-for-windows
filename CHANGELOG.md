@@ -53,3 +53,14 @@ All notable changes to this project will be documented in this file.
 
 ## [1.0.0] - 2026-12-22
 - Initial major release: WASAPI loopback, ALAC/PCM encoding, RAOP (AirPlay 1) streaming, mDNS discovery, tray icon, and Windows 11 UI.
+
+### Competitor-Gap Feature Expansion & 60-Language Documentation (2026-12-31)
+- **Silence Fast-Bypass (`src/audio/silence_bypass.rs`):** Skips EQ, DRC, stereo widening, and ducking during idle silence and wakes in 0 ms on the first non-silent sample.
+- **Sleep Timer with Smooth Fade-Out (`src/audio/sleep_timer.rs`):** 15m/30m/60m/Off bedtime timer with a raised-cosine 30-second fade-out and clean RAOP teardown on expiry.
+- **Safe Max Volume Ceiling (`src/audio/volume_guard.rs`, `src/config.rs`):** Configurable `10%–100%` ceiling preventing accidental full-volume blasts across UI sliders, buttons, and per-speaker recall.
+- **Live Stereo Level Meter, Clip Detector & Health Score (`src/audio/meter.rs`):** Lock-free `AtomicStereoMeter` driving live L/R bars, `CLIP` badge, and a 0–100 Stream Health Score in the UI.
+- **Soft-Knee Peak Limiter (`src/audio/converter.rs`):** Transparent `tanh` knee above `0.85` preventing harsh digital clipping when EQ or stereo widening boosts peaks.
+- **1-Click Smart Audio Profile Chips (`src/profiles.rs`, `src/ui/app.rs`):** Exposed `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night` directly in the collapsible DSP drawer.
+- **Async Speaker Reachability Probe & Offline VPN Hints (`src/protocol/probe.rs`, `src/protocol/network.rs`):** Non-blocking TCP + RTSP `OPTIONS` probe reporting RTT ms, RAOP readiness, or AirPlay 2 `401`/`403` auth gating, paired with local RFC1918/CGNAT/link-local subnet hints.
+- **Per-Speaker Volume Recall & Redacted Support Report (`src/config.rs`, `src/logging.rs`):** Persists `preferred_volume` per speaker and generates a privacy-redacted markdown bundle via **Copy Support Report**.
+- **60-Language Documentation:** Expanded all 13 documentation suites to 60 popular world languages (20 existing + 40 new).

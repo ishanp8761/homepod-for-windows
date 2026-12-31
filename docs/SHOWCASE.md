@@ -60,3 +60,6 @@ Add these tags so users find the repo via GitHub search:
 - 8-language Windows installer (`EN`, `ES`, `FR`, `DE`, `RU`, `HI`, `ZH-CN`, `JA`)
 - Active maintenance throughout 2027
 - v2 roadmap foundation modules (HAP TLV8, multi-room fan-out, DMAP metadata, Linux installers)
+
+## What Makes HomePod for Windows Stand Out
+Compared to typical AirPlay utilities, HomePod for Windows ships **zero telemetry**, **zero background runtimes**, **Silence Fast-Bypass** for idle efficiency, a built-in **Sleep Timer** with 30s cosine fade-out, **Safe Max Volume Cap** with per-speaker recall, **live stereo peak/clip metering + 0–100 Stream Health Score**, a **non-blocking TCP/RTSP speaker probe** with offline VPN hints, **one-click redacted support reports**, and **60-language documentation**.
