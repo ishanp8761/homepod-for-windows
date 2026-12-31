@@ -24,3 +24,8 @@ Licence MIT — voir [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Atténuation vocale intelligente** : baisse automatiquement la musique pendant les appels Zoom, Teams ou Discord.
 - **Tampon adaptatif Wi-Fi (100–3000 ms)** et constantes de ports PTP (UDP 319/320).
 - **Reconnexion automatique et veille intelligente** (après 30 s de silence), analyseur DACP et options CLI (`--connect`, `--daemon`).
+
+### Correctifs et maintenance (2026-12-30)
+- **Prise en charge IPv6** : adresses IPv6 entre crochets (`[::1]:5000`) et directes dans `--connect` et les URI RTSP/RAOP.
+- **DSP et reconnexion fiabilisés** : protection contre les échantillons `NaN`/`Inf` (EQ, mode Nuit DRC, veille auto), activation immédiate de l’atténuation vocale, maintien des réglages DSP lors des reconnexions/changements d’enceinte et suivi `jitter_ms` en direct.
+- **Journaux et découverte** : conservation des horodatages UTC lors de la rédaction IPv6, validation stricte de `RTSP/1.0`/`1.1` et préservation des points dans les noms mDNS.
