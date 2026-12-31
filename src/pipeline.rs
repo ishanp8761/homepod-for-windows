@@ -1,10 +1,15 @@
-use crate::audio::converter::stereo_f32_to_i16;
+use crate::audio::converter::{soft_limit_stereo, stereo_f32_to_i16};
 use crate::audio::drc::DynamicRangeCompressor;
 use crate::audio::dsp::{StereoDsp, EQ_BAND_COUNT};
 use crate::audio::ducking::VoiceDucking;
 use crate::audio::encoder::AudioEncoder;
 use crate::audio::jitter::AdaptiveJitterBuffer;
+use crate::audio::meter::{
+    analyze_stereo_block, compute_stream_health_score, AtomicStereoMeter, StereoLevel,
+};
 use crate::audio::ring_buffer::audio_ring_buffer;
+use crate::audio::silence_bypass::SilenceFastBypass;
+use crate::audio::sleep_timer::{apply_fade_gain, SleepTick, SleepTimer, DEFAULT_FADE_OUT_SECS};
 use crate::audio::spatial::StereoWidener;
 use crate::audio::standby::{SilenceDetector, StandbyTransition};
 use crate::audio::wasapi::{LocalMuteGuard, LoopbackCapture, TestToneTrigger};
@@ -59,6 +64,12 @@ pub struct PipelineStats {
     pub local_muted: bool,
     pub jitter_ms: u32,
     pub retransmits: u64,
+    pub peak_l: f32,
+    pub peak_r: f32,
+    pub clipped: bool,
+    pub health_score: u8,
+    pub sleep_remaining_secs: Option<u64>,
+    pub dsp_bypassed: bool,
 }
 
 enum ControlCommand {
@@ -82,6 +93,10 @@ enum ControlCommand {
         voice_active: bool,
     },
     SetAutoJitter(bool),
+    SetSleepTimer {
+        duration: Option<Duration>,
+        fade_out: Duration,
+    },
     Flush,
     Stop,
 }
@@ -91,10 +106,14 @@ pub struct StreamingPipeline {
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
     jitter_ms: Arc<AtomicU32>,
+    target_latency_ms: Arc<AtomicU32>,
     retransmits: Arc<AtomicU64>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
+    meter: Arc<AtomicStereoMeter>,
+    sleep_remaining_secs: Arc<AtomicU64>,
+    dsp_bypassed: Arc<AtomicBool>,
     tone_trigger: TestToneTrigger,
     cmd_tx: Option<mpsc::Sender<ControlCommand>>,
     worker: Option<JoinHandle<()>>,
@@ -113,10 +132,14 @@ impl StreamingPipeline {
             packets_sent: Arc::new(AtomicU64::new(0)),
             buffer_fill_ms: Arc::new(AtomicU32::new(0)),
             jitter_ms: Arc::new(AtomicU32::new(0)),
+            target_latency_ms: Arc::new(AtomicU32::new(1000)),
             retransmits: Arc::new(AtomicU64::new(0)),
             overruns: Arc::new(AtomicU64::new(0)),
             underruns: Arc::new(AtomicU64::new(0)),
             local_muted: Arc::new(AtomicBool::new(false)),
+            meter: Arc::new(AtomicStereoMeter::new()),
+            sleep_remaining_secs: Arc::new(AtomicU64::new(0)),
+            dsp_bypassed: Arc::new(AtomicBool::new(false)),
             tone_trigger: TestToneTrigger::default(),
             cmd_tx: None,
             worker: None,
@@ -131,14 +154,33 @@ impl StreamingPipeline {
     }
 
     pub fn stats(&self) -> PipelineStats {
+        let overruns = self.overruns.load(Ordering::Relaxed);
+        let underruns = self.underruns.load(Ordering::Relaxed);
+        let retransmits = self.retransmits.load(Ordering::Relaxed);
+        let jitter_ms = self.jitter_ms.load(Ordering::Relaxed);
+        let target_latency_ms = self.target_latency_ms.load(Ordering::Relaxed);
+        let (peak_l, peak_r, clipped) = self.meter.load();
+        let sleep_raw = self.sleep_remaining_secs.load(Ordering::Relaxed);
         PipelineStats {
             packets_sent: self.packets_sent.load(Ordering::Relaxed),
             buffer_fill_ms: self.buffer_fill_ms.load(Ordering::Relaxed),
-            overruns: self.overruns.load(Ordering::Relaxed),
-            underruns: self.underruns.load(Ordering::Relaxed),
+            overruns,
+            underruns,
             local_muted: self.local_muted.load(Ordering::Relaxed),
-            jitter_ms: self.jitter_ms.load(Ordering::Relaxed),
-            retransmits: self.retransmits.load(Ordering::Relaxed),
+            jitter_ms,
+            retransmits,
+            peak_l,
+            peak_r,
+            clipped,
+            health_score: compute_stream_health_score(
+                overruns,
+                underruns,
+                retransmits,
+                jitter_ms,
+                target_latency_ms,
+            ),
+            sleep_remaining_secs: (sleep_raw > 0).then_some(sleep_raw),
+            dsp_bypassed: self.dsp_bypassed.load(Ordering::Relaxed),
         }
     }
 
@@ -163,18 +205,26 @@ impl StreamingPipeline {
         let packets_sent = Arc::clone(&self.packets_sent);
         let buffer_fill_ms = Arc::clone(&self.buffer_fill_ms);
         let jitter_ms = Arc::clone(&self.jitter_ms);
+        let target_latency_ms = Arc::clone(&self.target_latency_ms);
         let retransmits = Arc::clone(&self.retransmits);
         let overruns = Arc::clone(&self.overruns);
         let underruns = Arc::clone(&self.underruns);
         let local_muted = Arc::clone(&self.local_muted);
+        let meter = Arc::clone(&self.meter);
+        let sleep_remaining_secs = Arc::clone(&self.sleep_remaining_secs);
+        let dsp_bypassed = Arc::clone(&self.dsp_bypassed);
         let tone_trigger = self.tone_trigger.clone();
 
         packets_sent.store(0, Ordering::Relaxed);
         buffer_fill_ms.store(0, Ordering::Relaxed);
         jitter_ms.store(latency_ms, Ordering::Relaxed);
+        target_latency_ms.store(latency_ms, Ordering::Relaxed);
         retransmits.store(0, Ordering::Relaxed);
         overruns.store(0, Ordering::Relaxed);
         underruns.store(0, Ordering::Relaxed);
+        meter.reset();
+        sleep_remaining_secs.store(0, Ordering::Relaxed);
+        dsp_bypassed.store(false, Ordering::Relaxed);
 
         let handle = thread::Builder::new()
             .name("raop-pipeline".into())
@@ -193,10 +243,14 @@ impl StreamingPipeline {
                     packets_sent,
                     buffer_fill_ms,
                     jitter_ms,
+                    target_latency_ms,
                     retransmits,
                     overruns,
                     underruns,
                     local_muted,
+                    meter,
+                    sleep_remaining_secs,
+                    dsp_bypassed,
                     tone_trigger,
                 );
             })
@@ -212,6 +266,7 @@ impl StreamingPipeline {
     }
 
     pub fn set_latency_ms(&self, latency_ms: u32) {
+        self.target_latency_ms.store(latency_ms, Ordering::Relaxed);
         if let Some(ref tx) = self.cmd_tx {
             let _ = tx.send(ControlCommand::SetLatencyMs(latency_ms));
         }
@@ -256,6 +311,24 @@ impl StreamingPipeline {
         }
     }
 
+    /// Arms or cancels the sleep timer in minutes with a smooth 30-second fade-out.
+    pub fn set_sleep_timer_minutes(&self, minutes: Option<u32>) {
+        let duration = minutes
+            .filter(|&m| m > 0)
+            .map(|m| Duration::from_secs(u64::from(m).saturating_mul(60)));
+        self.set_sleep_timer_duration(duration, Duration::from_secs(DEFAULT_FADE_OUT_SECS));
+    }
+
+    /// Arms or cancels the sleep timer with an explicit duration and fade-out window.
+    pub fn set_sleep_timer_duration(&self, duration: Option<Duration>, fade_out: Duration) {
+        if duration.is_none() {
+            self.sleep_remaining_secs.store(0, Ordering::Relaxed);
+        }
+        if let Some(ref tx) = self.cmd_tx {
+            let _ = tx.send(ControlCommand::SetSleepTimer { duration, fade_out });
+        }
+    }
+
     pub fn flush(&self) {
         if let Some(ref tx) = self.cmd_tx {
             let _ = tx.send(ControlCommand::Flush);
@@ -283,6 +356,9 @@ impl StreamingPipeline {
             }
         }
         self.local_muted.store(false, Ordering::Relaxed);
+        self.meter.reset();
+        self.sleep_remaining_secs.store(0, Ordering::Relaxed);
+        self.dsp_bypassed.store(false, Ordering::Relaxed);
     }
 }
 
@@ -300,8 +376,11 @@ struct AudioControls {
     drc: DynamicRangeCompressor,
     widener: StereoWidener,
     ducking: VoiceDucking,
+    sleep_timer: SleepTimer,
+    sleep_remaining_out: Arc<AtomicU64>,
     jitter_buf: AdaptiveJitterBuffer,
     jitter_ms_out: Arc<AtomicU32>,
+    target_latency_out: Arc<AtomicU32>,
 }
 
 impl AudioControls {
@@ -342,6 +421,20 @@ impl AudioControls {
                     .store(self.jitter_buf.target_ms(), Ordering::Relaxed);
                 None
             }
+            ControlCommand::SetSleepTimer { duration, fade_out } => {
+                match duration {
+                    Some(dur) if !dur.is_zero() => {
+                        self.sleep_timer.arm_duration(dur, fade_out);
+                        self.sleep_remaining_out
+                            .store(dur.as_secs().max(1), Ordering::Relaxed);
+                    }
+                    _ => {
+                        self.sleep_timer.cancel();
+                        self.sleep_remaining_out.store(0, Ordering::Relaxed);
+                    }
+                }
+                None
+            }
             other => Some(other),
         }
     }
@@ -362,10 +455,14 @@ fn run_pipeline_worker(
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
     jitter_ms: Arc<AtomicU32>,
+    target_latency_ms: Arc<AtomicU32>,
     retransmits: Arc<AtomicU64>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
+    meter: Arc<AtomicStereoMeter>,
+    sleep_remaining_secs: Arc<AtomicU64>,
+    dsp_bypassed: Arc<AtomicBool>,
     tone_trigger: TestToneTrigger,
 ) {
     let ring_samples = (sample_rate as usize) * STEREO_CHANNELS * 3;
@@ -389,14 +486,18 @@ fn run_pipeline_worker(
         drc: DynamicRangeCompressor::night_mode(sample_rate as f32),
         widener: StereoWidener::default(),
         ducking: VoiceDucking::default(),
+        sleep_timer: SleepTimer::new(),
+        sleep_remaining_out: Arc::clone(&sleep_remaining_secs),
         jitter_buf,
         jitter_ms_out: jitter_ms,
+        target_latency_out: target_latency_ms,
     };
     let mut standby = SilenceDetector::new(
         crate::audio::standby::DEFAULT_SILENCE_THRESHOLD_RMS,
         Duration::from_secs(crate::audio::standby::DEFAULT_STANDBY_TIMEOUT_SECS),
         sample_rate,
     );
+    let mut silence_bypass = SilenceFastBypass::default();
     let mut encoder = AudioEncoder::new(codec, sample_rate);
     let packet_samples = RAOP_FRAMES_PER_PACKET * STEREO_CHANNELS;
     let mut f32_frame = vec![0.0f32; packet_samples];
@@ -459,6 +560,7 @@ fn run_pipeline_worker(
 
         attempt = 0;
         reconnect.record_heartbeat_ok();
+        silence_bypass.reset();
         // Discard stale audio captured during the TCP/RTSP handshake so playback starts with minimal lag.
         consumer.clear();
         set_state(
@@ -489,6 +591,7 @@ fn run_pipeline_worker(
                         ControlCommand::SetLatencyMs(ms) => {
                             controls.latency_ms = ms;
                             controls.jitter_buf.set_manual_ms(ms);
+                            controls.target_latency_out.store(ms, Ordering::Relaxed);
                             controls
                                 .jitter_ms_out
                                 .store(controls.jitter_buf.target_ms(), Ordering::Relaxed);
@@ -498,6 +601,7 @@ fn run_pipeline_worker(
                             consumer.clear();
                             controls.dsp.reset_state();
                             controls.drc.reset();
+                            silence_bypass.reset();
                             let _ = session.flush();
                         }
                         ControlCommand::Stop => {
@@ -575,11 +679,47 @@ fn run_pipeline_worker(
                 StandbyTransition::None => {}
             }
 
-            // Zero-allocation real-time DSP chain.
-            controls.dsp.process_interleaved_stereo(&mut f32_frame);
-            controls.drc.process_interleaved_stereo(&mut f32_frame);
-            controls.widener.process_interleaved_stereo(&mut f32_frame);
-            controls.ducking.process_interleaved_stereo(&mut f32_frame);
+            // Poll sleep timer for bedtime fade-out and clean auto-disconnect.
+            let sleep_gain = match controls.sleep_timer.poll() {
+                SleepTick::Inactive => {
+                    sleep_remaining_secs.store(0, Ordering::Relaxed);
+                    1.0
+                }
+                SleepTick::Active {
+                    gain,
+                    remaining_secs,
+                } => {
+                    sleep_remaining_secs.store(remaining_secs.max(1), Ordering::Relaxed);
+                    gain
+                }
+                SleepTick::Expired => {
+                    sleep_remaining_secs.store(0, Ordering::Relaxed);
+                    logging::record_event(
+                        "INFO",
+                        "Sleep timer finished — stopping stream cleanly.",
+                    );
+                    should_exit = true;
+                    break 'stream;
+                }
+            };
+
+            // Silence Fast-Bypass: skip DSP filters completely during idle silence, waking in 0 ms.
+            if silence_bypass.observe_block(&f32_frame) {
+                dsp_bypassed.store(true, Ordering::Relaxed);
+                meter.store(StereoLevel::default());
+            } else {
+                dsp_bypassed.store(false, Ordering::Relaxed);
+                // Zero-allocation real-time DSP chain + transparent soft-knee limiter.
+                controls.dsp.process_interleaved_stereo(&mut f32_frame);
+                controls.drc.process_interleaved_stereo(&mut f32_frame);
+                controls.widener.process_interleaved_stereo(&mut f32_frame);
+                controls.ducking.process_interleaved_stereo(&mut f32_frame);
+                soft_limit_stereo(&mut f32_frame);
+                if sleep_gain < 1.0 {
+                    apply_fade_gain(&mut f32_frame, sleep_gain);
+                }
+                meter.store(analyze_stereo_block(&f32_frame));
+            }
 
             stereo_f32_to_i16(&f32_frame, &mut i16_frame);
             encoder.encode_packet(&i16_frame, &mut encoded_buf);
@@ -622,6 +762,9 @@ fn run_pipeline_worker(
 
     drop(mute_guard);
     local_muted.store(false, Ordering::Relaxed);
+    meter.reset();
+    sleep_remaining_secs.store(0, Ordering::Relaxed);
+    dsp_bypassed.store(false, Ordering::Relaxed);
     capture.stop();
 }
 
@@ -657,6 +800,7 @@ fn wait_or_stop(
                         ControlCommand::SetLatencyMs(ms) => {
                             controls.latency_ms = ms;
                             controls.jitter_buf.set_manual_ms(ms);
+                            controls.target_latency_out.store(ms, Ordering::Relaxed);
                             controls
                                 .jitter_ms_out
                                 .store(controls.jitter_buf.target_ms(), Ordering::Relaxed);
