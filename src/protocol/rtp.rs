@@ -1,6 +1,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const RTP_PAYLOAD_AUDIO: u8 = 0x60;
+pub const RTP_PAYLOAD_TIMING_REQ: u8 = 0x52;
+pub const RTP_PAYLOAD_TIMING_RESP: u8 = 0x53;
 pub const RTP_PAYLOAD_SYNC: u8 = 0x54;
 pub const RTP_PAYLOAD_RESEND_REQ: u8 = 0x55;
 pub const RTP_PAYLOAD_RESEND_RESP: u8 = 0x56;
@@ -43,6 +45,40 @@ pub fn build_sync_packet(rtp_timestamp_now: u32, latency_frames: u32, is_first: 
     pkt[8..12].copy_from_slice(&ntp_sec.to_be_bytes());
     pkt[12..16].copy_from_slice(&ntp_frac.to_be_bytes());
     pkt[16..20].copy_from_slice(&rtp_timestamp_now.to_be_bytes());
+    pkt
+}
+
+pub fn parse_timing_request(packet: &[u8]) -> Option<[u8; 8]> {
+    if packet.len() < 32 {
+        return None;
+    }
+    if (packet[0] & 0xC0) != 0x80 {
+        return None;
+    }
+    if (packet[1] & 0x7F) != RTP_PAYLOAD_TIMING_REQ {
+        return None;
+    }
+    let mut send_time = [0u8; 8];
+    send_time.copy_from_slice(&packet[24..32]);
+    Some(send_time)
+}
+
+pub fn build_timing_response(
+    reference_ntp: [u8; 8],
+    recv_ntp: (u32, u32),
+    send_ntp: (u32, u32),
+) -> [u8; 32] {
+    let mut pkt = [0u8; 32];
+    pkt[0] = 0x80;
+    pkt[1] = 0x80 | RTP_PAYLOAD_TIMING_RESP;
+    pkt[2] = 0x00;
+    pkt[3] = 0x07;
+    // Bytes 4..8 are reserved zero padding per RAOP timing packet format.
+    pkt[8..16].copy_from_slice(&reference_ntp);
+    pkt[16..20].copy_from_slice(&recv_ntp.0.to_be_bytes());
+    pkt[20..24].copy_from_slice(&recv_ntp.1.to_be_bytes());
+    pkt[24..28].copy_from_slice(&send_ntp.0.to_be_bytes());
+    pkt[28..32].copy_from_slice(&send_ntp.1.to_be_bytes());
     pkt
 }
 
@@ -165,5 +201,31 @@ mod tests {
         hist.store(16, &[0xAA, 0xBB]);
         assert_eq!(hist.get(16), Some(&[0xAA, 0xBB][..]));
         assert_eq!(hist.get(17), None);
+    }
+
+    #[test]
+    fn timing_request_and_response_roundtrip() {
+        let mut req = [0u8; 32];
+        req[0] = 0x80;
+        req[1] = 0x80 | RTP_PAYLOAD_TIMING_REQ;
+        let ref_ntp = [1, 2, 3, 4, 5, 6, 7, 8];
+        req[24..32].copy_from_slice(&ref_ntp);
+
+        let parsed = parse_timing_request(&req).expect("valid timing request");
+        assert_eq!(parsed, ref_ntp);
+        assert_eq!(parse_timing_request(&req[..16]), None);
+
+        let resp = build_timing_response(parsed, (100, 200), (100, 250));
+        assert_eq!(resp[0], 0x80);
+        assert_eq!(resp[1], 0x80 | RTP_PAYLOAD_TIMING_RESP);
+        assert_eq!(&resp[8..16], &ref_ntp);
+        assert_eq!(
+            u32::from_be_bytes([resp[16], resp[17], resp[18], resp[19]]),
+            100
+        );
+        assert_eq!(
+            u32::from_be_bytes([resp[28], resp[29], resp[30], resp[31]]),
+            250
+        );
     }
 }

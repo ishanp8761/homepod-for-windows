@@ -91,6 +91,7 @@ pub struct StreamingPipeline {
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
     jitter_ms: Arc<AtomicU32>,
+    retransmits: Arc<AtomicU64>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
@@ -112,6 +113,7 @@ impl StreamingPipeline {
             packets_sent: Arc::new(AtomicU64::new(0)),
             buffer_fill_ms: Arc::new(AtomicU32::new(0)),
             jitter_ms: Arc::new(AtomicU32::new(0)),
+            retransmits: Arc::new(AtomicU64::new(0)),
             overruns: Arc::new(AtomicU64::new(0)),
             underruns: Arc::new(AtomicU64::new(0)),
             local_muted: Arc::new(AtomicBool::new(false)),
@@ -136,7 +138,7 @@ impl StreamingPipeline {
             underruns: self.underruns.load(Ordering::Relaxed),
             local_muted: self.local_muted.load(Ordering::Relaxed),
             jitter_ms: self.jitter_ms.load(Ordering::Relaxed),
-            retransmits: 0,
+            retransmits: self.retransmits.load(Ordering::Relaxed),
         }
     }
 
@@ -161,6 +163,7 @@ impl StreamingPipeline {
         let packets_sent = Arc::clone(&self.packets_sent);
         let buffer_fill_ms = Arc::clone(&self.buffer_fill_ms);
         let jitter_ms = Arc::clone(&self.jitter_ms);
+        let retransmits = Arc::clone(&self.retransmits);
         let overruns = Arc::clone(&self.overruns);
         let underruns = Arc::clone(&self.underruns);
         let local_muted = Arc::clone(&self.local_muted);
@@ -169,6 +172,7 @@ impl StreamingPipeline {
         packets_sent.store(0, Ordering::Relaxed);
         buffer_fill_ms.store(0, Ordering::Relaxed);
         jitter_ms.store(latency_ms, Ordering::Relaxed);
+        retransmits.store(0, Ordering::Relaxed);
         overruns.store(0, Ordering::Relaxed);
         underruns.store(0, Ordering::Relaxed);
 
@@ -189,6 +193,7 @@ impl StreamingPipeline {
                     packets_sent,
                     buffer_fill_ms,
                     jitter_ms,
+                    retransmits,
                     overruns,
                     underruns,
                     local_muted,
@@ -357,6 +362,7 @@ fn run_pipeline_worker(
     packets_sent: Arc<AtomicU64>,
     buffer_fill_ms: Arc<AtomicU32>,
     jitter_ms: Arc<AtomicU32>,
+    retransmits: Arc<AtomicU64>,
     overruns: Arc<AtomicU64>,
     underruns: Arc<AtomicU64>,
     local_muted: Arc<AtomicBool>,
@@ -370,6 +376,7 @@ fn run_pipeline_worker(
     local_muted.store(mute_guard.is_muting_local(), Ordering::Relaxed);
 
     let mut attempt = 0u32;
+    let mut retransmits_base = 0u64;
     let mut reconnect = ReconnectController::default();
     let mut jitter_buf = AdaptiveJitterBuffer::default();
     jitter_buf.set_manual_ms(latency_ms);
@@ -562,10 +569,15 @@ fn run_pipeline_worker(
                 stream_err = Some(err.to_string());
                 break 'stream;
             }
+            retransmits.store(
+                retransmits_base.saturating_add(session.retransmits_sent()),
+                Ordering::Relaxed,
+            );
             reconnect.record_heartbeat_ok();
             packets_sent.fetch_add(1, Ordering::Relaxed);
         }
 
+        retransmits_base = retransmits_base.saturating_add(session.retransmits_sent());
         session.teardown();
 
         if should_exit {

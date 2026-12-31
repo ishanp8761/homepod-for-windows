@@ -2,8 +2,8 @@ use crate::audio::encoder::AudioEncoder;
 use crate::audio::RAOP_FRAMES_PER_PACKET;
 use crate::config::CodecPreference;
 use crate::protocol::rtp::{
-    build_audio_packet, build_resend_response, build_sync_packet, parse_resend_request,
-    RetransmitBuffer,
+    build_audio_packet, build_resend_response, build_sync_packet, build_timing_response,
+    current_ntp_timestamp, parse_resend_request, parse_timing_request, RetransmitBuffer,
 };
 use crate::protocol::rtsp::{parse_transport_port, read_response, send_request, RtspError};
 use rand::Rng;
@@ -41,7 +41,7 @@ pub struct RaopSession {
     cseq: u32,
     audio_sock: UdpSocket,
     control_sock: UdpSocket,
-    _timing_sock: UdpSocket,
+    timing_sock: UdpSocket,
     server_audio_addr: SocketAddr,
     server_control_addr: Option<SocketAddr>,
     ssrc: u32,
@@ -52,6 +52,7 @@ pub struct RaopSession {
     last_sync_sent: Instant,
     latency_frames: u32,
     retransmit: RetransmitBuffer,
+    retransmits_sent: u64,
     rtp_scratch: Vec<u8>,
     resend_scratch: Vec<u8>,
 }
@@ -217,7 +218,7 @@ impl RaopSession {
             cseq,
             audio_sock,
             control_sock,
-            _timing_sock: timing_sock,
+            timing_sock,
             server_audio_addr: SocketAddr::new(remote_addr.ip(), server_port),
             server_control_addr: server_control_port.map(|p| SocketAddr::new(remote_addr.ip(), p)),
             ssrc,
@@ -230,6 +231,7 @@ impl RaopSession {
                 .unwrap_or_else(Instant::now),
             latency_frames,
             retransmit: RetransmitBuffer::new(256),
+            retransmits_sent: 0,
             rtp_scratch: Vec::with_capacity(2048),
             resend_scratch: Vec::with_capacity(2048),
         };
@@ -240,6 +242,10 @@ impl RaopSession {
 
     pub fn update_latency_ms(&mut self, sample_rate: u32, latency_ms: u32) {
         self.latency_frames = ((sample_rate as u64 * latency_ms as u64) / 1000) as u32;
+    }
+
+    pub fn retransmits_sent(&self) -> u64 {
+        self.retransmits_sent
     }
 
     pub fn send_audio_frame(&mut self, encoded_payload: &[u8]) -> Result<(), RaopError> {
@@ -276,6 +282,7 @@ impl RaopSession {
             .wrapping_add(RAOP_FRAMES_PER_PACKET as u32);
 
         self.service_retransmit_requests();
+        self.service_timing_requests();
         Ok(())
     }
 
@@ -297,10 +304,29 @@ impl RaopSession {
                             let target_seq = first_seq.wrapping_add(offset);
                             if let Some(orig) = self.retransmit.get(target_seq) {
                                 build_resend_response(orig, &mut self.resend_scratch);
-                                let _ = self.control_sock.send_to(&self.resend_scratch, src);
-                                sent += 1;
+                                if self.control_sock.send_to(&self.resend_scratch, src).is_ok() {
+                                    sent += 1;
+                                    self.retransmits_sent = self.retransmits_sent.saturating_add(1);
+                                }
                             }
                         }
+                    }
+                }
+                _ => break,
+            }
+        }
+    }
+
+    fn service_timing_requests(&mut self) {
+        let mut buf = [0u8; 64];
+        for _ in 0..4 {
+            match self.timing_sock.recv_from(&mut buf) {
+                Ok((len, src)) if src.ip() == self.remote_ip => {
+                    let recv_ntp = current_ntp_timestamp();
+                    if let Some(ref_ntp) = parse_timing_request(&buf[..len]) {
+                        let send_ntp = current_ntp_timestamp();
+                        let resp = build_timing_response(ref_ntp, recv_ntp, send_ntp);
+                        let _ = self.timing_sock.send_to(&resp, src);
                     }
                 }
                 _ => break,
