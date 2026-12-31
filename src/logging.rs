@@ -137,6 +137,64 @@ pub fn redact_sensitive_text(input: &str) -> String {
     s.into_owned()
 }
 
+/// Compact runtime snapshot for generating a privacy-redacted support report.
+#[derive(Debug, Clone)]
+pub struct DiagnosticSummary<'a> {
+    pub app_version: &'a str,
+    pub codec: &'a str,
+    pub sample_rate: u32,
+    pub latency_ms: u32,
+    pub health_score: u8,
+    pub jitter_ms: u32,
+    pub retransmits: u64,
+    pub overruns: u64,
+    pub underruns: u64,
+    pub packets_sent: u64,
+}
+
+/// Formats a compact, privacy-redacted markdown troubleshooting bundle ready
+/// to paste into a GitHub issue.
+pub fn format_diagnostic_report(summary: &DiagnosticSummary<'_>) -> String {
+    let logs = export_redacted_logs();
+    let log_tail: Vec<&str> = logs
+        .lines()
+        .rev()
+        .take(40)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    let body = if log_tail.is_empty() {
+        "(no events recorded)".to_string()
+    } else {
+        log_tail.join("\n")
+    };
+    let report = format!(
+        "### HomePod for Windows Support Report\n\
+         - **Version:** v{}\n\
+         - **Platform:** {} / {}\n\
+         - **Codec & Rate:** {} @ {} Hz\n\
+         - **Latency Target:** {} ms (adaptive jitter: {} ms)\n\
+         - **Stream Health:** {}/100 (packets: {}, retransmits: {}, overruns: {}, underruns: {})\n\n\
+         #### Recent Redacted Events\n\
+         ```text\n{}\n```\n",
+        summary.app_version,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        summary.codec,
+        summary.sample_rate,
+        summary.latency_ms,
+        summary.jitter_ms,
+        summary.health_score,
+        summary.packets_sent,
+        summary.retransmits,
+        summary.overruns,
+        summary.underruns,
+        body
+    );
+    redact_sensitive_text(&report)
+}
+
 pub fn init_tracing() {
     let _ = tracing_subscriber::fmt()
         .with_env_filter(
@@ -197,5 +255,26 @@ mod tests {
         assert!(!clean.contains('\0'));
         let huge = "a".repeat(MAX_LOG_MSG_BYTES * 2);
         assert_eq!(sanitize_log_message(&huge).len(), MAX_LOG_MSG_BYTES);
+    }
+
+    #[test]
+    fn diagnostic_report_includes_metrics_and_redacts_secrets() {
+        record_event("INFO", "Connected to 192.168.1.99 token=supersecret123");
+        let report = format_diagnostic_report(&DiagnosticSummary {
+            app_version: "1.5.0",
+            codec: "ALAC",
+            sample_rate: 44_100,
+            latency_ms: 350,
+            health_score: 98,
+            jitter_ms: 350,
+            retransmits: 1,
+            overruns: 0,
+            underruns: 0,
+            packets_sent: 1200,
+        });
+        assert!(report.contains("HomePod for Windows Support Report"));
+        assert!(report.contains("98/100"));
+        assert!(!report.contains("192.168.1.99"));
+        assert!(!report.contains("supersecret123"));
     }
 }
