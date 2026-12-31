@@ -591,16 +591,16 @@ impl HomePodApp {
             });
             ui.add_space(6.0);
             let mut ms = self.config.latency_ms;
-            if ui
-                .add(
-                    egui::Slider::new(&mut ms, MIN_LATENCY_MS..=MAX_LATENCY_MS)
-                        .suffix(" ms")
-                        .text(t.buffer_latency),
-                )
-                .changed()
-            {
+            let latency_resp = ui.add(
+                egui::Slider::new(&mut ms, MIN_LATENCY_MS..=MAX_LATENCY_MS)
+                    .suffix(" ms")
+                    .text(t.buffer_latency),
+            );
+            if latency_resp.changed() {
                 self.config.set_custom_latency_ms(ms);
                 self.pipeline.set_latency_ms(self.config.latency_ms);
+            }
+            if latency_resp.drag_stopped() || (latency_resp.changed() && !latency_resp.dragged()) {
                 let _ = self.config.save();
             }
         });
@@ -644,11 +644,27 @@ impl HomePodApp {
             ui.add_space(6.0);
             if ui.button("Reset Audio Defaults").clicked() {
                 self.config.reset_audio_defaults();
+                self.eq_enabled = false;
+                self.eq_gains_db = [0.0; crate::audio::dsp::EQ_BAND_COUNT];
+                self.balance = 0.0;
+                self.night_mode_drc = false;
+                self.widener_enabled = false;
+                self.widener_width = 1.0;
+                self.voice_ducking_enabled = false;
+                self.auto_jitter = true;
                 self.pipeline
                     .set_volume(self.config.volume, self.config.muted);
                 self.pipeline.set_latency_ms(self.config.latency_ms);
+                self.pipeline.set_auto_jitter(self.auto_jitter);
+                self.pipeline.set_eq(self.eq_enabled, self.eq_gains_db);
+                self.pipeline.set_balance(self.balance);
+                self.pipeline.set_night_mode(self.night_mode_drc);
+                self.pipeline
+                    .set_stereo_widener(self.widener_enabled, self.widener_width);
+                self.pipeline
+                    .set_voice_ducking(self.voice_ducking_enabled, false);
                 let _ = self.config.save();
-                self.status_toast = Some("Audio settings reset to defaults.".into());
+                self.status_toast = Some("Audio & DSP settings reset to defaults.".into());
             }
         });
         ui.add_space(10.0);
@@ -764,6 +780,16 @@ impl HomePodApp {
 
             if ui
                 .checkbox(&mut self.config.minimize_to_tray, t.minimize_to_tray)
+                .changed()
+            {
+                let _ = self.config.save();
+            }
+
+            if ui
+                .checkbox(
+                    &mut self.config.auto_connect_on_launch,
+                    "Auto-connect to last speaker on launch",
+                )
                 .changed()
             {
                 let _ = self.config.save();
