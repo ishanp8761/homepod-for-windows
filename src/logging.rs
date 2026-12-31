@@ -102,7 +102,10 @@ pub fn redact_sensitive_text(input: &str) -> String {
             .expect("valid ipv4 regex")
     });
     let re_ipv6 = RE_IPV6.get_or_init(|| {
-        Regex::new(r"(?i)\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b").expect("valid ipv6 regex")
+        Regex::new(
+            r"(?i)\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,7}:|:(?::[0-9a-f]{1,4}){1,7}\b",
+        )
+        .expect("valid ipv6 regex")
     });
     let re_raop_id = RE_RAOP_ID
         .get_or_init(|| Regex::new(r"(?i)\b[0-9a-f]{12}@").expect("valid raop prefix regex"));
@@ -151,5 +154,18 @@ mod tests {
         let ts = format_utc_timestamp();
         assert_eq!(ts.len(), 20);
         assert!(ts.ends_with('Z'));
+    }
+
+    #[test]
+    fn preserves_utc_timestamps_while_redacting_ipv6_variants() {
+        let line = "[2026-12-30 20:09:06Z] [INFO] Connecting to ::1 and 2001:db8::42";
+        let redacted = redact_sensitive_text(line);
+        assert!(redacted.contains("[2026-12-30 20:09:06Z]"));
+        assert!(!redacted.contains("::1"));
+        assert!(!redacted.contains("2001:db8::42"));
+        assert_eq!(redacted.matches("[REDACTED_IPV6]").count(), 2);
+
+        let full = "Peer 2001:0db8:85a3:0000:0000:8a2e:0370:7334 dropped";
+        assert_eq!(redact_sensitive_text(full), "Peer [REDACTED_IPV6] dropped");
     }
 }
