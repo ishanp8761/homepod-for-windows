@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Tiếng Việt)
 
-Ứng dụng Windows miễn phí, mã nguồn mở (`HomePodForWindows.exe`) bằng Rust thuần để truyền âm thanh PC qua Wi-Fi đến loa AirPlay/RAOP. Không đám mây, không telemetry, không phần mềm thừa.
+> **Language / Vietnamese:** `vi` · [English (HomePod for Windows)](../README.md) · [README](README.vi.md)
 
-🌐 **[Trang web & Tải xuống](https://ishanp8761.github.io/homepod-for-windows/)**
+## Tổng quan
 
-> **Miễn trừ trách nhiệm:** "Apple", "HomePod", "AirPlay" là thương hiệu của Apple Inc. Dự án độc lập.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Bắt đầu nhanh
-1. Tải `HomePodForWindows.exe` từ [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Mở trên cùng mạng Wi-Fi với loa của bạn.
-3. Chọn loa trong **Speakers** và nhấn **Connect**.
 
-## Tương thích (`v1.5.0`)
-- **Hỗ trợ:** Shairport Sync, AirPort Express, OwnTone và loa AirPlay 1 (RAOP).
-- **Hạn chế:** Apple HomePod (OS 14–18+) có thể trả về `403 Forbidden` (kiến trúc kép AirPlay 2 + 1 tự động dự phòng).
-- **Tính năng:** khôi phục sau ngủ/thức, định tuyến âm thanh theo ứng dụng và đồng bộ âm lượng/phím media.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Giấy phép
-Giấy phép MIT — xem [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Tính năng mới (v1.5.0+)
 
-## Tính năng mới (DSP, Đồng bộ & Tự động hóa)
-- **DSP thời gian thực không cấp phát bộ nhớ**: EQ biquad 5 băng tần, cân bằng L/R, Chế độ Ban đêm (DRC) và mở rộng stereo Mid/Side.
-- **Tự động giảm âm thông minh**: hạ nhỏ nhạc mượt mà khi có cuộc gọi Zoom, Teams hoặc Discord.
-- **Bộ đệm jitter Wi-Fi thích ứng (100–3000 ms)** và hằng số cổng PTP (UDP 319/320).
-- **Tự động kết nối lại & chờ thông minh** (sau 30 giây im lặng), bộ phân tích DACP và cờ CLI (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Sửa lỗi & Bảo trì (2026-12-30)
-- **Hỗ trợ IPv6**: địa chỉ IPv6 có ngoặc vuông (`[::1]:5000`) và trực tiếp trong `--connect` cùng URI RAOP/RTSP.
-- **DSP & kết nối lại ổn định hơn**: chống mẫu `NaN`/`Inf` trong EQ, DRC và tự động chờ, kích hoạt giảm âm giọng nói tức thì, giữ nguyên cài đặt DSP khi kết nối lại/đổi loa và số liệu `jitter_ms` trực tiếp.
-- **Nhật ký & dò tìm chính xác**: giữ nguyên dấu thời gian UTC khi ẩn IPv6 trong log, kiểm tra chặt chẽ `RTSP/1.0`/`1.1` và giữ dấu chấm trong tên loa mDNS.
-- **Hiệu năng & giảm độ trễ**: sao chép khối `memcpy` trong bộ đệm vòng, gộp thay đổi âm lượng nhanh không bị giật, xóa tồn đọng khởi động, DSP/DRC không số denormal, tái sử dụng bộ đệm phát lại, phản hồi định thời RTP (`0x52`/`0x53`) và bộ đếm `retransmits` trực tiếp.
-- **Bảo mật & tính năng**: giới hạn HAP TLV8 và mDNS (128 thiết bị), xóa khóa bí mật an toàn (`write_volatile`), kiểm tra đường dẫn khởi động/tường lửa, xử lý an toàn Windows COM (`RPC_E_CHANGED_MODE`), đầy đủ CLI (`--connect`, `--minimized`, `--lang`, `--help`), tự kết nối khi mở app và website chống XSS.
+## Quyền riêng tư & Bảo mật
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Tiếng Việt Documentation Index
+
+[LINUX](LINUX.vi.md) · [FAQ](FAQ.vi.md) · [GETTING_STARTED](GETTING_STARTED.vi.md) · [SHOWCASE](SHOWCASE.vi.md) · [ROADMAP](ROADMAP.vi.md) · [SECURITY](SECURITY.vi.md) · [PRIVACY](PRIVACY.vi.md) · [TERMS](TERMS.vi.md) · [CONTRIBUTING](CONTRIBUTING.vi.md) · [CHANGELOG](CHANGELOG.vi.md) · [LINUX_INSTALLER](LINUX_INSTALLER.vi.md) · [WINGET](WINGET.vi.md)
