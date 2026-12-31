@@ -24,3 +24,8 @@ Licencja MIT — zobacz [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Inteligentne wyciszanie głosu**: płynnie ścisza muzykę podczas rozmów Zoom, Teams lub Discord.
 - **Adaptacyjny bufor jittera Wi-Fi (100–3000 ms)** oraz stałe portów PTP (UDP 319/320).
 - **Automatyczne ponowne łączenie i tryb czuwania** (po 30 s ciszy), parser DACP i flagi CLI (`--connect`, `--daemon`).
+
+### Poprawki błędów i konserwacja (2026-12-30)
+- **Obsługa IPv6**: adresy IPv6 w nawiasach kwadratowych (`[::1]:5000`) i bez nich w `--connect` oraz URI RAOP/RTSP.
+- **Stabilniejsze DSP i ponowne łączenie**: ochrona EQ, DRC i wykrywania ciszy przed próbkami `NaN`/`Inf`, natychmiastowe działanie wyciszania głosu, zachowanie ustawień DSP po ponownym połączeniu/zmianie głośnika i bieżąca wartość `jitter_ms`.
+- **Dokładniejsze logi i wykrywanie**: zachowanie znaczników czasu UTC przy anonimizacji IPv6, ścisła weryfikacja `RTSP/1.0`/`1.1` oraz zachowanie kropek w nazwach głośników mDNS.
