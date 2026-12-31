@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Français)
 
-Application Windows gratuite et open source (`HomePodForWindows.exe`) en Rust pur pour diffuser l'audio du PC en Wi-Fi vers des enceintes AirPlay/RAOP. Zéro cloud, zéro télémétrie, zéro logiciel supplémentaire.
+> **Language / French:** `fr` · [English (HomePod for Windows)](../README.md) · [README](README.fr.md)
 
-🌐 **[Site web et Téléchargement](https://ishanp8761.github.io/homepod-for-windows/)**
+## Aperçu
 
-> **Avis :** « Apple », « HomePod » et « AirPlay » sont des marques d'Apple Inc. Projet indépendant.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Démarrage rapide
-1. Téléchargez `HomePodForWindows.exe` depuis [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Lancez-le sur le même Wi-Fi que votre enceinte.
-3. Choisissez votre enceinte dans **Speakers** et cliquez sur **Connect**.
 
-## Compatibilité (`v1.5.0`)
-- **Pris en charge :** Shairport Sync, AirPort Express, OwnTone et enceintes AirPlay 1 (RAOP).
-- **Limité :** Apple HomePod (OS 14–18+) peut rejeter RAOP avec `403 Forbidden` (double architecture AirPlay 2 + 1 avec bascule automatique).
-- **Fonctions :** reprise après veille/réveil, routage audio par application et synchronisation volume/touches multimédias.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Licence
-Licence MIT — voir [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Nouvelles fonctionnalités (v1.5.0+)
 
-## Nouvelles fonctionnalités (DSP, synchronisation et automatisation)
-- **DSP temps réel sans allocation** : égaliseur biquad 5 bandes, balance G/D, mode Nuit (DRC) et élargissement stéréo Mid/Side.
-- **Atténuation vocale intelligente** : baisse automatiquement la musique pendant les appels Zoom, Teams ou Discord.
-- **Tampon adaptatif Wi-Fi (100–3000 ms)** et constantes de ports PTP (UDP 319/320).
-- **Reconnexion automatique et veille intelligente** (après 30 s de silence), analyseur DACP et options CLI (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Correctifs et maintenance (2026-12-30)
-- **Prise en charge IPv6** : adresses IPv6 entre crochets (`[::1]:5000`) et directes dans `--connect` et les URI RTSP/RAOP.
-- **DSP et reconnexion fiabilisés** : protection contre les échantillons `NaN`/`Inf` (EQ, mode Nuit DRC, veille auto), activation immédiate de l’atténuation vocale, maintien des réglages DSP lors des reconnexions/changements d’enceinte et suivi `jitter_ms` en direct.
-- **Journaux et découverte** : conservation des horodatages UTC lors de la rédaction IPv6, validation stricte de `RTSP/1.0`/`1.1` et préservation des points dans les noms mDNS.
-- **Performance et latence réduite** : copie contiguë (`memcpy`) du tampon circulaire, fusion des changements rapides de volume sans coupures, purge du retard au démarrage, DSP/DRC sans dénormaux, réutilisation du tampon de retransmission, réponses de synchronisation RTP (`0x52`/`0x53`) et compteur `retransmits` en direct.
-- **Sécurité et fonctionnalités** : limites HAP TLV8 et mDNS (128 appareils), effacement volatile des secrets (`write_volatile`), chemins autostart/pare-feu durcis, gestion COM sécurisée (`RPC_E_CHANGED_MODE`), CLI complète (`--connect`, `--minimized`, `--lang`, `--help`), reconnexion au lancement et site web protégé contre XSS.
+## Confidentialité et sécurité
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Français Documentation Index
+
+[LINUX](LINUX.fr.md) · [FAQ](FAQ.fr.md) · [GETTING_STARTED](GETTING_STARTED.fr.md) · [SHOWCASE](SHOWCASE.fr.md) · [ROADMAP](ROADMAP.fr.md) · [SECURITY](SECURITY.fr.md) · [PRIVACY](PRIVACY.fr.md) · [TERMS](TERMS.fr.md) · [CONTRIBUTING](CONTRIBUTING.fr.md) · [CHANGELOG](CHANGELOG.fr.md) · [LINUX_INSTALLER](LINUX_INSTALLER.fr.md) · [WINGET](WINGET.fr.md)
