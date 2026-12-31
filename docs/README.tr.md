@@ -29,3 +29,5 @@ MIT Lisansı — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **IPv6 Desteği**: `--connect` ve RAOP/RTSP URI’lerinde köşeli parantezli (`[::1]:5000`) ve yalın IPv6 adresleri.
 - **Daha Kararlı DSP ve Yeniden Bağlanma**: EQ, DRC ve otomatik beklemede `NaN`/`Inf` koruması, ses bastırmanın anında devreye girmesi, yeniden bağlanma/hoparlör değişiminde DSP ayarlarının korunması ve canlı `jitter_ms`.
 - **Daha Temiz Günlükler ve Keşif**: IPv6 gizlemede UTC zaman damgalarının korunması, katı `RTSP/1.0`/`1.1` doğrulaması ve noktalı mDNS hoparlör adlarının korunması.
+- **Performans ve Düşük Gecikme**: halka tamponunda blok `memcpy` kopyalama, takılmasız ses düzeyi birleştirme, başlangıç gecikmesi temizliği, denormal-serbest DSP/DRC, yeniden kullanılabilir tekrar gönderim tamponu, RTP zamanlama yanıtı (`0x52`/`0x53`) ve canlı `retransmits` sayacı.
+- **Güvenlik ve Özellikler**: HAP TLV8 ve mDNS sınırları (128 cihaz), uçucu gizli veri silme (`write_volatile`), otomatik başlatma/güvenlik duvarı yol doğrulaması, güvenli Windows COM (`RPC_E_CHANGED_MODE`), tam CLI (`--connect`, `--minimized`, `--lang`, `--help`), açılışta otomatik bağlanma ve XSS korumalı web sitesi.
