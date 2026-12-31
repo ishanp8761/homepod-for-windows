@@ -29,3 +29,5 @@ MIT 许可证 — 详见 [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **IPv6 支持**：`--connect` 与 RAOP/RTSP URI 支持方括号形式（`[::1]:5000`）和裸 IPv6 地址。
 - **更稳定的 DSP 与重连**：EQ、夜间模式 DRC 与自动待机防护 `NaN`/`Inf` 采样，语音闪避即时生效，重连或切换扬声器时保留 DSP 设置，并提供实时 `jitter_ms` 统计。
 - **更准确的日志与发现**：脱敏日志中的 IPv6 时保留 UTC 时间戳，严格校验 `RTSP/1.0`/`1.1`，并保留 mDNS 扬声器名称中的点号。
+- **性能与低延迟优化**：环形缓冲区连续 `memcpy` 块拷贝、合并快速音量拖动防卡顿、启动前清空积压音频、无次正规数卡顿的 DSP/DRC、复用重传缓冲区、支持 RTP 时钟同步响应（`0x52`/`0x53`）与实时 `retransmits` 统计。
+- **安全与功能完善**：限制 HAP TLV8 与 mDNS 设备数（上限 128）、易失性密钥清零（`write_volatile`）、加固自启动与防火墙路径校验、安全处理 Windows COM（`RPC_E_CHANGED_MODE`）、完整接入 CLI（`--connect`, `--minimized`, `--lang`, `--help`）、启动自动连接及防 XSS 官网。
