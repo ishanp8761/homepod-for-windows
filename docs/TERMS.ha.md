@@ -1,0 +1,35 @@
+# HomePod for Windows — Terms of Use (Hausa)
+
+> **Language / Hausa:** `ha` · [English (Terms of Use)](../TERMS.md) · [README](README.ha.md)
+
+## Taƙaice
+
+MIT license terms, no warranty, and acceptable use on owned networks. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
+
+## Fara Cikin Sauri
+
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
+
+## Sabbin Fasaloli (v1.5.0+)
+
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
+
+## Sirri da Tsaro
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Hausa Documentation Index
+
+[README](README.ha.md) · [LINUX](LINUX.ha.md) · [FAQ](FAQ.ha.md) · [GETTING_STARTED](GETTING_STARTED.ha.md) · [SHOWCASE](SHOWCASE.ha.md) · [ROADMAP](ROADMAP.ha.md) · [SECURITY](SECURITY.ha.md) · [PRIVACY](PRIVACY.ha.md) · [CONTRIBUTING](CONTRIBUTING.ha.md) · [CHANGELOG](CHANGELOG.ha.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ha.md) · [WINGET](WINGET.ha.md)
