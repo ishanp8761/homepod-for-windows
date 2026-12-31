@@ -67,12 +67,33 @@ impl RaopSession {
         initial_volume_db: f32,
     ) -> Result<Self, RaopError> {
         let addr_str = format_socket_addr(host, port);
-        let remote_addr = addr_str
-            .to_socket_addrs()?
-            .next()
-            .ok_or_else(|| RaopError::ResolveFailed(addr_str.clone()))?;
+        let mut candidates: Vec<SocketAddr> = addr_str.to_socket_addrs()?.take(4).collect();
+        if candidates.is_empty() {
+            return Err(RaopError::ResolveFailed(addr_str));
+        }
+        // Prefer IPv4 first on dual-stack LANs while falling back cleanly to IPv6.
+        candidates.sort_by_key(|a| if a.is_ipv4() { 0u8 } else { 1u8 });
 
-        let tcp_stream = TcpStream::connect_timeout(&remote_addr, Duration::from_secs(5))?;
+        let mut last_err = None;
+        let mut connected = None;
+        for addr in candidates {
+            match TcpStream::connect_timeout(&addr, Duration::from_secs(5)) {
+                Ok(stream) => {
+                    connected = Some((addr, stream));
+                    break;
+                }
+                Err(err) => last_err = Some(err),
+            }
+        }
+        let (remote_addr, tcp_stream) = match connected {
+            Some(pair) => pair,
+            None => {
+                return Err(match last_err {
+                    Some(err) => RaopError::Io(err),
+                    None => RaopError::ResolveFailed(addr_str),
+                });
+            }
+        };
         let _ = tcp_stream.set_nodelay(true);
         tcp_stream.set_read_timeout(Some(Duration::from_secs(5)))?;
         tcp_stream.set_write_timeout(Some(Duration::from_secs(5)))?;
@@ -341,29 +362,32 @@ impl RaopSession {
             -144.0
         };
         let body = format!("volume: {clamped:.6}\r\n");
+        let sent_cseq = self.cseq;
         send_request(
             &mut &self.tcp_stream,
             "SET_PARAMETER",
             &self.rtsp_uri,
-            self.cseq,
+            sent_cseq,
             &[
                 ("Session", &self.session_id),
                 ("Content-Type", "text/parameters"),
             ],
             Some(body.as_bytes()),
         )?;
-        let resp = read_response(&mut self.tcp_reader)?;
         self.cseq = self.cseq.wrapping_add(1);
+        let resp = read_response(&mut self.tcp_reader)?;
+        warn_if_cseq_mismatch(&resp, sent_cseq);
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
     pub fn flush(&mut self) -> Result<(), RaopError> {
         let rtp_info = format!("seq={};rtptime={}", self.seq, self.rtp_timestamp);
+        let sent_cseq = self.cseq;
         send_request(
             &mut &self.tcp_stream,
             "FLUSH",
             &self.rtsp_uri,
-            self.cseq,
+            sent_cseq,
             &[("Session", &self.session_id), ("RTP-Info", &rtp_info)],
             None,
         )?;
@@ -371,6 +395,7 @@ impl RaopSession {
         self.first_audio_packet = true;
         self.retransmit.clear();
         let resp = read_response(&mut self.tcp_reader)?;
+        warn_if_cseq_mismatch(&resp, sent_cseq);
         check_rtsp_status(&resp.status_code, &resp.reason)
     }
 
@@ -400,6 +425,16 @@ fn format_rtsp_uri(ip: IpAddr, session_num: u32) -> String {
     match ip {
         IpAddr::V4(v4) => format!("rtsp://{v4}/{session_num}"),
         IpAddr::V6(v6) => format!("rtsp://[{v6}]/{session_num}"),
+    }
+}
+
+fn warn_if_cseq_mismatch(resp: &crate::protocol::rtsp::RtspResponse, expected: u32) {
+    if let Some(raw) = resp.header("cseq") {
+        if let Ok(got) = raw.parse::<u32>() {
+            if got != expected {
+                tracing::warn!("RTSP CSeq mismatch: expected {expected}, receiver replied {got}");
+            }
+        }
     }
 }
 
