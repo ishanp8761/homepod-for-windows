@@ -3,18 +3,23 @@ use crate::config::{
     MAX_LATENCY_MS, MIN_LATENCY_MS,
 };
 use crate::i18n::Language;
-use crate::logging;
+use crate::logging::{self, DiagnosticSummary};
 use crate::pipeline::{ConnectionState, StreamingPipeline};
 use crate::platform::{
     autostart, firewall,
     hotkey::HotkeyHandle,
     tray::{SystemTray, TrayAction},
 };
+use crate::profiles::AudioProfile;
 use crate::protocol::discovery::{
     manual_device, DiscoveredDevice, DiscoveryManager, ProtocolCapability,
 };
+use crate::protocol::network::vpn_hint_for_host;
+use crate::protocol::probe::{probe_speaker, ProbeStatus};
 use crate::ui::theme::{apply_theme, card_frame, install_fallback_fonts};
 use egui::{Color32, RichText};
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,6 +42,10 @@ pub struct HomePodApp {
     manual_port: String,
     manual_label: String,
     manual_error: Option<String>,
+    probe_in_flight: bool,
+    probe_result: Arc<Mutex<Option<ProbeStatus>>>,
+    last_probe_status: Option<String>,
+    sleep_timer_minutes: Option<u32>,
     firewall_installed: bool,
     status_toast: Option<String>,
     allow_close: bool,
@@ -130,6 +139,10 @@ impl HomePodApp {
             manual_port: "5000".to_string(),
             manual_label: String::new(),
             manual_error: None,
+            probe_in_flight: false,
+            probe_result: Arc::new(Mutex::new(None)),
+            last_probe_status: None,
+            sleep_timer_minutes: None,
             firewall_installed,
             status_toast: None,
             allow_close: false,
@@ -161,6 +174,18 @@ impl HomePodApp {
     }
 
     fn connect_device(&mut self, dev: DiscoveredDevice) {
+        let prev = self.config.remembered_device(&dev.host, dev.port).cloned();
+        if let Some(ref saved_prev) = prev {
+            if let Some(vol) = saved_prev.preferred_volume {
+                self.config.set_volume(vol);
+            }
+        }
+        let latency_offset_ms = prev.as_ref().map(|d| d.latency_offset_ms).unwrap_or(0);
+        let effective_latency_ms = (self.config.latency_ms as i32)
+            .saturating_add(latency_offset_ms)
+            .clamp(MIN_LATENCY_MS as i32, MAX_LATENCY_MS as i32)
+            as u32;
+
         self.selected_device = Some(dev.clone());
         let saved = SavedDevice {
             name: dev.name.clone(),
@@ -168,9 +193,13 @@ impl HomePodApp {
             port: dev.port,
             model: dev.model.clone(),
             device_id: Some(dev.id.clone()),
-            latency_offset_ms: 0,
-            protocol_mode: ProtocolMode::Auto,
-            last_working_protocol: None,
+            latency_offset_ms,
+            preferred_volume: Some(self.config.volume),
+            protocol_mode: prev
+                .as_ref()
+                .map(|d| d.protocol_mode)
+                .unwrap_or(ProtocolMode::Auto),
+            last_working_protocol: prev.and_then(|d| d.last_working_protocol),
         };
         self.config.last_device = Some(saved.clone());
         self.config.remember_device(saved);
@@ -180,7 +209,7 @@ impl HomePodApp {
             dev,
             self.config.target_sample_rate,
             self.config.codec,
-            self.config.latency_ms,
+            effective_latency_ms,
             self.config.volume,
             self.config.muted,
             self.config.audio_mode,
@@ -194,6 +223,42 @@ impl HomePodApp {
             .set_stereo_widener(self.widener_enabled, self.widener_width);
         self.pipeline
             .set_voice_ducking(self.voice_ducking_enabled, false);
+        if self.sleep_timer_minutes.is_some() {
+            self.pipeline
+                .set_sleep_timer_minutes(self.sleep_timer_minutes);
+        }
+    }
+
+    fn apply_audio_profile(&mut self, profile: AudioProfile) {
+        self.config.set_custom_latency_ms(profile.latency_ms);
+        self.eq_enabled = profile.eq_enabled;
+        self.eq_gains_db = profile.eq_gains_db;
+        self.night_mode_drc = profile.night_mode_drc;
+        self.widener_enabled = profile.stereo_widener;
+        self.widener_width = profile.stereo_width;
+
+        self.pipeline.set_latency_ms(self.config.latency_ms);
+        self.pipeline.set_eq(self.eq_enabled, self.eq_gains_db);
+        self.pipeline.set_night_mode(self.night_mode_drc);
+        self.pipeline
+            .set_stereo_widener(self.widener_enabled, self.widener_width);
+        let _ = self.config.save();
+        self.status_toast = Some(format!("Applied preset: {}", profile.name));
+    }
+
+    fn start_probe(&mut self, host: String, port: u16) {
+        if self.probe_in_flight {
+            return;
+        }
+        self.probe_in_flight = true;
+        self.last_probe_status = Some("Probing speaker...".into());
+        let out = Arc::clone(&self.probe_result);
+        thread::spawn(move || {
+            let status = probe_speaker(&host, port, Duration::from_millis(1500));
+            if let Ok(mut guard) = out.lock() {
+                *guard = Some(status);
+            }
+        });
     }
 
     fn toggle_connect(&mut self) {
@@ -249,6 +314,14 @@ impl HomePodApp {
                 "Unmuted via global hotkey".into()
             });
         }
+
+        let completed_probe = self.probe_result.lock().ok().and_then(|mut g| g.take());
+        if let Some(status) = completed_probe {
+            self.probe_in_flight = false;
+            let summary = status.summary();
+            logging::record_event("INFO", format!("Speaker probe: {summary}"));
+            self.last_probe_status = Some(summary);
+        }
     }
 }
 
@@ -265,7 +338,7 @@ impl eframe::App for HomePodApp {
             }
         }
 
-        let repaint_interval = if self.pipeline.state().is_active() {
+        let repaint_interval = if self.pipeline.state().is_active() || self.probe_in_flight {
             Duration::from_millis(120)
         } else {
             Duration::from_millis(400)
@@ -378,7 +451,7 @@ impl eframe::App for HomePodApp {
                 }
 
                 match self.active_tab {
-                    ActiveTab::Speakers => self.render_speakers_tab(ui, &conn_state),
+                    ActiveTab::Speakers => self.render_speakers_tab(ui, &conn_state, &stats),
                     ActiveTab::AudioAndLatency => self.render_audio_tab(ui, &conn_state),
                     ActiveTab::WindowsAndFirewall => self.render_windows_tab(ui),
                     ActiveTab::Diagnostics => self.render_diagnostics_tab(ctx, ui, &stats),
@@ -394,7 +467,12 @@ impl eframe::App for HomePodApp {
 }
 
 impl HomePodApp {
-    fn render_speakers_tab(&mut self, ui: &mut egui::Ui, conn_state: &ConnectionState) {
+    fn render_speakers_tab(
+        &mut self,
+        ui: &mut egui::Ui,
+        conn_state: &ConnectionState,
+        stats: &crate::pipeline::PipelineStats,
+    ) {
         card_frame(ui).show(ui, |ui| {
             ui.label(RichText::new("Protocol Compatibility (AirPlay / RAOP)").strong());
             ui.label(
@@ -409,6 +487,7 @@ impl HomePodApp {
         card_frame(ui).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let mut vol = self.config.volume;
+                let max_cap = self.config.max_volume_cap;
                 let mute_label = if self.config.muted { t.unmute } else { t.mute };
                 if ui.button(mute_label).clicked() {
                     self.toggle_mute();
@@ -416,22 +495,56 @@ impl HomePodApp {
                 ui.label(t.volume);
                 if ui.small_button("-").clicked() {
                     self.config.nudge_volume(-0.05);
+                    if let Some(ref dev) = self.selected_device {
+                        self.config.update_remembered_volume(
+                            &dev.host,
+                            dev.port,
+                            self.config.volume,
+                        );
+                    }
+                    self.pipeline
+                        .set_volume(self.config.volume, self.config.muted);
+                    let _ = self.config.save();
+                }
+                let vol_resp = ui.add(egui::Slider::new(&mut vol, 0.0..=max_cap).show_value(false));
+                if vol_resp.changed() {
+                    self.config.set_volume(vol);
+                    if let Some(ref dev) = self.selected_device {
+                        self.config.update_remembered_volume(
+                            &dev.host,
+                            dev.port,
+                            self.config.volume,
+                        );
+                    }
                     self.pipeline
                         .set_volume(self.config.volume, self.config.muted);
                 }
-                if ui
-                    .add(egui::Slider::new(&mut vol, 0.0..=1.0).show_value(false))
-                    .changed()
-                {
-                    self.config.volume = vol;
-                    self.pipeline.set_volume(vol, self.config.muted);
+                if vol_resp.drag_stopped() {
+                    let _ = self.config.save();
                 }
                 if ui.small_button("+").clicked() {
                     self.config.nudge_volume(0.05);
+                    if let Some(ref dev) = self.selected_device {
+                        self.config.update_remembered_volume(
+                            &dev.host,
+                            dev.port,
+                            self.config.volume,
+                        );
+                    }
                     self.pipeline
                         .set_volume(self.config.volume, self.config.muted);
+                    let _ = self.config.save();
                 }
-                ui.label(format!("{}%", (self.config.volume * 100.0).round() as u32));
+                let cap_note = if max_cap < 0.995 {
+                    format!(
+                        "{}% (cap {}%)",
+                        (self.config.volume * 100.0).round() as u32,
+                        (max_cap * 100.0).round() as u32
+                    )
+                } else {
+                    format!("{}%", (self.config.volume * 100.0).round() as u32)
+                };
+                ui.label(cap_note);
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
@@ -446,6 +559,76 @@ impl HomePodApp {
                         self.pipeline.stop();
                     }
                 });
+            });
+
+            if conn_state.is_active() {
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("L").small().weak());
+                    ui.add(
+                        egui::ProgressBar::new(stats.peak_l.clamp(0.0, 1.0))
+                            .desired_width(90.0)
+                            .desired_height(8.0),
+                    );
+                    ui.label(RichText::new("R").small().weak());
+                    ui.add(
+                        egui::ProgressBar::new(stats.peak_r.clamp(0.0, 1.0))
+                            .desired_width(90.0)
+                            .desired_height(8.0),
+                    );
+                    if stats.clipped {
+                        ui.colored_label(
+                            Color32::from_rgb(255, 69, 58),
+                            RichText::new("CLIP").small().strong(),
+                        );
+                    }
+                    if stats.dsp_bypassed {
+                        ui.label(RichText::new("• DSP Idle").small().weak());
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let health_color = if stats.health_score >= 90 {
+                            Color32::from_rgb(52, 199, 89)
+                        } else if stats.health_score >= 70 {
+                            Color32::from_rgb(255, 159, 10)
+                        } else {
+                            Color32::from_rgb(255, 69, 58)
+                        };
+                        ui.colored_label(
+                            health_color,
+                            RichText::new(format!("Health {}/100", stats.health_score))
+                                .small()
+                                .strong(),
+                        );
+                    });
+                });
+            }
+
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Sleep Timer:").small().weak());
+                for (label, mins) in [
+                    ("Off", None),
+                    ("15m", Some(15)),
+                    ("30m", Some(30)),
+                    ("60m", Some(60)),
+                ] {
+                    if ui
+                        .selectable_label(self.sleep_timer_minutes == mins, label)
+                        .clicked()
+                    {
+                        self.sleep_timer_minutes = mins;
+                        self.pipeline.set_sleep_timer_minutes(mins);
+                        self.status_toast = Some(match mins {
+                            Some(m) => format!("Sleep timer armed: {m} min (30s fade-out)."),
+                            None => "Sleep timer cancelled.".into(),
+                        });
+                    }
+                }
+                if let Some(secs) = stats.sleep_remaining_secs {
+                    let mm = secs / 60;
+                    let ss = secs % 60;
+                    ui.label(RichText::new(format!("({mm}:{ss:02} left)")).small().weak());
+                }
             });
         });
         ui.add_space(10.0);
@@ -509,20 +692,42 @@ impl HomePodApp {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_host)
                         .hint_text("192.168.1.50")
-                        .desired_width(140.0),
+                        .desired_width(130.0),
                 );
                 ui.label(t.port);
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_port)
                         .hint_text("5000")
-                        .desired_width(58.0),
+                        .desired_width(54.0),
                 );
                 ui.label(t.name);
                 ui.add(
                     egui::TextEdit::singleline(&mut self.manual_label)
                         .hint_text(t.optional)
-                        .desired_width(110.0),
+                        .desired_width(96.0),
                 );
+                if ui
+                    .add_enabled(
+                        !self.probe_in_flight,
+                        egui::Button::new(if self.probe_in_flight {
+                            "Testing..."
+                        } else {
+                            "Test Connection"
+                        }),
+                    )
+                    .clicked()
+                {
+                    match self.manual_port.trim().parse::<u16>() {
+                        Ok(port) => {
+                            self.manual_error = None;
+                            self.start_probe(self.manual_host.trim().to_string(), port);
+                        }
+                        Err(_) => {
+                            self.manual_error =
+                                Some("Port must be a valid number (1-65535).".into());
+                        }
+                    }
+                }
                 if ui.button(t.connect).clicked() {
                     match self.manual_port.trim().parse::<u16>() {
                         Ok(port) => {
@@ -541,6 +746,12 @@ impl HomePodApp {
                     }
                 }
             });
+            if let Some(hint) = vpn_hint_for_host(&self.manual_host) {
+                ui.colored_label(Color32::from_rgb(255, 159, 10), RichText::new(hint).small());
+            }
+            if let Some(ref probe_msg) = self.last_probe_status {
+                ui.label(RichText::new(probe_msg).small());
+            }
             if let Some(ref err) = self.manual_error {
                 ui.colored_label(Color32::from_rgb(255, 99, 90), err);
             }
@@ -567,6 +778,21 @@ impl HomePodApp {
                 .small()
                 .weak(),
             );
+            ui.add_space(6.0);
+            let mut cap_pct = (self.config.max_volume_cap * 100.0).round();
+            let cap_resp = ui.add(
+                egui::Slider::new(&mut cap_pct, 10.0..=100.0)
+                    .suffix("%")
+                    .text("Safe Max Volume Cap"),
+            );
+            if cap_resp.changed() {
+                self.config.set_max_volume_cap(cap_pct / 100.0);
+                self.pipeline
+                    .set_volume(self.config.volume, self.config.muted);
+            }
+            if cap_resp.drag_stopped() || (cap_resp.changed() && !cap_resp.dragged()) {
+                let _ = self.config.save();
+            }
         });
         ui.add_space(10.0);
 
@@ -652,6 +878,8 @@ impl HomePodApp {
                 self.widener_width = 1.0;
                 self.voice_ducking_enabled = false;
                 self.auto_jitter = true;
+                self.sleep_timer_minutes = None;
+                self.pipeline.set_sleep_timer_minutes(None);
                 self.pipeline
                     .set_volume(self.config.volume, self.config.muted);
                 self.pipeline.set_latency_ms(self.config.latency_ms);
@@ -673,6 +901,15 @@ impl HomePodApp {
             egui::CollapsingHeader::new(RichText::new("Advanced DSP & Smart Audio").strong())
                 .default_open(false)
                 .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Quick Profiles:").small().weak());
+                        for profile in AudioProfile::presets() {
+                            if ui.small_button(&profile.name).clicked() {
+                                self.apply_audio_profile(profile);
+                            }
+                        }
+                    });
+                    ui.separator();
                     if ui
                         .checkbox(&mut self.auto_jitter, "Auto Adaptive Wi-Fi Jitter Buffer")
                         .changed()
@@ -892,6 +1129,8 @@ impl HomePodApp {
             ui.label(RichText::new(t.live_stats).strong());
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
+                ui.label(format!("Health: {}/100", stats.health_score));
+                ui.separator();
                 ui.label(format!("Packets sent: {}", stats.packets_sent));
                 ui.separator();
                 ui.label(format!("Ring buffer: {} ms", stats.buffer_fill_ms));
@@ -913,6 +1152,18 @@ impl HomePodApp {
                     ui.label("Encryption: Plain RAOP (AirPlay 1)");
                     ui.label(format!("Network jitter: {} ms", stats.jitter_ms));
                     ui.label(format!("RTP retransmits: {}", stats.retransmits));
+                    ui.label(format!(
+                        "DSP idle bypass: {}",
+                        if stats.dsp_bypassed {
+                            "Active"
+                        } else {
+                            "Processing"
+                        }
+                    ));
+                    ui.label(format!(
+                        "Safe volume cap: {}%",
+                        (self.config.max_volume_cap * 100.0).round() as u32
+                    ));
                 });
         });
         ui.add_space(10.0);
@@ -921,6 +1172,22 @@ impl HomePodApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t.recent_events).strong());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Copy Support Report").clicked() {
+                        let report = logging::format_diagnostic_report(&DiagnosticSummary {
+                            app_version: env!("CARGO_PKG_VERSION"),
+                            codec: self.config.codec.label(),
+                            sample_rate: self.config.target_sample_rate,
+                            latency_ms: self.config.latency_ms,
+                            health_score: stats.health_score,
+                            jitter_ms: stats.jitter_ms,
+                            retransmits: stats.retransmits,
+                            overruns: stats.overruns,
+                            underruns: stats.underruns,
+                            packets_sent: stats.packets_sent,
+                        });
+                        ui.output_mut(|o| o.copied_text = report);
+                        self.status_toast = Some("Copied redacted markdown support report.".into());
+                    }
                     if ui.button(t.copy_redacted_logs).clicked() {
                         let redacted = logging::export_redacted_logs();
                         ui.output_mut(|o| o.copied_text = redacted);
