@@ -4,3 +4,4 @@
 
 - `./installer/linux/install.sh`로 설치하고 `build-deb.sh`로 `.deb`, `build-appimage.sh`로 `AppImage`를 빌드할 수 있습니다.
 - Config: `~/.config/HomePodForWindows/config.toml`
+- Debian/Ubuntu에서 소스 빌드를 하려면 GTK/X11 개발 패키지(`libgtk-3-dev`, `libxdo-dev` 등 — `docs/LINUX.md` 참고)가 필요합니다. Linux 빌드는 `clippy -D warnings`를 경고 없이 통과합니다.
