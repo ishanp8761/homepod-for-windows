@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Nederlands)
 
-Gratis open-source Windows-app (`HomePodForWindows.exe`) in puur Rust om pc-audio via wifi naar AirPlay/RAOP-luidsprekers te streamen. Geen cloud, geen telemetrie, geen extra runtimes.
+> **Language / Dutch:** `nl` · [English (HomePod for Windows)](../README.md) · [README](README.nl.md)
 
-🌐 **[Website & Download](https://ishanp8761.github.io/homepod-for-windows/)**
+## Overzicht
 
-> **Disclaimer:** "Apple", "HomePod" en "AirPlay" zijn handelsmerken van Apple Inc. Onafhankelijk project.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Snelstart
-1. Download `HomePodForWindows.exe` via [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Start de app op hetzelfde wifi-netwerk als je luidspreker.
-3. Kies je luidspreker in **Speakers** en klik op **Connect**.
 
-## Compatibiliteit (`v1.5.0`)
-- **Ondersteund:** Shairport Sync, AirPort Express, OwnTone en AirPlay 1 (RAOP)-luidsprekers.
-- **Beperkt:** Apple HomePod (OS 14–18+) kan RAOP weigeren met `403 Forbidden` (dual AirPlay 2 + 1 met automatische fallback).
-- **Functies:** herstel na slaapstand, audioroutering per app en volume-/mediatoetssynchronisatie.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Licentie
-MIT-licentie — zie [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Nieuwe functies (v1.5.0+)
 
-## Nieuwe functies (DSP, synchronisatie & automatisering)
-- **Real-time DSP zonder allocaties**: 5-bands biquad EQ, L/R-balans, Nachtmodus (DRC) en Mid/Side-stereoverbreding.
-- **Slimme Voice Ducking**: verlaagt muziek soepel tijdens Zoom-, Teams- of Discord-gesprekken.
-- **Adaptieve Wi-Fi-jitterbuffer (100–3000 ms)** en PTP-poortconstanten (UDP 319/320).
-- **Zelfherstellende auto-reconnect & auto-standby** (na 30 s stilte), DACP-parser en CLI-opties (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Bugfixes & onderhoud (2026-12-30)
-- **IPv6-ondersteuning**: ondersteuning voor IPv6-adressen tussen haakjes (`[::1]:5000`) en directe adressen in `--connect` en RAOP/RTSP-URI’s.
-- **Stabielere DSP & reconnect**: bescherming tegen `NaN`/`Inf`-samples in EQ, DRC en auto-standby, directe activatie van Voice Ducking, behoud van DSP-instellingen bij herverbinden/luidsprekerwissel en live `jitter_ms`.
-- **Schone logs & detectie**: UTC-tijdstempels blijven behouden bij IPv6-redactie, strikte `RTSP/1.0`/`1.1`-validatie en punten in mDNS-luidsprekernamen blijven intact.
-- **Prestaties & lagere latentie**: aaneengesloten `memcpy`-kopie in de ringbuffer, samenvoegen van snelle volumewijzigingen zonder haperingen, opschonen van startvertraging, denormal-vrije DSP/DRC, herbruikbare retransmit-slots, RTP-timingantwoorden (`0x52`/`0x53`) en live `retransmits`-teller.
-- **Beveiliging & functies**: limieten op HAP TLV8 en mDNS (128 apparaten), vluchtig wissen van geheimen (`write_volatile`), gevalideerde autostart-/firewallpaden, veilige Windows COM-afhandeling (`RPC_E_CHANGED_MODE`), volledige CLI (`--connect`, `--minimized`, `--lang`, `--help`), automatisch verbinden bij opstarten en XSS-veilige website.
+## Privacy & Beveiliging
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Nederlands Documentation Index
+
+[LINUX](LINUX.nl.md) · [FAQ](FAQ.nl.md) · [GETTING_STARTED](GETTING_STARTED.nl.md) · [SHOWCASE](SHOWCASE.nl.md) · [ROADMAP](ROADMAP.nl.md) · [SECURITY](SECURITY.nl.md) · [PRIVACY](PRIVACY.nl.md) · [TERMS](TERMS.nl.md) · [CONTRIBUTING](CONTRIBUTING.nl.md) · [CHANGELOG](CHANGELOG.nl.md) · [LINUX_INSTALLER](LINUX_INSTALLER.nl.md) · [WINGET](WINGET.nl.md)
