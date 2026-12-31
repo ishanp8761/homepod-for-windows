@@ -65,7 +65,7 @@ impl RaopSession {
         latency_ms: u32,
         initial_volume_db: f32,
     ) -> Result<Self, RaopError> {
-        let addr_str = format!("{host}:{port}");
+        let addr_str = format_socket_addr(host, port);
         let remote_addr = addr_str
             .to_socket_addrs()?
             .next()
@@ -82,7 +82,7 @@ impl RaopSession {
         let ssrc: u32 = rng.gen();
         let seq: u16 = rng.gen();
         let rtp_timestamp: u32 = rng.gen();
-        let rtsp_uri = format!("rtsp://{local_ip}/{session_num}");
+        let rtsp_uri = format_rtsp_uri(local_ip, session_num);
 
         let bind_ip = match local_ip {
             IpAddr::V4(_) => "0.0.0.0:0",
@@ -361,6 +361,22 @@ impl RaopSession {
     }
 }
 
+fn format_socket_addr(host: &str, port: u16) -> String {
+    let trimmed = host.trim();
+    if trimmed.contains(':') && !trimmed.starts_with('[') {
+        format!("[{trimmed}]:{port}")
+    } else {
+        format!("{trimmed}:{port}")
+    }
+}
+
+fn format_rtsp_uri(ip: IpAddr, session_num: u32) -> String {
+    match ip {
+        IpAddr::V4(v4) => format!("rtsp://{v4}/{session_num}"),
+        IpAddr::V6(v6) => format!("rtsp://[{v6}]/{session_num}"),
+    }
+}
+
 fn check_rtsp_status(status: &u16, reason: &str) -> Result<(), RaopError> {
     match *status {
         200..=299 => Ok(()),
@@ -372,5 +388,30 @@ fn check_rtsp_status(status: &u16, reason: &str) -> Result<(), RaopError> {
             status: *status,
             reason: reason.to_string(),
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::{Ipv4Addr, Ipv6Addr};
+
+    #[test]
+    fn formats_ipv4_and_ipv6_socket_addresses_and_rtsp_uris() {
+        assert_eq!(
+            format_socket_addr("192.168.1.50", 7000),
+            "192.168.1.50:7000"
+        );
+        assert_eq!(format_socket_addr("::1", 7000), "[::1]:7000");
+        assert_eq!(format_socket_addr("[fe80::1]", 5000), "[fe80::1]:5000");
+
+        assert_eq!(
+            format_rtsp_uri(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 10)), 12345),
+            "rtsp://192.168.1.10/12345"
+        );
+        assert_eq!(
+            format_rtsp_uri(IpAddr::V6(Ipv6Addr::LOCALHOST), 12345),
+            "rtsp://[::1]/12345"
+        );
     }
 }
