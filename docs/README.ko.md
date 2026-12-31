@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (한국어)
 
-Wi-Fi로 Windows PC 오디오를 AirPlay/RAOP 스피커에 스트리밍하는 순수 Rust 기반 무료 오픈 소스 앱(`HomePodForWindows.exe`). 클라우드·텔레메트리·추가 런타임 없음.
+> **Language / Korean:** `ko` · [English (HomePod for Windows)](../README.md) · [README](README.ko.md)
 
-🌐 **[웹사이트 및 다운로드](https://ishanp8761.github.io/homepod-for-windows/)**
+## 개요
 
-> **면책 조항:** "Apple", "HomePod", "AirPlay"는 Apple Inc.의 상표입니다. 독립 오픈 소스 프로젝트입니다.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## 빠른 시작
-1. [Releases](https://github.com/ishanp8761/homepod-for-windows/releases)에서 `HomePodForWindows.exe`를 다운로드합니다.
-2. 스피커와 같은 Wi-Fi에서 실행합니다.
-3. **Speakers**에서 스피커를 선택하고 **Connect**를 클릭합니다.
 
-## 호환성 (`v1.5.0`)
-- **지원:** Shairport Sync, AirPort Express, OwnTone, AirPlay 1 (RAOP) 스피커.
-- **제한적:** Apple HomePod (OS 14–18+)는 `403 Forbidden`으로 거부할 수 있습니다(자동 폴백 듀얼 AirPlay 2 + 1).
-- **기능:** 절전/복귀 자동 복구, 앱별 오디오 라우팅, 볼륨·미디어 키 동기화.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## 라이선스
-MIT 라이선스 — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## 새로운 기능 (v1.5.0+)
 
-## 새로운 기능 (DSP, 동기화 및 자동화)
-- **제로 할당 실시간 DSP**: 5밴드 바이쿼드 EQ, L/R 밸런스, 야간 모드(DRC), Mid/Side 스테레오 확장.
-- **스마트 보이스 더킹**: Zoom, Teams, Discord 통화 중 음악 볼륨을 부드럽게 줄입니다.
-- **적응형 Wi-Fi 지터 버퍼(100–3000 ms)** 및 PTP 포트 상수(UDP 319/320).
-- **자가 복구 자동 재연결 및 자동 대기**(30초 무음 시), DACP 파서, CLI 플래그(`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### 버그 수정 및 유지보수 (2026-12-30)
-- **IPv6 지원**: `--connect` 및 RAOP/RTSP URI에서 대괄호 형식(`[::1]:5000`) 및 일반 IPv6 주소를 지원합니다.
-- **DSP 및 재연결 안정화**: EQ, 야간 모드(DRC), 자동 대기 감지에서 `NaN`/`Inf` 샘플 보호, 보이스 더킹 즉시 반영, 재연결·스피커 전환 시 DSP 설정 유지, 실시간 `jitter_ms` 통계 제공.
-- **로그 및 검색 정확도 개선**: IPv6 마스킹 시 UTC 타임스탬프 유지, 엄격한 `RTSP/1.0`/`1.1` 검증, 점(`.`)이 포함된 mDNS 스피커 이름 보존.
-- **성능 및 저지연 개선**: 링 버퍼 연속 `memcpy` 복사, 빠른 볼륨 조절 병합으로 끊김 방지, 연결 직후 지연 버퍼 정리, 비정규화(denormal) 방지 DSP/DRC, 재전송 버퍼 재사용, RTP 타이밍 응답(`0x52`/`0x53`), 실시간 `retransmits` 표시.
-- **보안 및 기능 강화**: HAP TLV8 및 mDNS(최대 128대) 크기 제한, 휘발성 시크릿 삭제(`write_volatile`), 자동 실행/방화벽 경로 검증, Windows COM(`RPC_E_CHANGED_MODE`) 안전 처리, 전체 CLI(`--connect`, `--minimized`, `--lang`, `--help`), 시작 시 자동 연결, XSS 방지 웹사이트.
+## 개인정보 보호 및 보안
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## 한국어 Documentation Index
+
+[LINUX](LINUX.ko.md) · [FAQ](FAQ.ko.md) · [GETTING_STARTED](GETTING_STARTED.ko.md) · [SHOWCASE](SHOWCASE.ko.md) · [ROADMAP](ROADMAP.ko.md) · [SECURITY](SECURITY.ko.md) · [PRIVACY](PRIVACY.ko.md) · [TERMS](TERMS.ko.md) · [CONTRIBUTING](CONTRIBUTING.ko.md) · [CHANGELOG](CHANGELOG.ko.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ko.md) · [WINGET](WINGET.ko.md)
