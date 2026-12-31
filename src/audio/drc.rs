@@ -110,6 +110,9 @@ impl DynamicRangeCompressor {
             frame[0] = (l * gain).clamp(-1.0, 1.0);
             frame[1] = (r * gain).clamp(-1.0, 1.0);
         }
+        if self.envelope < 1e-20 {
+            self.envelope = 0.0;
+        }
     }
 }
 
