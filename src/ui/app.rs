@@ -160,6 +160,14 @@ impl HomePodApp {
             self.config.audio_mode,
             self.config.auto_reconnect,
         );
+        self.pipeline.set_auto_jitter(self.auto_jitter);
+        self.pipeline.set_eq(self.eq_enabled, self.eq_gains_db);
+        self.pipeline.set_balance(self.balance);
+        self.pipeline.set_night_mode(self.night_mode_drc);
+        self.pipeline
+            .set_stereo_widener(self.widener_enabled, self.widener_width);
+        self.pipeline
+            .set_voice_ducking(self.voice_ducking_enabled, false);
     }
 
     fn toggle_connect(&mut self) {
