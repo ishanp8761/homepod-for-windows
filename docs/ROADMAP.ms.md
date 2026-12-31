@@ -1,35 +1,35 @@
 # HomePod for Windows — Roadmap (Bahasa Melayu)
 
-> **Language / Malay:** `ms` · [English (Roadmap)](ROADMAP.md) · [README](README.ms.md)
+> **Language / Malay:** `ms` · [English (Roadmap)](ROADMAP.md) · [README](README.ms.md) · 130-Language Parity
 
 ## Ringkasan
 
-Completed milestones and upcoming v2 plans. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
+Completed milestones and upcoming v2 plans. **HomePod for Windows** streams system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Mula Pantas
 
 1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
-2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+2. Keep your PC and speaker on the same private Wi-Fi / LAN subnet.
 3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
-4. Select your speaker under **Speakers** and click **Connect**.
+4. Choose your speaker under **Speakers** and click **Connect**.
 
 ## Ciri Baharu (v1.5.0+)
 
-- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
-- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
-- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
-- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
-- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **Silence Fast-Bypass:** DSP sleeps (`DSP Idle`) during silence and wakes in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** `Off`, `15m`, `30m`, or `60m` bedtime timer with smooth raised-cosine fade-out.
+- **Safe Max Volume Cap:** `10%–100%` ceiling protecting sliders, buttons, and per-speaker saved volumes.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` indicator, and 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` preventing digital clipping.
 - **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
-- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
-- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
+- **Offline VPN/LAN Hints:** Flags public, link-local, or CGNAT/VPN (`100.64.x.x`) targets with zero network calls.
+- **One-Click Support Report:** **Copy Support Report** outputs a redacted markdown troubleshooting bundle.
 
 ## Privasi & Keselamatan
 
 - **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
-- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
-- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+- **Automatic redaction:** **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **Troubleshooting note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; set Apple Home **Allow Speaker & TV Access** to **Everyone** if available.
 
-## Bahasa Melayu Documentation Index
+## Bahasa Melayu Documentation Index (14 Suites)
 
-[README](README.ms.md) · [LINUX](LINUX.ms.md) · [FAQ](FAQ.ms.md) · [GETTING_STARTED](GETTING_STARTED.ms.md) · [SHOWCASE](SHOWCASE.ms.md) · [SECURITY](SECURITY.ms.md) · [PRIVACY](PRIVACY.ms.md) · [TERMS](TERMS.ms.md) · [CONTRIBUTING](CONTRIBUTING.ms.md) · [CHANGELOG](CHANGELOG.ms.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ms.md) · [WINGET](WINGET.ms.md)
+[README](README.ms.md) · [LINUX](LINUX.ms.md) · [FAQ](FAQ.ms.md) · [GETTING_STARTED](GETTING_STARTED.ms.md) · [SHOWCASE](SHOWCASE.ms.md) · [SECURITY](SECURITY.ms.md) · [PRIVACY](PRIVACY.ms.md) · [TERMS](TERMS.ms.md) · [CONTRIBUTING](CONTRIBUTING.ms.md) · [CHANGELOG](CHANGELOG.ms.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ms.md) · [WINGET](WINGET.ms.md) · [TROUBLESHOOTING](TROUBLESHOOTING.ms.md)
