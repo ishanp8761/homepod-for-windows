@@ -110,6 +110,12 @@ impl ProtocolMode {
     }
 }
 
+use crate::audio::volume_guard::{clamp_volume_to_cap, sanitize_volume_cap, MAX_SAFE_VOLUME_CAP};
+
+fn default_max_volume_cap() -> f32 {
+    MAX_SAFE_VOLUME_CAP
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SavedDevice {
     pub name: String,
@@ -119,6 +125,8 @@ pub struct SavedDevice {
     pub device_id: Option<String>,
     #[serde(default)]
     pub latency_offset_ms: i32,
+    #[serde(default)]
+    pub preferred_volume: Option<f32>,
     #[serde(default)]
     pub protocol_mode: ProtocolMode,
     #[serde(default)]
@@ -136,6 +144,8 @@ pub struct AppConfig {
     pub latency_preset: LatencyPreset,
     pub latency_ms: u32,
     pub volume: f32,
+    #[serde(default = "default_max_volume_cap")]
+    pub max_volume_cap: f32,
     pub muted: bool,
     pub codec: CodecPreference,
     pub target_sample_rate: u32,
@@ -157,6 +167,7 @@ impl Default for AppConfig {
             latency_preset: LatencyPreset::Music,
             latency_ms: LatencyPreset::Music.default_ms(),
             volume: 0.75,
+            max_volume_cap: MAX_SAFE_VOLUME_CAP,
             muted: false,
             codec: CodecPreference::Alac,
             target_sample_rate: 44_100,
@@ -191,16 +202,21 @@ fn sanitize_saved_device(dev: &mut SavedDevice) -> bool {
     dev.latency_offset_ms = dev
         .latency_offset_ms
         .clamp(MIN_DEVICE_LATENCY_OFFSET_MS, MAX_DEVICE_LATENCY_OFFSET_MS);
+    dev.preferred_volume = dev
+        .preferred_volume
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(0.0, 1.0));
     true
 }
 
 impl AppConfig {
     pub fn sanitize(&mut self) {
         self.latency_ms = self.latency_ms.clamp(MIN_LATENCY_MS, MAX_LATENCY_MS);
+        self.max_volume_cap = sanitize_volume_cap(self.max_volume_cap);
         if !self.volume.is_finite() {
             self.volume = 0.75;
         }
-        self.volume = self.volume.clamp(0.0, 1.0);
+        self.volume = clamp_volume_to_cap(self.volume, self.max_volume_cap);
         if self.target_sample_rate != 44_100 && self.target_sample_rate != 48_000 {
             self.target_sample_rate = 44_100;
         }
@@ -247,13 +263,22 @@ impl AppConfig {
         };
     }
 
+    pub fn set_volume(&mut self, volume: f32) {
+        self.volume = clamp_volume_to_cap(volume, self.max_volume_cap);
+    }
+
+    pub fn set_max_volume_cap(&mut self, cap: f32) {
+        self.max_volume_cap = sanitize_volume_cap(cap);
+        self.volume = clamp_volume_to_cap(self.volume, self.max_volume_cap);
+    }
+
     pub fn nudge_volume(&mut self, delta: f32) {
         let next = if self.volume.is_finite() {
             self.volume + delta
         } else {
             0.75
         };
-        self.volume = next.clamp(0.0, 1.0);
+        self.volume = clamp_volume_to_cap(next, self.max_volume_cap);
     }
 
     pub fn reset_audio_defaults(&mut self) {
@@ -263,8 +288,31 @@ impl AppConfig {
         self.latency_ms = defaults.latency_ms;
         self.codec = defaults.codec;
         self.target_sample_rate = defaults.target_sample_rate;
+        self.max_volume_cap = defaults.max_volume_cap;
         self.volume = defaults.volume;
         self.muted = defaults.muted;
+    }
+
+    pub fn remembered_device(&self, host: &str, port: u16) -> Option<&SavedDevice> {
+        self.remembered_devices
+            .iter()
+            .find(|d| d.host == host && d.port == port)
+    }
+
+    pub fn update_remembered_volume(&mut self, host: &str, port: u16, volume: f32) {
+        let clamped = clamp_volume_to_cap(volume, self.max_volume_cap);
+        if let Some(dev) = self
+            .remembered_devices
+            .iter_mut()
+            .find(|d| d.host == host && d.port == port)
+        {
+            dev.preferred_volume = Some(clamped);
+        }
+        if let Some(ref mut last) = self.last_device {
+            if last.host == host && last.port == port {
+                last.preferred_volume = Some(clamped);
+            }
+        }
     }
 
     pub fn remember_device(&mut self, mut dev: SavedDevice) {
@@ -291,7 +339,10 @@ impl AppConfig {
     }
 
     pub fn raop_volume_db(&self) -> f32 {
-        linear_volume_to_raop_db(self.volume, self.muted)
+        linear_volume_to_raop_db(
+            clamp_volume_to_cap(self.volume, self.max_volume_cap),
+            self.muted,
+        )
     }
 
     pub fn config_path() -> Result<PathBuf, ConfigError> {
@@ -413,6 +464,7 @@ mod tests {
             model: "AudioAccessory5,1".into(),
             device_id: Some("AA:BB:CC:DD:EE:FF".into()),
             latency_offset_ms: 0,
+            preferred_volume: Some(0.6),
             protocol_mode: ProtocolMode::Auto,
             last_working_protocol: None,
         });
@@ -436,10 +488,12 @@ mod tests {
         cfg.latency_ms = 250;
         cfg.codec = CodecPreference::PcmL16;
         cfg.target_sample_rate = 48_000;
+        cfg.set_max_volume_cap(0.6);
         cfg.reset_audio_defaults();
         assert_eq!(cfg.latency_ms, LatencyPreset::Music.default_ms());
         assert_eq!(cfg.codec, CodecPreference::Alac);
         assert_eq!(cfg.target_sample_rate, 44_100);
+        assert!((cfg.max_volume_cap - 1.0).abs() < 1e-5);
     }
 
     #[test]
@@ -459,14 +513,32 @@ mod tests {
             model: "ShairportSync".into(),
             device_id: None,
             latency_offset_ms: 25,
+            preferred_volume: Some(0.55),
             protocol_mode: ProtocolMode::Auto,
             last_working_protocol: None,
         };
         cfg.remember_device(dev.clone());
         cfg.remember_device(dev);
         assert_eq!(cfg.remembered_devices.len(), 1);
+        cfg.update_remembered_volume("192.168.1.88", 5000, 0.4);
+        assert_eq!(
+            cfg.remembered_device("192.168.1.88", 5000)
+                .and_then(|d| d.preferred_volume),
+            Some(0.4)
+        );
         cfg.remove_remembered_device("192.168.1.88", 5000);
         assert!(cfg.remembered_devices.is_empty());
+    }
+
+    #[test]
+    fn max_volume_cap_clamps_volume_and_raop_db() {
+        let mut cfg = AppConfig::default();
+        cfg.set_max_volume_cap(0.5);
+        cfg.set_volume(0.95);
+        assert!((cfg.volume - 0.5).abs() < 1e-5);
+        cfg.nudge_volume(0.3);
+        assert!((cfg.volume - 0.5).abs() < 1e-5);
+        assert!((cfg.raop_volume_db() - (-15.0)).abs() < 1e-4);
     }
 
     #[test]
@@ -479,6 +551,7 @@ mod tests {
                 model: "Test".into(),
                 device_id: None,
                 latency_offset_ms: 9999,
+                preferred_volume: Some(2.0),
                 protocol_mode: ProtocolMode::Auto,
                 last_working_protocol: None,
             }),
@@ -490,6 +563,7 @@ mod tests {
                     model: "Shairport".into(),
                     device_id: None,
                     latency_offset_ms: 9999,
+                    preferred_volume: Some(f32::NAN),
                     protocol_mode: ProtocolMode::Auto,
                     last_working_protocol: None,
                 },
@@ -500,6 +574,7 @@ mod tests {
                     model: "Shairport".into(),
                     device_id: None,
                     latency_offset_ms: 0,
+                    preferred_volume: None,
                     protocol_mode: ProtocolMode::Auto,
                     last_working_protocol: None,
                 },
@@ -514,5 +589,6 @@ mod tests {
             cfg.remembered_devices[0].latency_offset_ms,
             MAX_DEVICE_LATENCY_OFFSET_MS
         );
+        assert_eq!(cfg.remembered_devices[0].preferred_volume, None);
     }
 }
