@@ -57,6 +57,16 @@ impl HomePodApp {
         icon_w: u32,
         icon_h: u32,
     ) -> Self {
+        Self::new_with_connect(cc, icon_rgba, icon_w, icon_h, None)
+    }
+
+    pub fn new_with_connect(
+        cc: &eframe::CreationContext<'_>,
+        icon_rgba: Vec<u8>,
+        icon_w: u32,
+        icon_h: u32,
+        initial_connect: Option<(String, u16)>,
+    ) -> Self {
         let mut config = AppConfig::load();
         config.start_with_windows = autostart::is_start_with_windows_enabled();
         apply_theme(&cc.egui_ctx, config.theme);
@@ -108,7 +118,7 @@ impl HomePodApp {
             ),
         );
 
-        Self {
+        let mut app = Self {
             config,
             discovery: DiscoveryManager::start(),
             pipeline: StreamingPipeline::new(),
@@ -131,7 +141,23 @@ impl HomePodApp {
             widener_width: 1.0,
             voice_ducking_enabled: false,
             auto_jitter: true,
+        };
+
+        if let Some((host, port)) = initial_connect {
+            match manual_device(&host, port, None) {
+                Ok(dev) => app.connect_device(dev),
+                Err(err) => {
+                    logging::record_event("WARN", format!("--connect target rejected: {err}"));
+                    app.manual_error = Some(err);
+                }
+            }
+        } else if app.config.auto_connect_on_launch {
+            if let Some(dev) = app.selected_device.clone() {
+                app.connect_device(dev);
+            }
         }
+
+        app
     }
 
     fn connect_device(&mut self, dev: DiscoveredDevice) {

@@ -71,6 +71,11 @@ pub fn parse_service_info(info: &ServiceInfo, is_raop: bool) -> Option<Discovere
         .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
         .unwrap_or(false);
 
+    let port = info.get_port();
+    if port == 0 {
+        return None;
+    }
+
     let features_raw = get_prop("ft").or_else(|| get_prop("features"));
     let capability = classify_capability(&model, features_raw.as_deref(), is_raop);
 
@@ -83,12 +88,14 @@ pub fn parse_service_info(info: &ServiceInfo, is_raop: bool) -> Option<Discovere
         },
         model,
         host: ip.to_string(),
-        port: info.get_port(),
+        port,
         requires_password,
         capability,
         is_manual: false,
     })
 }
+
+pub const MAX_DISCOVERED_DEVICES: usize = 128;
 
 pub fn classify_capability(
     model: &str,
@@ -185,7 +192,9 @@ impl DiscoveryManager {
                                                 if let Ok(mut guard) = map.lock() {
                                                     let key = dev.host.clone();
                                                     let should_replace = match guard.get(&key) {
-                                                        None => true,
+                                                        None => {
+                                                            guard.len() < MAX_DISCOVERED_DEVICES
+                                                        }
                                                         Some(_) => is_raop,
                                                     };
                                                     if should_replace {

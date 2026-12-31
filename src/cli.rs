@@ -3,6 +3,8 @@
 //! Supported flags:
 //! - `--connect <HOST[:PORT]>` : connect immediately to a speaker IP/hostname (default port 7000)
 //! - `--daemon`                : run without opening the main window (tray/headless mode)
+//! - `--minimized`             : start minimized to the system tray
+//! - `--lang <CODE>`           : set UI language code (e.g. `en`, `es`, `fr`, `de`, `ru`, `hi`, `zh-CN`, `ja`)
 //! - `--help` / `-h`           : print usage text
 
 /// Parsed command-line options.
@@ -10,10 +12,27 @@
 pub struct CliOptions {
     pub connect: Option<(String, u16)>,
     pub daemon: bool,
+    pub minimized: bool,
+    pub language: Option<String>,
     pub show_help: bool,
 }
 
 impl CliOptions {
+    pub const fn usage() -> &'static str {
+        "Usage: HomePodForWindows [OPTIONS]\n\
+         \n\
+         Options:\n\
+         \x20 --connect <HOST[:PORT]>  Connect immediately to a speaker IP/hostname (default port 7000; IPv6: [host]:port)\n\
+         \x20 --daemon                 Run minimized/headless in the system tray\n\
+         \x20 --minimized              Start minimized to the system tray\n\
+         \x20 --lang <CODE>            Set UI language (en, es, fr, de, ru, hi, zh-CN, ja)\n\
+         \x20 -h, --help               Print this help message"
+    }
+
+    pub fn starts_minimized(&self) -> bool {
+        self.daemon || self.minimized
+    }
+
     pub fn parse<I, S>(args: I) -> Result<Self, String>
     where
         I: IntoIterator<Item = S>,
@@ -24,7 +43,18 @@ impl CliOptions {
         while let Some(arg) = iter.next() {
             match arg.as_ref() {
                 "--daemon" => opts.daemon = true,
+                "--minimized" => opts.minimized = true,
                 "--help" | "-h" => opts.show_help = true,
+                "--lang" => {
+                    let code = iter
+                        .next()
+                        .ok_or_else(|| "missing value after --lang".to_string())?;
+                    let trimmed = code.as_ref().trim();
+                    if trimmed.is_empty() {
+                        return Err("empty value after --lang".to_string());
+                    }
+                    opts.language = Some(trimmed.to_string());
+                }
                 "--connect" => {
                     let target = iter
                         .next()
@@ -38,6 +68,22 @@ impl CliOptions {
     }
 }
 
+fn validate_host(host: &str) -> Result<String, String> {
+    if host.is_empty() {
+        return Err("empty host in --connect address".to_string());
+    }
+    if host.len() > 255 {
+        return Err("host name in --connect is too long (max 255 chars)".to_string());
+    }
+    if host
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '@'))
+    {
+        return Err("host in --connect contains invalid characters".to_string());
+    }
+    Ok(host.to_string())
+}
+
 fn parse_host_port(s: &str) -> Result<(String, u16), String> {
     let trimmed = s.trim();
     if trimmed.is_empty() {
@@ -47,29 +93,25 @@ fn parse_host_port(s: &str) -> Result<(String, u16), String> {
         let (host, after) = rest
             .split_once(']')
             .ok_or_else(|| "unclosed '[' in --connect IPv6 address".to_string())?;
-        if host.is_empty() {
-            return Err("empty host in --connect address".to_string());
-        }
+        let valid_host = validate_host(host)?;
         if after.is_empty() {
-            return Ok((host.to_string(), 7000));
+            return Ok((valid_host, 7000));
         }
         let port_str = after
             .strip_prefix(':')
             .ok_or_else(|| format!("invalid suffix in --connect address: {after}"))?;
         let port = parse_port(port_str)?;
-        return Ok((host.to_string(), port));
+        return Ok((valid_host, port));
     }
     if trimmed.parse::<std::net::IpAddr>().is_ok() {
-        return Ok((trimmed.to_string(), 7000));
+        return Ok((validate_host(trimmed)?, 7000));
     }
     if let Some((host, port_str)) = trimmed.rsplit_once(':') {
-        if host.is_empty() {
-            return Err("empty host in --connect address".to_string());
-        }
+        let valid_host = validate_host(host)?;
         let port = parse_port(port_str)?;
-        Ok((host.to_string(), port))
+        Ok((valid_host, port))
     } else {
-        Ok((trimmed.to_string(), 7000))
+        Ok((validate_host(trimmed)?, 7000))
     }
 }
 
@@ -88,10 +130,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_daemon_and_connect_flags() {
-        let opts = CliOptions::parse(["app", "--daemon", "--connect", "192.168.1.50:5000"])
-            .expect("parse ok");
+    fn parses_daemon_minimized_lang_and_connect_flags() {
+        let opts = CliOptions::parse([
+            "app",
+            "--daemon",
+            "--minimized",
+            "--lang",
+            "ja",
+            "--connect",
+            "192.168.1.50:5000",
+        ])
+        .expect("parse ok");
         assert!(opts.daemon);
+        assert!(opts.minimized);
+        assert!(opts.starts_minimized());
+        assert_eq!(opts.language.as_deref(), Some("ja"));
         assert_eq!(opts.connect, Some(("192.168.1.50".to_string(), 5000)));
     }
 
@@ -117,10 +170,13 @@ mod tests {
     #[test]
     fn rejects_invalid_connect_targets() {
         assert!(CliOptions::parse(["app", "--connect"]).is_err());
+        assert!(CliOptions::parse(["app", "--lang"]).is_err());
         assert!(CliOptions::parse(["app", "--connect", ":5000"]).is_err());
         assert!(CliOptions::parse(["app", "--connect", "[]:5000"]).is_err());
         assert!(CliOptions::parse(["app", "--connect", "[::1"]).is_err());
         assert!(CliOptions::parse(["app", "--connect", "[::1]:0"]).is_err());
         assert!(CliOptions::parse(["app", "--connect", "192.168.1.1:0"]).is_err());
+        assert!(CliOptions::parse(["app", "--connect", "192.168.1.1/evil:5000"]).is_err());
+        assert!(CliOptions::parse(["app", "--connect", "192.168.1.1\r\n:5000"]).is_err());
     }
 }

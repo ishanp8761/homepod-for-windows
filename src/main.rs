@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use homepod_for_windows::cli::CliOptions;
 use homepod_for_windows::config::AppConfig;
 use homepod_for_windows::i18n::Language;
 use homepod_for_windows::logging;
@@ -48,12 +49,22 @@ fn generate_app_icon() -> (Vec<u8>, u32, u32) {
 
 fn main() -> eframe::Result<()> {
     logging::init_tracing();
-    let (icon_rgba, icon_w, icon_h) = generate_app_icon();
-    let args: Vec<String> = std::env::args().collect();
-    let start_minimized = args.iter().any(|a| a == "--minimized" || a == "--daemon");
+    let cli = match CliOptions::parse(std::env::args()) {
+        Ok(opts) => opts,
+        Err(err) => {
+            eprintln!("Error: {err}\n\n{}", CliOptions::usage());
+            logging::record_event("WARN", format!("Ignored invalid CLI arguments: {err}"));
+            CliOptions::default()
+        }
+    };
 
-    if let Some(pos) = args.iter().position(|a| a == "--lang") {
-        if let Some(code) = args.get(pos + 1).and_then(|s| Language::from_code(s)) {
+    if cli.show_help {
+        println!("{}", CliOptions::usage());
+        return Ok(());
+    }
+
+    if let Some(ref lang_code) = cli.language {
+        if let Some(code) = Language::from_code(lang_code) {
             let mut cfg = AppConfig::load();
             if cfg.language != code {
                 cfg.language = code;
@@ -61,6 +72,10 @@ fn main() -> eframe::Result<()> {
             }
         }
     }
+
+    let (icon_rgba, icon_w, icon_h) = generate_app_icon();
+    let start_minimized = cli.starts_minimized();
+    let initial_connect = cli.connect;
 
     let viewport = egui::ViewportBuilder::default()
         .with_title("HomePod for Windows")
@@ -81,6 +96,14 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "HomePod for Windows",
         options,
-        Box::new(move |cc| Ok(Box::new(HomePodApp::new(cc, icon_rgba, icon_w, icon_h)))),
+        Box::new(move |cc| {
+            Ok(Box::new(HomePodApp::new_with_connect(
+                cc,
+                icon_rgba,
+                icon_w,
+                icon_h,
+                initial_connect,
+            )))
+        }),
     )
 }
