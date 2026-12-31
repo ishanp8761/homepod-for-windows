@@ -4,3 +4,4 @@
 
 - `./installer/linux/install.sh` でローカル導入、`build-deb.sh` で `.deb`、`build-appimage.sh` で `AppImage` を作成できます。
 - Config: `~/.config/HomePodForWindows/config.toml`
+- Debian/Ubuntu でソースからビルドするには GTK/X11 開発パッケージ（`libgtk-3-dev`, `libxdo-dev` など — `docs/LINUX.md` を参照）が必要です。Linux ビルドは `clippy -D warnings` で警告なしです。
