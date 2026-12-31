@@ -42,7 +42,7 @@ impl StereoResampler {
         out.reserve(expected_out * 2);
 
         if !self.has_history {
-            let first = [input[0], input[1]];
+            let first = [clean_sample(input[0]), clean_sample(input[1])];
             self.history = [first, first, first];
             self.has_history = true;
         }
@@ -53,7 +53,7 @@ impl StereoResampler {
                 self.history[h_idx]
             } else {
                 let u = (idx as usize).min(in_frames - 1);
-                [input[u * 2], input[u * 2 + 1]]
+                [clean_sample(input[u * 2]), clean_sample(input[u * 2 + 1])]
             }
         };
 
@@ -66,10 +66,22 @@ impl StereoResampler {
             let (p0, p1, p2, p3) = if i0 >= 1 && (i0 as usize) + 2 <= last_frame {
                 let base = (i0 as usize) - 1;
                 (
-                    [input[base * 2], input[base * 2 + 1]],
-                    [input[(base + 1) * 2], input[(base + 1) * 2 + 1]],
-                    [input[(base + 2) * 2], input[(base + 2) * 2 + 1]],
-                    [input[(base + 3) * 2], input[(base + 3) * 2 + 1]],
+                    [
+                        clean_sample(input[base * 2]),
+                        clean_sample(input[base * 2 + 1]),
+                    ],
+                    [
+                        clean_sample(input[(base + 1) * 2]),
+                        clean_sample(input[(base + 1) * 2 + 1]),
+                    ],
+                    [
+                        clean_sample(input[(base + 2) * 2]),
+                        clean_sample(input[(base + 2) * 2 + 1]),
+                    ],
+                    [
+                        clean_sample(input[(base + 3) * 2]),
+                        clean_sample(input[(base + 3) * 2 + 1]),
+                    ],
                 )
             } else {
                 (
@@ -94,14 +106,23 @@ impl StereoResampler {
         if in_frames >= 3 {
             for (k, slot) in self.history.iter_mut().enumerate() {
                 let f = in_frames - 3 + k;
-                *slot = [input[f * 2], input[f * 2 + 1]];
+                *slot = [clean_sample(input[f * 2]), clean_sample(input[f * 2 + 1])];
             }
         } else {
             for f in 0..in_frames {
                 self.history.rotate_left(1);
-                self.history[2] = [input[f * 2], input[f * 2 + 1]];
+                self.history[2] = [clean_sample(input[f * 2]), clean_sample(input[f * 2 + 1])];
             }
         }
+    }
+}
+
+#[inline]
+fn clean_sample(s: f32) -> f32 {
+    if s.is_finite() {
+        s
+    } else {
+        0.0
     }
 }
 
@@ -147,5 +168,15 @@ mod tests {
         // Verify amplitude stayed well within bounds
         let peak = out.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
         assert!((peak - 0.8).abs() < 0.05);
+    }
+
+    #[test]
+    fn non_finite_input_does_not_poison_resampler_history() {
+        let mut rs = StereoResampler::new(48_000, 44_100);
+        let mut out = Vec::new();
+        rs.process(&[f32::NAN, f32::INFINITY, 0.25, -0.25, 0.5, -0.5], &mut out);
+        assert!(out.iter().all(|s| s.is_finite()));
+        rs.process(&[0.5, -0.5, 0.5, -0.5, 0.5, -0.5], &mut out);
+        assert!(out.iter().all(|s| s.is_finite()));
     }
 }

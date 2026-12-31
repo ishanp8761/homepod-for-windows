@@ -5,7 +5,7 @@ use alac_encoder::{AlacEncoder, FormatDescription};
 pub struct AudioEncoder {
     codec: CodecPreference,
     input_desc: FormatDescription,
-    alac: AlacEncoder,
+    alac: Option<AlacEncoder>,
     pcm_bytes_scratch: Vec<u8>,
     max_alac_size: usize,
 }
@@ -14,18 +14,28 @@ impl AudioEncoder {
     pub fn new(codec: CodecPreference, sample_rate: u32) -> Self {
         let sr = sample_rate as f64;
         let input_desc = FormatDescription::pcm::<i16>(sr, STEREO_CHANNELS as u32);
-        let output_desc =
-            FormatDescription::alac(sr, RAOP_FRAMES_PER_PACKET as u32, STEREO_CHANNELS as u32);
-        let max_alac_size = output_desc.max_packet_size().max(4096);
-        let alac = AlacEncoder::new(&output_desc);
+        let (alac, pcm_bytes_scratch, max_alac_size) = match codec {
+            CodecPreference::Alac => {
+                let output_desc = FormatDescription::alac(
+                    sr,
+                    RAOP_FRAMES_PER_PACKET as u32,
+                    STEREO_CHANNELS as u32,
+                );
+                let max_alac_size = output_desc.max_packet_size().max(4096);
+                let alac = AlacEncoder::new(&output_desc);
+                let scratch = Vec::with_capacity(
+                    RAOP_FRAMES_PER_PACKET * STEREO_CHANNELS * std::mem::size_of::<i16>(),
+                );
+                (Some(alac), scratch, max_alac_size)
+            }
+            CodecPreference::PcmL16 => (None, Vec::new(), 0),
+        };
 
         Self {
             codec,
             input_desc,
             alac,
-            pcm_bytes_scratch: Vec::with_capacity(
-                RAOP_FRAMES_PER_PACKET * STEREO_CHANNELS * std::mem::size_of::<i16>(),
-            ),
+            pcm_bytes_scratch,
             max_alac_size,
         }
     }
@@ -36,18 +46,24 @@ impl AudioEncoder {
             CodecPreference::Alac => {
                 self.pcm_bytes_scratch.clear();
                 self.pcm_bytes_scratch.reserve(stereo_i16.len() * 2);
-                self.pcm_bytes_scratch
-                    .extend(stereo_i16.iter().flat_map(|s| s.to_ne_bytes()));
+                for &sample in stereo_i16 {
+                    self.pcm_bytes_scratch
+                        .extend_from_slice(&sample.to_ne_bytes());
+                }
                 out.resize(self.max_alac_size, 0);
                 let encoded_len = self
                     .alac
-                    .encode(&self.input_desc, &self.pcm_bytes_scratch, out);
+                    .as_mut()
+                    .map(|enc| enc.encode(&self.input_desc, &self.pcm_bytes_scratch, out))
+                    .unwrap_or(0);
                 out.truncate(encoded_len);
                 encoded_len
             }
             CodecPreference::PcmL16 => {
                 out.reserve(stereo_i16.len() * 2);
-                out.extend(stereo_i16.iter().flat_map(|s| s.to_be_bytes()));
+                for &sample in stereo_i16 {
+                    out.extend_from_slice(&sample.to_be_bytes());
+                }
                 out.len()
             }
         }

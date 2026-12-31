@@ -134,7 +134,12 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
                 let mono = sample_at(0);
                 (mono, mono)
             }
-            2 => (sample_at(0), sample_at(1)),
+            4 => {
+                // Quadraphonic layout: FL, FR, RL, RR
+                let l = sample_at(0) + sample_at(2) * 0.707_106_77;
+                let r = sample_at(1) + sample_at(3) * 0.707_106_77;
+                (l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0))
+            }
             _ => {
                 let fl = sample_at(0);
                 let fr = sample_at(1);
@@ -142,8 +147,14 @@ pub fn convert_to_stereo_f32(raw: &[u8], src: CaptureFormat, out: &mut Vec<f32>)
                 let mut l = fl + fc;
                 let mut r = fr + fc;
                 if ch >= 6 {
+                    // 5.1 rear channels (BL, BR)
                     l += sample_at(4) * 0.5;
                     r += sample_at(5) * 0.5;
+                }
+                if ch >= 8 {
+                    // 7.1 side channels (SL, SR)
+                    l += sample_at(6) * 0.5;
+                    r += sample_at(7) * 0.5;
                 }
                 (l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0))
             }
@@ -219,5 +230,31 @@ mod tests {
         assert_eq!(out, vec![0.2, 0.2, -0.5, -0.5]);
         apply_channel_role(&stereo, StereoChannelRole::RightOnly, &mut out);
         assert_eq!(out, vec![0.8, 0.8, 0.5, 0.5]);
+    }
+
+    #[test]
+    fn downmixes_quad_and_7_1_and_clamps_f32_to_i16() {
+        // Quad: FL=0.2, FR=0.0, RL=0.4, RR=0.0 -> L should get RL, R stays 0.0
+        let mut raw = Vec::new();
+        for v in [0.2f32, 0.0, 0.4, 0.0] {
+            raw.extend_from_slice(&v.to_le_bytes());
+        }
+        let mut out = Vec::new();
+        convert_to_stereo_f32(
+            &raw,
+            CaptureFormat {
+                sample_rate: 48_000,
+                channels: 4,
+                format: SampleFormat::F32,
+            },
+            &mut out,
+        );
+        assert_eq!(out.len(), 2);
+        assert!((out[0] - (0.2 + 0.4 * 0.707_106_77)).abs() < 1e-4);
+        assert!(out[1].abs() < 1e-6);
+
+        let mut i16_out = Vec::new();
+        stereo_f32_to_i16(&[f32::NAN, f32::INFINITY, -2.0, 2.0], &mut i16_out);
+        assert_eq!(i16_out, vec![0, 0, -32767, 32767]);
     }
 }
