@@ -67,11 +67,14 @@ impl StereoWidener {
         }
         let width = self.width;
         let cf = self.crossfeed;
+        if (width - 1.0).abs() < 1e-6 && cf.abs() < 1e-6 {
+            return;
+        }
         let dry = 1.0 - cf;
 
         for frame in samples.chunks_exact_mut(2) {
-            let l = frame[0];
-            let r = frame[1];
+            let l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+            let r = if frame[1].is_finite() { frame[1] } else { 0.0 };
 
             // Optional lightweight crossfeed
             let xl = l * dry + r * cf;
@@ -110,5 +113,16 @@ mod tests {
         w.process_interleaved_stereo(&mut buf);
         assert!((buf[0] - orig[0]).abs() < 1e-6);
         assert!((buf[1] - orig[1]).abs() < 1e-6);
+    }
+
+    #[test]
+    fn widener_sanitizes_non_finite_samples() {
+        let mut w = StereoWidener::new(1.5, 0.1);
+        w.set_enabled(true);
+        let mut buf = [f32::NAN, f32::INFINITY, 0.4, -0.4];
+        w.process_interleaved_stereo(&mut buf);
+        assert!(buf.iter().all(|s| s.is_finite()));
+        assert_eq!(buf[0], 0.0);
+        assert_eq!(buf[1], 0.0);
     }
 }
