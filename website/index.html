@@ -526,6 +526,41 @@
       const exeLabel = document.getElementById("download-label");
       const zipBtn = document.getElementById("download-zip");
       const pill = document.getElementById("version-pill");
+      const ALLOWED_HOSTS = new Set([
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ]);
+
+      function safeHttpsUrl(raw, allowedHosts) {
+        if (typeof raw !== "string") return null;
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== "https:") return null;
+          if (allowedHosts && !allowedHosts.has(parsed.hostname)) return null;
+          return parsed.href;
+        } catch {
+          return null;
+        }
+      }
+
+      function createExternalLink(href, label) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = label;
+        return a;
+      }
+
+      function renderMetaNodes(nodes) {
+        const fragment = document.createDocumentFragment();
+        nodes.forEach((node, idx) => {
+          if (idx > 0) fragment.appendChild(document.createTextNode(" · "));
+          fragment.appendChild(typeof node === "string" ? document.createTextNode(node) : node);
+        });
+        metaEl.replaceChildren(fragment);
+      }
 
       async function fetchLatestRelease() {
         const latest = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
@@ -543,17 +578,18 @@
 
       try {
         const data = await fetchLatestRelease();
-        const tag = data.tag_name || "";
+        const tag = typeof data.tag_name === "string" ? data.tag_name : "";
         const assets = Array.isArray(data.assets) ? data.assets : [];
-        const exe = assets.find(a => a.name.toLowerCase().endsWith(".exe"));
-        const zip = assets.find(a => a.name.toLowerCase().endsWith(".zip"));
+        const exe = assets.find(a => typeof a.name === "string" && a.name.toLowerCase().endsWith(".exe"));
+        const zip = assets.find(a => typeof a.name === "string" && a.name.toLowerCase().endsWith(".zip"));
         const sums = assets.find(a => a.name === "SHA256SUMS.txt");
 
         if (tag) pill.textContent = `Latest ${tag} · Actively Maintained · v2 Coming Soon`;
-        if (exe) {
-          exeBtn.href = exe.browser_download_url;
+        const exeUrl = exe ? safeHttpsUrl(exe.browser_download_url, ALLOWED_HOSTS) : null;
+        if (exe && exeUrl) {
+          exeBtn.href = exeUrl;
           exeBtn.setAttribute("download", exe.name);
-          const mb = (exe.size / (1024 * 1024)).toFixed(1);
+          const mb = (Number(exe.size || 0) / (1024 * 1024)).toFixed(1);
           const readyText = `Download ${tag} (.exe · ${mb} MB)`;
           exeLabel.textContent = readyText;
           exeBtn.addEventListener("click", () => {
@@ -561,19 +597,26 @@
             setTimeout(() => { exeLabel.textContent = readyText; }, 3500);
           });
         }
-        if (zip) {
-          zipBtn.href = zip.browser_download_url;
+        const zipUrl = zip ? safeHttpsUrl(zip.browser_download_url, ALLOWED_HOSTS) : null;
+        if (zip && zipUrl) {
+          zipBtn.href = zipUrl;
           zipBtn.setAttribute("download", zip.name);
           zipBtn.textContent = "Download Portable ZIP";
         }
         const parts = [];
         if (tag) parts.push(`Windows 10/11 (x86_64) · ${tag}`);
-        if (sums) parts.push(`<a href="${sums.browser_download_url}" target="_blank" rel="noopener">SHA256SUMS.txt</a>`);
-        parts.push(`<a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>`);
-        parts.push(`<a href="${data.html_url}" target="_blank" rel="noopener">Release notes</a>`);
-        metaEl.innerHTML = parts.join(" · ");
+        const sumsUrl = sums ? safeHttpsUrl(sums.browser_download_url, ALLOWED_HOSTS) : null;
+        if (sumsUrl) parts.push(createExternalLink(sumsUrl, "SHA256SUMS.txt"));
+        parts.push(createExternalLink("https://www.virustotal.com/gui/home/upload", "VirusTotal"));
+        const notesUrl = safeHttpsUrl(data.html_url, ALLOWED_HOSTS);
+        if (notesUrl) parts.push(createExternalLink(notesUrl, "Release notes"));
+        renderMetaNodes(parts);
       } catch {
-        metaEl.innerHTML = `Downloads hosted on <a href="https://github.com/${repo}/releases" target="_blank" rel="noopener">GitHub Releases</a> · Windows 10/11 (x86_64)`;
+        const fallback = document.createDocumentFragment();
+        fallback.appendChild(document.createTextNode("Downloads hosted on "));
+        fallback.appendChild(createExternalLink(`https://github.com/${repo}/releases`, "GitHub Releases"));
+        fallback.appendChild(document.createTextNode(" · Windows 10/11 (x86_64)"));
+        metaEl.replaceChildren(fallback);
       }
     })();
   </script>
