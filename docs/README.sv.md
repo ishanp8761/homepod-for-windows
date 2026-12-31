@@ -29,3 +29,5 @@ MIT-licens — se [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **IPv6-stöd**: hakparentes- (`[::1]:5000`) och direkta IPv6-adresser i `--connect` samt RAOP/RTSP-URI:er.
 - **Stabilare DSP & återanslutning**: skydd mot `NaN`/`Inf`-samplingar i EQ, DRC och auto-standby, direkt aktivering av Voice Ducking, bibehållna DSP-inställningar vid återanslutning/högtalarbyte och live `jitter_ms`.
 - **Bättre loggar & upptäckt**: UTC-tidsstämplar bevaras vid IPv6-maskering, strikt `RTSP/1.0`/`1.1`-kontroll och punkter i mDNS-högtalarnamn bevaras.
+- **Prestanda & lägre latens**: sammanhängande `memcpy` i ringbufferten, sammanslagning av snabba volymändringar utan hack, rensning av startfördröjning, denormal-fri DSP/DRC, återanvända retransmit-buffertar, RTP-timing-svar (`0x52`/`0x53`) och live `retransmits`-räknare.
+- **Säkerhet & funktioner**: gränser för HAP TLV8 och mDNS (128 enheter), volatil nollställning av hemligheter (`write_volatile`), validerade autostart-/brandväggssökvägar, säker Windows COM (`RPC_E_CHANGED_MODE`), fullständig CLI (`--connect`, `--minimized`, `--lang`, `--help`), auto-anslutning vid start och XSS-säker webbplats.
