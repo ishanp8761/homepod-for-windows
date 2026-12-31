@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Bahasa Indonesia)
 
-Aplikasi Windows gratis sumber terbuka (`HomePodForWindows.exe`) dalam Rust murni untuk streaming audio PC lewat Wi-Fi ke speaker AirPlay/RAOP. Tanpa cloud, telemetri, atau software tambahan.
+> **Language / Indonesian:** `id` · [English (HomePod for Windows)](../README.md) · [README](README.id.md)
 
-🌐 **[Situs Web & Unduhan](https://ishanp8761.github.io/homepod-for-windows/)**
+## Ringkasan
 
-> **Penafian:** "Apple", "HomePod", dan "AirPlay" adalah merek dagang Apple Inc. Proyek independen.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Mulai Cepat
-1. Unduh `HomePodForWindows.exe` dari [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Jalankan di jaringan Wi-Fi yang sama dengan speaker Anda.
-3. Pilih speaker di **Speakers** lalu klik **Connect**.
 
-## Kompatibilitas (`v1.5.0`)
-- **Didukung:** Shairport Sync, AirPort Express, OwnTone, dan speaker AirPlay 1 (RAOP).
-- **Terbatas:** Apple HomePod (OS 14–18+) dapat menolak RAOP dengan `403 Forbidden` (arsitektur ganda AirPlay 2 + 1 dengan fallback otomatis).
-- **Fitur:** pemulihan sleep/wake, perutean audio per aplikasi, dan sinkronisasi volume/tombol media.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Lisensi
-Lisensi MIT — lihat [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Fitur Baru (v1.5.0+)
 
-## Fitur Baru (DSP, Sinkronisasi & Otomatisasi)
-- **DSP real-time tanpa alokasi**: EQ biquad 5-band, keseimbangan L/R, Mode Malam (DRC), dan pelebaran stereo Mid/Side.
-- **Smart Voice Ducking**: menurunkan volume musik secara halus saat panggilan Zoom, Teams, atau Discord aktif.
-- **Buffer jitter Wi-Fi adaptif (100–3000 ms)** dan konstanta port PTP (UDP 319/320).
-- **Auto-reconnect mandiri & auto-standby** (setelah 30 detik hening), parser DACP, dan opsi CLI (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Perbaikan Bug & Pemeliharaan (2026-12-30)
-- **Dukungan IPv6**: alamat IPv6 bertanda kurung siku (`[::1]:5000`) maupun langsung di `--connect` serta URI RAOP/RTSP.
-- **DSP & Reconnect lebih stabil**: perlindungan terhadap sampel `NaN`/`Inf` pada EQ, DRC, dan deteksi hening, aktivasi instan Voice Ducking, pengaturan DSP tetap aktif saat reconnect/ganti speaker, dan statistik `jitter_ms` langsung.
-- **Log & penemuan lebih akurat**: cap waktu UTC tetap utuh saat menyensor IPv6 di log, validasi ketat `RTSP/1.0`/`1.1`, dan nama speaker mDNS bertitik tetap terjaga.
-- **Performa & latensi lebih rendah**: salinan blok `memcpy` di ring buffer, penggabungan perubahan volume cepat tanpa tersendat, pembersihan antrean awal, DSP/DRC bebas denormal, penggunaan ulang slot retransmit, respons RTP timing (`0x52`/`0x53`), dan statistik `retransmits` langsung.
-- **Keamanan & fitur**: batas aman HAP TLV8 & mDNS (128 perangkat), penghapusan rahasia volatil (`write_volatile`), validasi jalur autostart/firewall, penanganan COM Windows (`RPC_E_CHANGED_MODE`), CLI lengkap (`--connect`, `--minimized`, `--lang`, `--help`), auto-connect saat mulai, serta situs web aman dari XSS.
+## Privasi & Keamanan
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Bahasa Indonesia Documentation Index
+
+[LINUX](LINUX.id.md) · [FAQ](FAQ.id.md) · [GETTING_STARTED](GETTING_STARTED.id.md) · [SHOWCASE](SHOWCASE.id.md) · [ROADMAP](ROADMAP.id.md) · [SECURITY](SECURITY.id.md) · [PRIVACY](PRIVACY.id.md) · [TERMS](TERMS.id.md) · [CONTRIBUTING](CONTRIBUTING.id.md) · [CHANGELOG](CHANGELOG.id.md) · [LINUX_INSTALLER](LINUX_INSTALLER.id.md) · [WINGET](WINGET.id.md)
