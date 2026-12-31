@@ -55,10 +55,16 @@ pub struct TlvItem {
     pub value: Vec<u8>,
 }
 
+pub const MAX_TLV8_BYTES: usize = 64 * 1024;
+pub const MAX_TLV8_ITEMS: usize = 128;
+pub const MAX_TLV8_VALUE_BYTES: usize = 16 * 1024;
+
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum HapError {
     #[error("truncated TLV8 item header or value")]
     TruncatedTlv,
+    #[error("TLV8 payload exceeds safe bounds")]
+    LimitExceeded,
     #[error("pairing rejected by accessory with HAP error code {0}")]
     AccessoryRejected(u8),
 }
@@ -66,7 +72,18 @@ pub enum HapError {
 /// Encodes TLV8 items, automatically splitting values longer than 255 bytes
 /// into consecutive fragments sharing the same tag per the HAP specification.
 pub fn encode_tlv8(items: &[TlvItem]) -> Vec<u8> {
-    let mut out = Vec::new();
+    let cap: usize = items
+        .iter()
+        .map(|item| {
+            if item.value.is_empty() {
+                2
+            } else {
+                let chunks = item.value.len().div_ceil(255);
+                item.value.len().saturating_add(chunks.saturating_mul(2))
+            }
+        })
+        .sum();
+    let mut out = Vec::with_capacity(cap);
     for item in items {
         if item.value.is_empty() {
             out.push(item.tag);
@@ -82,8 +99,12 @@ pub fn encode_tlv8(items: &[TlvItem]) -> Vec<u8> {
     out
 }
 
-/// Decodes TLV8 bytes, coalescing consecutive fragments with the same tag.
+/// Decodes TLV8 bytes, coalescing consecutive fragments with the same tag
+/// while enforcing strict size and item-count limits.
 pub fn decode_tlv8(input: &[u8]) -> Result<Vec<TlvItem>, HapError> {
+    if input.len() > MAX_TLV8_BYTES {
+        return Err(HapError::LimitExceeded);
+    }
     let mut items: Vec<TlvItem> = Vec::new();
     let mut i = 0;
     while i < input.len() {
@@ -101,9 +122,15 @@ pub fn decode_tlv8(input: &[u8]) -> Result<Vec<TlvItem>, HapError> {
 
         if let Some(last) = items.last_mut() {
             if last.tag == tag {
+                if last.value.len().saturating_add(slice.len()) > MAX_TLV8_VALUE_BYTES {
+                    return Err(HapError::LimitExceeded);
+                }
                 last.value.extend_from_slice(slice);
                 continue;
             }
+        }
+        if items.len() >= MAX_TLV8_ITEMS {
+            return Err(HapError::LimitExceeded);
         }
         items.push(TlvItem {
             tag,
@@ -144,6 +171,25 @@ mod tests {
             Err(HapError::TruncatedTlv)
         );
         assert_eq!(decode_tlv8(&[0x06]), Err(HapError::TruncatedTlv));
+    }
+
+    #[test]
+    fn tlv8_rejects_oversized_payloads_and_too_many_items() {
+        let oversized = vec![0u8; MAX_TLV8_BYTES + 1];
+        assert_eq!(decode_tlv8(&oversized), Err(HapError::LimitExceeded));
+
+        let mut many_items = Vec::with_capacity((MAX_TLV8_ITEMS + 2) * 2);
+        for idx in 0..=MAX_TLV8_ITEMS {
+            many_items.push((idx % 2) as u8);
+            many_items.push(0);
+        }
+        assert_eq!(decode_tlv8(&many_items), Err(HapError::LimitExceeded));
+
+        let huge_value = encode_tlv8(&[TlvItem {
+            tag: TlvType::PublicKey as u8,
+            value: vec![0x55; MAX_TLV8_VALUE_BYTES + 1],
+        }]);
+        assert_eq!(decode_tlv8(&huge_value), Err(HapError::LimitExceeded));
     }
 }
 // Follows HAP TLV8 fragmentation rules (255-byte chunks per frame).
