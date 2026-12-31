@@ -22,6 +22,16 @@ fn target_name(device_id: &str) -> Result<String, CredentialError> {
     Ok(format!("{CREDENTIAL_PREFIX}{clean}"))
 }
 
+fn zeroize_bytes(buf: &mut [u8]) {
+    for byte in buf.iter_mut() {
+        // SAFETY: `byte` is a valid, uniquely borrowed mutable reference.
+        unsafe {
+            std::ptr::write_volatile(byte, 0);
+        }
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+}
+
 #[cfg(target_os = "windows")]
 pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialError> {
     use windows::core::PWSTR;
@@ -61,14 +71,16 @@ pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialErro
     };
 
     let res = unsafe { CredWriteW(&cred, 0) };
-    blob.fill(0);
+    zeroize_bytes(&mut blob);
     res.map_err(|e| CredentialError::Platform(e.to_string()))?;
     Ok(())
 }
 
 #[cfg(not(target_os = "windows"))]
-pub fn store_secret(device_id: &str, _secret: &[u8]) -> Result<(), CredentialError> {
+pub fn store_secret(device_id: &str, secret: &[u8]) -> Result<(), CredentialError> {
     let _ = target_name(device_id)?;
+    let mut copy = secret.to_vec();
+    zeroize_bytes(&mut copy);
     Err(CredentialError::UnsupportedPlatform)
 }
 
