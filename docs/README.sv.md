@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Svenska)
 
-Gratis open-source Windows-app (`HomePodForWindows.exe`) i ren Rust för att strömma PC-ljud via Wi-Fi till AirPlay/RAOP-högtalare. Inget moln, ingen telemetri, inga extra program.
+> **Language / Swedish:** `sv` · [English (HomePod for Windows)](../README.md) · [README](README.sv.md)
 
-🌐 **[Webbplats & Nedladdning](https://ishanp8761.github.io/homepod-for-windows/)**
+## Översikt
 
-> **Ansvarsfriskrivning:** "Apple", "HomePod" och "AirPlay" är varumärken som tillhör Apple Inc. Oberoende projekt.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Snabbstart
-1. Ladda ner `HomePodForWindows.exe` från [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Kör den på samma Wi-Fi-nätverk som högtalaren.
-3. Välj högtalare under **Speakers** och klicka på **Connect**.
 
-## Kompatibilitet (`v1.5.0`)
-- **Stöds:** Shairport Sync, AirPort Express, OwnTone och AirPlay 1 (RAOP)-högtalare.
-- **Begränsat:** Apple HomePod (OS 14–18+) kan avvisa RAOP med `403 Forbidden` (dubbel AirPlay 2 + 1 med automatisk fallback).
-- **Funktioner:** återställning efter vila, app-ljuddirigering och synkning av volym/mediatangenter.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Licens
-MIT-licens — se [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Nya funktioner (v1.5.0+)
 
-## Nya funktioner (DSP, synk & automatisering)
-- **Realtids-DSP utan allokeringar**: 5-bands biquad-EQ, L/R-balans, Nattläge (DRC) och Mid/Side-stereobreddning.
-- **Smart Voice Ducking**: sänker musiken mjukt under Zoom-, Teams- eller Discord-samtal.
-- **Adaptiv Wi-Fi-jitterbuffert (100–3000 ms)** och PTP-portkonstanter (UDP 319/320).
-- **Självläkande auto-återanslutning & auto-standby** (efter 30 s tystnad), DACP-parser och CLI-flaggor (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Buggfixar & underhåll (2026-12-30)
-- **IPv6-stöd**: hakparentes- (`[::1]:5000`) och direkta IPv6-adresser i `--connect` samt RAOP/RTSP-URI:er.
-- **Stabilare DSP & återanslutning**: skydd mot `NaN`/`Inf`-samplingar i EQ, DRC och auto-standby, direkt aktivering av Voice Ducking, bibehållna DSP-inställningar vid återanslutning/högtalarbyte och live `jitter_ms`.
-- **Bättre loggar & upptäckt**: UTC-tidsstämplar bevaras vid IPv6-maskering, strikt `RTSP/1.0`/`1.1`-kontroll och punkter i mDNS-högtalarnamn bevaras.
-- **Prestanda & lägre latens**: sammanhängande `memcpy` i ringbufferten, sammanslagning av snabba volymändringar utan hack, rensning av startfördröjning, denormal-fri DSP/DRC, återanvända retransmit-buffertar, RTP-timing-svar (`0x52`/`0x53`) och live `retransmits`-räknare.
-- **Säkerhet & funktioner**: gränser för HAP TLV8 och mDNS (128 enheter), volatil nollställning av hemligheter (`write_volatile`), validerade autostart-/brandväggssökvägar, säker Windows COM (`RPC_E_CHANGED_MODE`), fullständig CLI (`--connect`, `--minimized`, `--lang`, `--help`), auto-anslutning vid start och XSS-säker webbplats.
+## Integritet & säkerhet
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Svenska Documentation Index
+
+[LINUX](LINUX.sv.md) · [FAQ](FAQ.sv.md) · [GETTING_STARTED](GETTING_STARTED.sv.md) · [SHOWCASE](SHOWCASE.sv.md) · [ROADMAP](ROADMAP.sv.md) · [SECURITY](SECURITY.sv.md) · [PRIVACY](PRIVACY.sv.md) · [TERMS](TERMS.sv.md) · [CONTRIBUTING](CONTRIBUTING.sv.md) · [CHANGELOG](CHANGELOG.sv.md) · [LINUX_INSTALLER](LINUX_INSTALLER.sv.md) · [WINGET](WINGET.sv.md)
