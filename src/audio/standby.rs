@@ -42,7 +42,8 @@ impl SilenceDetector {
         let timeout_samples = timeout
             .as_secs()
             .saturating_mul(sr)
-            .saturating_add((timeout.subsec_millis() as u64).saturating_mul(sr) / 1000);
+            .saturating_add((timeout.subsec_millis() as u64).saturating_mul(sr) / 1000)
+            .max(1);
         Self {
             threshold_rms: if threshold_rms.is_finite() && threshold_rms >= 0.0 {
                 threshold_rms
