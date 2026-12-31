@@ -44,6 +44,11 @@ impl StereoPairRoute {
             offset_ms: 0,
         }
     }
+
+    pub fn with_offset_ms(mut self, offset_ms: i32) -> Self {
+        self.offset_ms = offset_ms.clamp(-500, 500);
+        self
+    }
 }
 
 /// AirPlay 2 multi-room / stereo-pair group descriptor used in `SETUP` / `RECORD` / `SETPEERS`.
@@ -81,6 +86,13 @@ impl ClockSyncState {
         self.offset_ns = self.offset_ns.saturating_add(delta / 2);
     }
 
+    pub fn update_drift_ppm(&mut self, measured_ppm: f64) {
+        if measured_ppm.is_finite() {
+            let clamped = measured_ppm.clamp(-500.0, 500.0);
+            self.drift_ppm = self.drift_ppm * 0.75 + clamped * 0.25;
+        }
+    }
+
     pub fn offset_ms(&self) -> f64 {
         self.offset_ns as f64 / 1_000_000.0
     }
@@ -97,9 +109,17 @@ mod tests {
     }
 
     #[test]
-    fn stereo_pair_route_initializes_with_zero_offset() {
+    fn stereo_pair_route_initializes_with_zero_offset_and_clamps() {
         let route = StereoPairRoute::new("192.168.1.50", 5000, StereoChannelRole::LeftOnly);
         assert_eq!(route.role, StereoChannelRole::LeftOnly);
         assert_eq!(route.offset_ms, 0);
+        let bounded = route.with_offset_ms(9_999);
+        assert_eq!(bounded.offset_ms, 500);
+
+        let mut clock = ClockSyncState::default();
+        clock.update_drift_ppm(f64::NAN);
+        assert_eq!(clock.drift_ppm, 0.0);
+        clock.update_drift_ppm(40.0);
+        assert!((clock.drift_ppm - 10.0).abs() < 1e-6);
     }
 }
