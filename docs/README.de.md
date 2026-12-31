@@ -24,3 +24,8 @@ MIT-Lizenz — siehe [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Intelligentes Voice-Ducking**: senkt die Musik bei aktiven Zoom-, Teams- oder Discord-Gesprächen sanft ab.
 - **Adaptiver WLAN-Jitter-Puffer (100–3000 ms)** und IEEE-1588-PTP-Portkonstanten (UDP 319/320).
 - **Selbstheilendes Auto-Reconnect & Auto-Standby** (nach 30 s Stille), DACP-Parser und CLI-Flags (`--connect`, `--daemon`).
+
+### Fehlerbehebungen & Wartung (2026-12-30)
+- **IPv6-Unterstützung**: geklammerte (`[::1]:5000`) und direkte IPv6-Adressen in `--connect` sowie in RAOP-/RTSP-URIs.
+- **Stabileres DSP & Reconnect**: Schutz von EQ, Nachtmodus (DRC) und Auto-Standby vor `NaN`/`Inf`-Samples, sofortiges Greifen von Voice-Ducking, Erhalt aktiver DSP-Einstellungen bei Reconnects/Lautsprecherwechsel und Live-Anzeige von `jitter_ms`.
+- **Saubere Logs & Discovery**: UTC-Zeitstempel bleiben bei der IPv6-Anonymisierung erhalten, strikte `RTSP/1.0`/`1.1`-Prüfung und Erhalt von Punkten in mDNS-Lautsprechernamen.
