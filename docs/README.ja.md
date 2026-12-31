@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (日本語)
 
-Wi-Fi 経由で Windows PC の音声を AirPlay/RAOP スピーカーに送信する、純 Rust 製の無料オープンソースアプリ（`HomePodForWindows.exe`）。クラウド・テレメトリ・追加ソフト不要。
+> **Language / Japanese:** `ja` · [English (HomePod for Windows)](../README.md) · [README](README.ja.md)
 
-🌐 **[公式サイト・ダウンロード](https://ishanp8761.github.io/homepod-for-windows/)**
+## 概要
 
-> **免責事項：**「Apple」「HomePod」「AirPlay」は Apple Inc. の商標です。本プロジェクトは独立したオープンソースです。
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## クイックスタート
-1. [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) から `HomePodForWindows.exe` をダウンロードします。
-2. スピーカーと同じ Wi-Fi で起動します。
-3. **Speakers** でスピーカーを選び、**Connect** をクリックします。
 
-## 互換性 (`v1.5.0`)
-- **対応：** Shairport Sync、AirPort Express、OwnTone、AirPlay 1 (RAOP) スピーカー。
-- **制限あり：** Apple HomePod (OS 14–18+) は `403 Forbidden` で拒否する場合があります（自動フォールバック付きデュアル AirPlay 2 + 1）。
-- **機能：** スリープ復帰リカバリー、アプリ別音声ルーティング、音量・メディアキー同期。
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## ライセンス
-MIT ライセンス — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## 新機能 (v1.5.0+)
 
-## 新機能（DSP・同期・自動化）
-- **ゼロアロケーション・リアルタイム DSP**: 5バンド Biquad EQ、L/R バランス、ナイトモード（DRC）、Mid/Side ステレオ拡張。
-- **スマートボイスダッキング**: Zoom / Teams / Discord の通話中に音量を自動でスムーズに下げます。
-- **アダプティブ Wi-Fi ジッターバッファ（100–3000 ms）** および PTP ポート定数（UDP 319/320）。
-- **自己回復オート再接続・オートスタンバイ**（30秒無音で自動待機）、DACP パーサー、CLI フラグ（`--connect`, `--daemon`）。
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### バグ修正・メンテナンス (2026-12-30)
-- **IPv6 対応**: `--connect` および RAOP/RTSP URI でブラケット付き（`[::1]:5000`）および生 IPv6 アドレスに対応。
-- **DSP・再接続の安定化**: EQ・ナイトモード DRC・自動スタンバイの `NaN`/`Inf` 保護、ボイスダッキングの即時反映、再接続やスピーカー切替時の DSP 設定保持、`jitter_ms` のリアルタイム表示。
-- **ログ・検出精度の向上**: IPv6 マスク時の UTC タイムスタンプ保持、`RTSP/1.0`/`1.1` の厳密検証、ドットを含む mDNS スピーカー名の維持。
-- **高速化・低遅延**: リングバッファの一括 `memcpy` 転送、急な音量変更の集約による音切れ防止、接続直後の滞留クリア、非正規化数フラッシュ対応 DSP/DRC、再送バッファ再利用、RTP タイミング応答（`0x52`/`0x53`）、リアルタイム `retransmits` 表示。
-- **セキュリティ・機能強化**: HAP TLV8・mDNS（最大128台）の上限保護、揮発性メモリ消去（`write_volatile`）、自動起動・ファイアウォール経路検証、Windows COM（`RPC_E_CHANGED_MODE`）対応、完全 CLI（`--connect`, `--minimized`, `--lang`, `--help`）、起動時自動接続、XSS 対策済みサイト。
+## プライバシーとセキュリティ
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## 日本語 Documentation Index
+
+[LINUX](LINUX.ja.md) · [FAQ](FAQ.ja.md) · [GETTING_STARTED](GETTING_STARTED.ja.md) · [SHOWCASE](SHOWCASE.ja.md) · [ROADMAP](ROADMAP.ja.md) · [SECURITY](SECURITY.ja.md) · [PRIVACY](PRIVACY.ja.md) · [TERMS](TERMS.ja.md) · [CONTRIBUTING](CONTRIBUTING.ja.md) · [CHANGELOG](CHANGELOG.ja.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ja.md) · [WINGET](WINGET.ja.md)
