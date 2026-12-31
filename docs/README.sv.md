@@ -24,3 +24,8 @@ MIT-licens — se [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Smart Voice Ducking**: sänker musiken mjukt under Zoom-, Teams- eller Discord-samtal.
 - **Adaptiv Wi-Fi-jitterbuffert (100–3000 ms)** och PTP-portkonstanter (UDP 319/320).
 - **Självläkande auto-återanslutning & auto-standby** (efter 30 s tystnad), DACP-parser och CLI-flaggor (`--connect`, `--daemon`).
+
+### Buggfixar & underhåll (2026-12-30)
+- **IPv6-stöd**: hakparentes- (`[::1]:5000`) och direkta IPv6-adresser i `--connect` samt RAOP/RTSP-URI:er.
+- **Stabilare DSP & återanslutning**: skydd mot `NaN`/`Inf`-samplingar i EQ, DRC och auto-standby, direkt aktivering av Voice Ducking, bibehållna DSP-inställningar vid återanslutning/högtalarbyte och live `jitter_ms`.
+- **Bättre loggar & upptäckt**: UTC-tidsstämplar bevaras vid IPv6-maskering, strikt `RTSP/1.0`/`1.1`-kontroll och punkter i mDNS-högtalarnamn bevaras.
