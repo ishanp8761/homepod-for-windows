@@ -16,6 +16,19 @@ pub struct AudioProfile {
 }
 
 impl AudioProfile {
+    /// "Flat / Studio" transparent preset with DSP disabled for bit-faithful playback.
+    pub fn flat_studio() -> Self {
+        Self {
+            name: "Flat / Studio".into(),
+            latency_ms: 1000,
+            eq_enabled: false,
+            eq_gains_db: [0.0; EQ_BAND_COUNT],
+            night_mode_drc: false,
+            stereo_widener: false,
+            stereo_width: 1.0,
+        }
+    }
+
     /// "Bass Boost" preset suited for compact speakers such as HomePod mini.
     pub fn bass_boost() -> Self {
         Self {
@@ -54,6 +67,16 @@ impl AudioProfile {
             stereo_width: 1.25,
         }
     }
+
+    /// Returns all built-in 1-click smart audio presets in UI display order.
+    pub fn presets() -> [Self; 4] {
+        [
+            Self::flat_studio(),
+            Self::bass_boost(),
+            Self::low_latency_voice(),
+            Self::movie_night(),
+        ]
+    }
 }
 
 /// Auto-connect rule matching a launched application name (case-insensitive substring).
@@ -84,6 +107,10 @@ mod tests {
 
     #[test]
     fn preset_profiles_have_expected_settings() {
+        let all = AudioProfile::presets();
+        assert_eq!(all.len(), 4);
+        assert!(!all[0].eq_enabled);
+
         let bass = AudioProfile::bass_boost();
         assert!(bass.eq_enabled);
         assert!(bass.eq_gains_db[0] > 0.0);
