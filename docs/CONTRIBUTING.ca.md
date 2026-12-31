@@ -1,35 +1,35 @@
 # HomePod for Windows — Contributing Guide (Català)
 
-> **Language / Catalan:** `ca` · [English (Contributing Guide)](../CONTRIBUTING.md) · [README](README.ca.md)
+> **Language / Catalan:** `ca` · [English (Contributing Guide)](../CONTRIBUTING.md) · [README](README.ca.md) · 130-Language Parity
 
 ## Resum
 
-How to contribute code, tests, and documentation safely. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
+How to contribute code, tests, and documentation safely. **HomePod for Windows** streams system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Inici ràpid
 
 1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
-2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+2. Keep your PC and speaker on the same private Wi-Fi / LAN subnet.
 3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
-4. Select your speaker under **Speakers** and click **Connect**.
+4. Choose your speaker under **Speakers** and click **Connect**.
 
 ## Noves funcions (v1.5.0+)
 
-- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
-- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
-- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
-- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
-- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **Silence Fast-Bypass:** DSP sleeps (`DSP Idle`) during silence and wakes in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** `Off`, `15m`, `30m`, or `60m` bedtime timer with smooth raised-cosine fade-out.
+- **Safe Max Volume Cap:** `10%–100%` ceiling protecting sliders, buttons, and per-speaker saved volumes.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` indicator, and 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` preventing digital clipping.
 - **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
-- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
-- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
+- **Offline VPN/LAN Hints:** Flags public, link-local, or CGNAT/VPN (`100.64.x.x`) targets with zero network calls.
+- **One-Click Support Report:** **Copy Support Report** outputs a redacted markdown troubleshooting bundle.
 
 ## Privadesa i seguretat
 
 - **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
-- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
-- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+- **Automatic redaction:** **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **Troubleshooting note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; set Apple Home **Allow Speaker & TV Access** to **Everyone** if available.
 
-## Català Documentation Index
+## Català Documentation Index (14 Suites)
 
-[README](README.ca.md) · [LINUX](LINUX.ca.md) · [FAQ](FAQ.ca.md) · [GETTING_STARTED](GETTING_STARTED.ca.md) · [SHOWCASE](SHOWCASE.ca.md) · [ROADMAP](ROADMAP.ca.md) · [SECURITY](SECURITY.ca.md) · [PRIVACY](PRIVACY.ca.md) · [TERMS](TERMS.ca.md) · [CHANGELOG](CHANGELOG.ca.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ca.md) · [WINGET](WINGET.ca.md)
+[README](README.ca.md) · [LINUX](LINUX.ca.md) · [FAQ](FAQ.ca.md) · [GETTING_STARTED](GETTING_STARTED.ca.md) · [SHOWCASE](SHOWCASE.ca.md) · [ROADMAP](ROADMAP.ca.md) · [SECURITY](SECURITY.ca.md) · [PRIVACY](PRIVACY.ca.md) · [TERMS](TERMS.ca.md) · [CHANGELOG](CHANGELOG.ca.md) · [LINUX_INSTALLER](LINUX_INSTALLER.ca.md) · [WINGET](WINGET.ca.md) · [TROUBLESHOOTING](TROUBLESHOOTING.ca.md)
