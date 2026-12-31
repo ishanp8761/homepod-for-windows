@@ -24,3 +24,8 @@ Giấy phép MIT — xem [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Tự động giảm âm thông minh**: hạ nhỏ nhạc mượt mà khi có cuộc gọi Zoom, Teams hoặc Discord.
 - **Bộ đệm jitter Wi-Fi thích ứng (100–3000 ms)** và hằng số cổng PTP (UDP 319/320).
 - **Tự động kết nối lại & chờ thông minh** (sau 30 giây im lặng), bộ phân tích DACP và cờ CLI (`--connect`, `--daemon`).
+
+### Sửa lỗi & Bảo trì (2026-12-30)
+- **Hỗ trợ IPv6**: địa chỉ IPv6 có ngoặc vuông (`[::1]:5000`) và trực tiếp trong `--connect` cùng URI RAOP/RTSP.
+- **DSP & kết nối lại ổn định hơn**: chống mẫu `NaN`/`Inf` trong EQ, DRC và tự động chờ, kích hoạt giảm âm giọng nói tức thì, giữ nguyên cài đặt DSP khi kết nối lại/đổi loa và số liệu `jitter_ms` trực tiếp.
+- **Nhật ký & dò tìm chính xác**: giữ nguyên dấu thời gian UTC khi ẩn IPv6 trong log, kiểm tra chặt chẽ `RTSP/1.0`/`1.1` và giữ dấu chấm trong tên loa mDNS.
