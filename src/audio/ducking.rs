@@ -11,6 +11,7 @@ pub const DEFAULT_DUCK_APPS: &[&str] = &["zoom", "teams", "discord", "slack", "m
 #[derive(Debug, Clone, Copy)]
 pub struct VoiceDucking {
     enabled: bool,
+    voice_active: bool,
     duck_gain: f32,
     current_gain: f32,
     target_gain: f32,
@@ -21,6 +22,7 @@ impl Default for VoiceDucking {
     fn default() -> Self {
         Self {
             enabled: false,
+            voice_active: false,
             duck_gain: DEFAULT_DUCK_GAIN,
             current_gain: 1.0,
             target_gain: 1.0,
@@ -30,11 +32,17 @@ impl Default for VoiceDucking {
 }
 
 impl VoiceDucking {
+    fn refresh_target_gain(&mut self) {
+        self.target_gain = if self.enabled && self.voice_active {
+            self.duck_gain
+        } else {
+            1.0
+        };
+    }
+
     pub fn set_enabled(&mut self, enabled: bool) {
         self.enabled = enabled;
-        if !enabled {
-            self.target_gain = 1.0;
-        }
+        self.refresh_target_gain();
     }
 
     pub fn is_enabled(&self) -> bool {
@@ -44,16 +52,18 @@ impl VoiceDucking {
     pub fn set_duck_gain(&mut self, gain: f32) {
         if gain.is_finite() {
             self.duck_gain = gain.clamp(0.05, 1.0);
+            self.refresh_target_gain();
         }
     }
 
     /// Updates target gain based on whether a voice app is currently active.
     pub fn set_voice_active(&mut self, active: bool) {
-        self.target_gain = if self.enabled && active {
-            self.duck_gain
-        } else {
-            1.0
-        };
+        self.voice_active = active;
+        self.refresh_target_gain();
+    }
+
+    pub fn is_voice_active(&self) -> bool {
+        self.voice_active
     }
 
     pub fn current_gain(&self) -> f32 {
@@ -107,5 +117,19 @@ mod tests {
         d.set_voice_active(false);
         d.process_interleaved_stereo(&mut buf);
         assert!(d.current_gain() > 0.5);
+    }
+
+    #[test]
+    fn enabling_ducking_after_voice_active_ducks_immediately() {
+        let mut d = VoiceDucking::default();
+        d.set_voice_active(true);
+        d.set_enabled(true);
+        let mut buf = vec![1.0_f32; 2000];
+        d.process_interleaved_stereo(&mut buf);
+        assert!(d.current_gain() < 0.5);
+
+        d.set_duck_gain(0.1);
+        d.process_interleaved_stereo(&mut buf);
+        assert!(d.current_gain() < 0.25);
     }
 }
