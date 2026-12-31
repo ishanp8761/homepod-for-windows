@@ -3,6 +3,8 @@ pub mod dacp;
 pub mod discovery;
 pub mod hap;
 pub mod multiroom;
+pub mod network;
+pub mod probe;
 pub mod raop;
 pub mod reconnect;
 pub mod rtp;
