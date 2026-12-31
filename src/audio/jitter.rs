@@ -53,7 +53,8 @@ impl AdaptiveJitterBuffer {
         if !sample_ms.is_finite() || sample_ms < 0.0 {
             return self.current_target_ms;
         }
-        self.jitter_ewma_ms = self.jitter_ewma_ms * 0.85 + sample_ms * 0.15;
+        let clamped_sample = sample_ms.min(5_000.0);
+        self.jitter_ewma_ms = self.jitter_ewma_ms * 0.85 + clamped_sample * 0.15;
         if self.auto_mode {
             // Base 150 ms + 4x smoothed jitter, clamped to [100, 3000] ms.
             let desired = (150.0 + self.jitter_ewma_ms * 4.0).round() as u32;
@@ -85,5 +86,17 @@ mod tests {
         jb.set_auto_mode(false);
         jb.set_manual_ms(250);
         assert_eq!(jb.observe_jitter_ms(500.0), 250);
+    }
+
+    #[test]
+    fn extreme_spike_cannot_poison_ewma_with_infinity() {
+        let mut jb = AdaptiveJitterBuffer::default();
+        let after_spike = jb.observe_jitter_ms(f32::MAX);
+        assert!(after_spike <= MAX_LATENCY_MS);
+        let mut settled = after_spike;
+        for _ in 0..40 {
+            settled = jb.observe_jitter_ms(0.0);
+        }
+        assert!(settled < MAX_LATENCY_MS);
     }
 }
