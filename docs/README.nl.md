@@ -24,3 +24,8 @@ MIT-licentie — zie [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Slimme Voice Ducking**: verlaagt muziek soepel tijdens Zoom-, Teams- of Discord-gesprekken.
 - **Adaptieve Wi-Fi-jitterbuffer (100–3000 ms)** en PTP-poortconstanten (UDP 319/320).
 - **Zelfherstellende auto-reconnect & auto-standby** (na 30 s stilte), DACP-parser en CLI-opties (`--connect`, `--daemon`).
+
+### Bugfixes & onderhoud (2026-12-30)
+- **IPv6-ondersteuning**: ondersteuning voor IPv6-adressen tussen haakjes (`[::1]:5000`) en directe adressen in `--connect` en RAOP/RTSP-URI’s.
+- **Stabielere DSP & reconnect**: bescherming tegen `NaN`/`Inf`-samples in EQ, DRC en auto-standby, directe activatie van Voice Ducking, behoud van DSP-instellingen bij herverbinden/luidsprekerwissel en live `jitter_ms`.
+- **Schone logs & detectie**: UTC-tijdstempels blijven behouden bij IPv6-redactie, strikte `RTSP/1.0`/`1.1`-validatie en punten in mDNS-luidsprekernamen blijven intact.
