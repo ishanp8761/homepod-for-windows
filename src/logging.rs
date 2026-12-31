@@ -4,6 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_LOG_LINES: usize = 500;
+const MAX_LOG_MSG_BYTES: usize = 1024;
 
 static LOG_BUFFER: OnceLock<Mutex<VecDeque<String>>> = OnceLock::new();
 
@@ -35,9 +36,27 @@ fn format_utc_timestamp() -> String {
     format!("{year:04}-{m:02}-{d:02} {hour:02}:{min:02}:{sec:02}Z")
 }
 
+fn sanitize_log_message(message: &str) -> String {
+    let mut end = message.len().min(MAX_LOG_MSG_BYTES);
+    while end > 0 && !message.is_char_boundary(end) {
+        end -= 1;
+    }
+    let slice = &message[..end];
+    let mut out = String::with_capacity(slice.len());
+    for ch in slice.chars() {
+        if matches!(ch, '\r' | '\n') {
+            out.push(' ');
+        } else if !ch.is_control() {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 pub fn record_event(level: &str, message: impl AsRef<str>) {
     let ts = format_utc_timestamp();
-    let line = format!("[{ts}] [{level}] {}", message.as_ref());
+    let clean = sanitize_log_message(message.as_ref());
+    let line = format!("[{ts}] [{level}] {clean}");
     if let Ok(mut guard) = buffer().lock() {
         if guard.len() >= MAX_LOG_LINES {
             guard.pop_front();
@@ -90,7 +109,7 @@ pub fn redact_sensitive_text(input: &str) -> String {
 
     let re_secret = RE_SECRET.get_or_init(|| {
         Regex::new(
-            r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin)\s*[:=]\s*(?:(?:basic|bearer|digest)\s+)?[^\s,;]+",
+            r"(?i)(authorization|rsaaeskey|aesiv|x-apple-hkp|password|pin|token|secret|cookie)\s*[:=]\s*(?:(?:basic|bearer|digest)\s+)?[^\s,;]+",
         )
         .expect("valid secret regex")
     });
@@ -136,7 +155,7 @@ mod tests {
     fn redacts_ipv4_ipv6_mac_raop_and_secrets() {
         let sample = "Connected to 192.168.1.55 (fe80::1a2b:3c4d:5e6f:7890) \
                       deviceid=AA:BB:CC:DD:EE:FF service=A1B2C3D4E5F6@HomePod \
-                      rsaaeskey:secretBase64Value Authorization: Basic abc123";
+                      rsaaeskey:secretBase64Value Authorization: Basic abc123 token=tok_999";
         let redacted = redact_sensitive_text(sample);
         assert!(!redacted.contains("192.168.1.55"));
         assert!(!redacted.contains("fe80::1a2b"));
@@ -144,6 +163,7 @@ mod tests {
         assert!(!redacted.contains("A1B2C3D4E5F6"));
         assert!(!redacted.contains("secretBase64Value"));
         assert!(!redacted.contains("abc123"));
+        assert!(!redacted.contains("tok_999"));
         assert!(redacted.contains("[REDACTED_IPV4]"));
         assert!(redacted.contains("[REDACTED_DEVICE_ID]"));
         assert!(redacted.contains("[REDACTED_SECRET]"));
@@ -167,5 +187,15 @@ mod tests {
 
         let full = "Peer 2001:0db8:85a3:0000:0000:8a2e:0370:7334 dropped";
         assert_eq!(redact_sensitive_text(full), "Peer [REDACTED_IPV6] dropped");
+    }
+
+    #[test]
+    fn sanitizes_log_forging_newlines_and_truncates_oversized_messages() {
+        let clean = sanitize_log_message("ok\r\n[FAKE] injected\x00");
+        assert!(!clean.contains('\r'));
+        assert!(!clean.contains('\n'));
+        assert!(!clean.contains('\0'));
+        let huge = "a".repeat(MAX_LOG_MSG_BYTES * 2);
+        assert_eq!(sanitize_log_message(&huge).len(), MAX_LOG_MSG_BYTES);
     }
 }
