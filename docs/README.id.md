@@ -24,3 +24,8 @@ Lisensi MIT — lihat [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Smart Voice Ducking**: menurunkan volume musik secara halus saat panggilan Zoom, Teams, atau Discord aktif.
 - **Buffer jitter Wi-Fi adaptif (100–3000 ms)** dan konstanta port PTP (UDP 319/320).
 - **Auto-reconnect mandiri & auto-standby** (setelah 30 detik hening), parser DACP, dan opsi CLI (`--connect`, `--daemon`).
+
+### Perbaikan Bug & Pemeliharaan (2026-12-30)
+- **Dukungan IPv6**: alamat IPv6 bertanda kurung siku (`[::1]:5000`) maupun langsung di `--connect` serta URI RAOP/RTSP.
+- **DSP & Reconnect lebih stabil**: perlindungan terhadap sampel `NaN`/`Inf` pada EQ, DRC, dan deteksi hening, aktivasi instan Voice Ducking, pengaturan DSP tetap aktif saat reconnect/ganti speaker, dan statistik `jitter_ms` langsung.
+- **Log & penemuan lebih akurat**: cap waktu UTC tetap utuh saat menyensor IPv6 di log, validasi ketat `RTSP/1.0`/`1.1`, dan nama speaker mDNS bertitik tetap terjaga.
