@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Türkçe)
 
-Wi-Fi üzerinden Windows PC sesini AirPlay/RAOP hoparlörlere aktaran ücretsiz, açık kaynaklı Rust uygulaması (`HomePodForWindows.exe`). Bulut, telemetri veya ek yazılım yok.
+> **Language / Turkish:** `tr` · [English (HomePod for Windows)](../README.md) · [README](README.tr.md)
 
-🌐 **[Web Sitesi ve İndirme](https://ishanp8761.github.io/homepod-for-windows/)**
+## Genel Bakış
 
-> **Sorumluluk Reddi:** "Apple", "HomePod" ve "AirPlay", Apple Inc. markalarıdır. Bağımsız projedir.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Hızlı Başlangıç
-1. [Releases](https://github.com/ishanp8761/homepod-for-windows/releases) sayfasından `HomePodForWindows.exe` indirin.
-2. Hoparlörle aynı Wi-Fi ağında çalıştırın.
-3. **Speakers** sekmesinde hoparlörü seçip **Connect** tıklayın.
 
-## Uyumluluk (`v1.5.0`)
-- **Desteklenir:** Shairport Sync, AirPort Express, OwnTone ve AirPlay 1 (RAOP) hoparlörler.
-- **Sınırlı:** Apple HomePod (OS 14–18+) `403 Forbidden` dönebilir (otomatik geri dönüşlü çift AirPlay 2 + 1).
-- **Özellikler:** uyku/uyanma kurtarma, uygulama başına ses yönlendirme ve ses/medya tuşu senkronizasyonu.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Lisans
-MIT Lisansı — [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Yeni Özellikler (v1.5.0+)
 
-## Yeni Özellikler (DSP, Senkronizasyon ve Otomasyon)
-- **Sıfır bellek tahsisli gerçek zamanlı DSP**: 5 bant biquad EQ, L/R denge, Gece Modu (DRC) ve Mid/Side stereo genişletme.
-- **Akıllı Ses Bastırma**: Zoom, Teams veya Discord aramalarında müziği yumuşakça kısar.
-- **Uyarlanabilir Wi-Fi gecikme tamponu (100–3000 ms)** ve PTP port sabitleri (UDP 319/320).
-- **Otomatik yeniden bağlanma ve bekleme modu** (30 sn sessizlikten sonra), DACP ayrıştırıcı ve CLI bayrakları (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Hata Düzeltmeleri ve Bakım (2026-12-30)
-- **IPv6 Desteği**: `--connect` ve RAOP/RTSP URI’lerinde köşeli parantezli (`[::1]:5000`) ve yalın IPv6 adresleri.
-- **Daha Kararlı DSP ve Yeniden Bağlanma**: EQ, DRC ve otomatik beklemede `NaN`/`Inf` koruması, ses bastırmanın anında devreye girmesi, yeniden bağlanma/hoparlör değişiminde DSP ayarlarının korunması ve canlı `jitter_ms`.
-- **Daha Temiz Günlükler ve Keşif**: IPv6 gizlemede UTC zaman damgalarının korunması, katı `RTSP/1.0`/`1.1` doğrulaması ve noktalı mDNS hoparlör adlarının korunması.
-- **Performans ve Düşük Gecikme**: halka tamponunda blok `memcpy` kopyalama, takılmasız ses düzeyi birleştirme, başlangıç gecikmesi temizliği, denormal-serbest DSP/DRC, yeniden kullanılabilir tekrar gönderim tamponu, RTP zamanlama yanıtı (`0x52`/`0x53`) ve canlı `retransmits` sayacı.
-- **Güvenlik ve Özellikler**: HAP TLV8 ve mDNS sınırları (128 cihaz), uçucu gizli veri silme (`write_volatile`), otomatik başlatma/güvenlik duvarı yol doğrulaması, güvenli Windows COM (`RPC_E_CHANGED_MODE`), tam CLI (`--connect`, `--minimized`, `--lang`, `--help`), açılışta otomatik bağlanma ve XSS korumalı web sitesi.
+## Gizlilik ve Güvenlik
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Türkçe Documentation Index
+
+[LINUX](LINUX.tr.md) · [FAQ](FAQ.tr.md) · [GETTING_STARTED](GETTING_STARTED.tr.md) · [SHOWCASE](SHOWCASE.tr.md) · [ROADMAP](ROADMAP.tr.md) · [SECURITY](SECURITY.tr.md) · [PRIVACY](PRIVACY.tr.md) · [TERMS](TERMS.tr.md) · [CONTRIBUTING](CONTRIBUTING.tr.md) · [CHANGELOG](CHANGELOG.tr.md) · [LINUX_INSTALLER](LINUX_INSTALLER.tr.md) · [WINGET](WINGET.tr.md)
