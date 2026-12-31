@@ -29,3 +29,5 @@ Giấy phép MIT — xem [LICENSE](../LICENSE) · [FAQ](FAQ.md)
 - **Hỗ trợ IPv6**: địa chỉ IPv6 có ngoặc vuông (`[::1]:5000`) và trực tiếp trong `--connect` cùng URI RAOP/RTSP.
 - **DSP & kết nối lại ổn định hơn**: chống mẫu `NaN`/`Inf` trong EQ, DRC và tự động chờ, kích hoạt giảm âm giọng nói tức thì, giữ nguyên cài đặt DSP khi kết nối lại/đổi loa và số liệu `jitter_ms` trực tiếp.
 - **Nhật ký & dò tìm chính xác**: giữ nguyên dấu thời gian UTC khi ẩn IPv6 trong log, kiểm tra chặt chẽ `RTSP/1.0`/`1.1` và giữ dấu chấm trong tên loa mDNS.
+- **Hiệu năng & giảm độ trễ**: sao chép khối `memcpy` trong bộ đệm vòng, gộp thay đổi âm lượng nhanh không bị giật, xóa tồn đọng khởi động, DSP/DRC không số denormal, tái sử dụng bộ đệm phát lại, phản hồi định thời RTP (`0x52`/`0x53`) và bộ đếm `retransmits` trực tiếp.
+- **Bảo mật & tính năng**: giới hạn HAP TLV8 và mDNS (128 thiết bị), xóa khóa bí mật an toàn (`write_volatile`), kiểm tra đường dẫn khởi động/tường lửa, xử lý an toàn Windows COM (`RPC_E_CHANGED_MODE`), đầy đủ CLI (`--connect`, `--minimized`, `--lang`, `--help`), tự kết nối khi mở app và website chống XSS.
