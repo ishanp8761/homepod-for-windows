@@ -1,33 +1,35 @@
-# HomePod for Windows
+# HomePod for Windows — HomePod for Windows (Українська)
 
-Безкоштовний open-source застосунок для Windows (`HomePodForWindows.exe`) на чистому Rust для передачі звуку ПК через Wi-Fi на колонки AirPlay/RAOP. Без хмари, телеметрії та зайвих програм.
+> **Language / Ukrainian:** `uk` · [English (HomePod for Windows)](../README.md) · [README](README.uk.md)
 
-🌐 **[Сайт і завантаження](https://ishanp8761.github.io/homepod-for-windows/)**
+## Огляд
 
-> **Примітка:** «Apple», «HomePod» і «AirPlay» — торговельні марки Apple Inc. Незалежний проєкт.
+Overview, features, compatibility, and quick start. **HomePod for Windows** streams Windows (and Linux build) system audio wirelessly over local Wi-Fi to AirPlay 1 / RAOP receivers in a single lightweight Rust binary — zero Electron, zero telemetry, zero ads.
 
 ## Швидкий старт
-1. Завантажте `HomePodForWindows.exe` із [Releases](https://github.com/ishanp8761/homepod-for-windows/releases).
-2. Запустіть у тій самій мережі Wi-Fi, що й колонка.
-3. Виберіть колонку в **Speakers** і натисніть **Connect**.
 
-## Сумісність (`v1.5.0`)
-- **Підтримуються:** Shairport Sync, AirPort Express, OwnTone та колонки AirPlay 1 (RAOP).
-- **Обмежено:** Apple HomePod (OS 14–18+) може відхиляти RAOP з `403 Forbidden` (подвійна архітектура AirPlay 2 + 1 з автоперемиканням).
-- **Функції:** відновлення після сну, маршрутизація аудіо за програмами та синхронізація гучності/медіаклавіш.
+1. Download the latest `v1.5.0` release from [GitHub Releases](https://github.com/ishanp8761/homepod-for-windows/releases) and verify `SHA256SUMS.txt`.
+2. Connect your PC and speaker to the same private Wi-Fi / LAN network.
+3. Click **Test Connection** to probe TCP + RTSP `OPTIONS` latency before connecting.
+4. Select your speaker under **Speakers** and click **Connect**.
 
-## Ліцензія
-Ліцензія MIT — див. [LICENSE](../LICENSE) · [FAQ](FAQ.md)
+## Нові функції (v1.5.0+)
 
-## Нові можливості (DSP, синхронізація та автоматизація)
-- **DSP реального часу без алокацій**: 5-смуговий біквадратний EQ, баланс L/R, Нічний режим (DRC) та розширення стерео Mid/Side.
-- **Розумне приглушення для голосу**: плавно знижує гучність музики під час дзвінків Zoom, Teams або Discord.
-- **Адаптивний буфер джитера Wi-Fi (100–3000 мс)** та константи портів PTP (UDP 319/320).
-- **Самовідновлюване авто-перепідключення та авто-очікування** (після 30 с тиші), парсер DACP і прапорці CLI (`--connect`, `--daemon`).
+- **Silence Fast-Bypass:** DSP filters enter idle sleep (`DSP Idle`) during silence and wake in 0 ms on the first audible sample.
+- **Sleep Timer (30s fade-out):** Choose `Off`, `15m`, `30m`, or `60m` for smooth raised-cosine fade-out and clean disconnect.
+- **Safe Max Volume Cap:** Set a `10%–100%` ceiling in **Audio & Latency**; saved per-speaker volumes respect the limit.
+- **Live L/R Level Meter & Health Score:** Lock-free stereo peak bars, `CLIP` warning, and a 0–100 Stream Health Score.
+- **Soft-Knee Peak Limiter:** Transparent `tanh` knee above `0.85` prevents harsh clipping from EQ or stereo widening.
+- **1-Click Smart Audio Profiles:** `Flat / Studio`, `Bass Boost`, `Low Latency + Voice Clarity`, and `Movie Night`.
+- **Offline VPN/LAN Subnet Hints:** Warns when a target IP looks public, link-local, or CGNAT/VPN-routed (`100.64.x.x`).
+- **One-Click Support Report:** **Copy Support Report** generates a redacted markdown diagnostics bundle.
 
-### Виправлення та обслуговування (2026-12-30)
-- **Підтримка IPv6**: адреси IPv6 у квадратних дужках (`[::1]:5000`) і напряму в `--connect` та URI RAOP/RTSP.
-- **Надійніші DSP і перепідключення**: захист EQ, нічного режиму (DRC) і авто-очікування від `NaN`/`Inf`, миттєве застосування приглушення голосу, збереження налаштувань DSP під час перепідключення/зміни колонки та живий `jitter_ms`.
-- **Точніші логи й виявлення**: збереження міток часу UTC під час приховування IPv6 у логах, сувора перевірка `RTSP/1.0`/`1.1` і збереження крапок у назвах mDNS-колонок.
-- **Продуктивність і низька затримка**: блочне копіювання `memcpy` у кільцевому буфері, об’єднання швидких змін гучності без заїкань, очищення стартової затримки, DSP/DRC без денормалізованих чисел, повторне використання буфера ретрансляції, відповіді RTP timing (`0x52`/`0x53`) і живий лічильник `retransmits`.
-- **Безпека та функції**: обмеження HAP TLV8 і mDNS (128 пристроїв), надійне затирання секретів (`write_volatile`), перевірка шляхів автозапуску/брандмауера, безпечна робота з Windows COM (`RPC_E_CHANGED_MODE`), повний CLI (`--connect`, `--minimized`, `--lang`, `--help`), автопідключення під час запуску та захист сайту від XSS.
+## Конфіденційність та безпека
+
+- **100% local Wi-Fi:** No cloud accounts, no background tracking, no ads.
+- **Automatic redaction:** Both **Copy Redacted Logs** and **Copy Support Report** strip IPv4, IPv6, MAC/device IDs, and secret tokens.
+- **AirPlay 2 note:** Modern HomePod firmware may return `RTSP 403` when HomeKit pairing is required; the probe reports this transparently.
+
+## Українська Documentation Index
+
+[LINUX](LINUX.uk.md) · [FAQ](FAQ.uk.md) · [GETTING_STARTED](GETTING_STARTED.uk.md) · [SHOWCASE](SHOWCASE.uk.md) · [ROADMAP](ROADMAP.uk.md) · [SECURITY](SECURITY.uk.md) · [PRIVACY](PRIVACY.uk.md) · [TERMS](TERMS.uk.md) · [CONTRIBUTING](CONTRIBUTING.uk.md) · [CHANGELOG](CHANGELOG.uk.md) · [LINUX_INSTALLER](LINUX_INSTALLER.uk.md) · [WINGET](WINGET.uk.md)
