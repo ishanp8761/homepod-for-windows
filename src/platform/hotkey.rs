@@ -41,11 +41,12 @@ impl HotkeyHandle {
     }
 
     pub fn poll_triggered(&self) -> bool {
+        let mut triggered = false;
         while let Ok(ev) = GlobalHotKeyEvent::receiver().try_recv() {
             if ev.id == self.hotkey_id && ev.state == HotKeyState::Pressed {
-                return true;
+                triggered = true;
             }
         }
-        false
+        triggered
     }
 }
