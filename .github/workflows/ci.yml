@@ -48,7 +48,7 @@ jobs:
         run: cargo build --release --target x86_64-pc-windows-msvc
 
       - name: Upload Windows release executable artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: HomePodForWindows-x86_64-windows
           path: target/x86_64-pc-windows-msvc/release/HomePodForWindows.exe
