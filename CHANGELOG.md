@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2027-01-01
+
+### Maintenance & Release
+- Bumped package version from `1.5.0` to `1.6.0` (`Cargo.toml`).
+- Updated `LICENSE` copyright year to `2026-2027`.
+- Verified `origin/main` already contains the 2026-12-30 security, performance, and reliability audit fixes (bulk ring buffer copy, NaN/denormal guards, RTSP/HAP/firewall/credential/autostart hardening, and IPv6/CLI fixes).
+
 ## [1.5.0] - 2026-12-28
 
 ### Security, Performance & Reliability Audit (2026-12-30)
