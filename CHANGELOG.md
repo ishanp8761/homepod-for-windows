@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2027-01-01
+
+### Efficiency & Performance
+- Replaced per-sample ring buffer loops with contiguous `copy_nonoverlapping` chunk copies (`src/audio/ring_buffer.rs`).
+- Skipped flat EQ bands during DSP processing and guarded against `NaN`/`Inf` biquad state poisoning (`src/audio/dsp.rs`).
+- Removed heap allocation in `VoiceDucking::is_voice_app` and hoisted smoothing math outside the audio loop (`src/audio/ducking.rs`).
+- Hoisted DRC envelope coefficients and sanitized non-finite samples in `drc.rs` and `resampler.rs`.
+- Marked pure getters `const`/`#[inline]` in `jitter.rs` and `rtp.rs`, and switched discovery sorting to ASCII case-insensitive comparison.
+
+### Security & Bug Fixes
+- Rejected empty or non-ASCII RTSP header names (`src/protocol/rtsp.rs`).
+- Rejected shell expansion characters (`%`, `$`, `` ` ``) in Windows Firewall executable paths (`src/platform/firewall.rs`).
+- Rejected path separators (`/`, `\`) in Windows Credential Manager keys (`src/platform/credentials.rs`).
+- Normalized hostnames before deduplicating remembered speakers (`src/config.rs`).
+- Updated `LICENSE` copyright year to `2026-2027`.
+
 ## [1.5.0] - 2026-12-28
 
 ### Maintenance & Documentation

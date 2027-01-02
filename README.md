@@ -16,7 +16,7 @@
 - **Daily-driver reliability** — self-healing auto-reconnect (heartbeat & packet-loss monitoring with exponential backoff), sleep/wake recovery (`WM_POWERBROADCAST`), auto-standby silence detector (default 30s), per-app auto-connect rules & audio routing (WASAPI process loopback on Windows 10 20348+/11 with full-loopback fallback), two-way DACP / hardware media key sync, and CLI headless daemon flags (`--connect`, `--daemon`)
 - **No installer or runtimes** — pure Rust binary (no Electron, Node.js, Python, or virtual audio cables)
 - **Private by design** — zero cloud, zero background telemetry, zero ads, local Wi-Fi only
-- **Transparent & verifiable** — `SHA256SUMS.txt` on every release; verify `v1.5.0` builds on [VirusTotal](https://www.virustotal.com/gui/home/upload) (see [Security & Verification](SECURITY.md#virustotal--sha-256-verification-v150))
+- **Transparent & verifiable** — `SHA256SUMS.txt` on every release; verify `v1.6.0` builds on [VirusTotal](https://www.virustotal.com/gui/home/upload) (see [Security & Verification](SECURITY.md#virustotal--sha-256-verification-v160))
 
 > **Disclaimer:** "Apple", "HomePod", "HomePod mini", and "AirPlay" are trademarks of Apple Inc. This project is independent open-source software and is **not affiliated with or endorsed by Apple Inc.**
 

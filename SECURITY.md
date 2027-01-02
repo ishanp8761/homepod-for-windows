@@ -27,7 +27,7 @@ on this repository rather than opening a public issue.
 
 ---
 
-## VirusTotal & SHA-256 Verification (`v1.5.0`)
+## VirusTotal & SHA-256 Verification (`v1.6.0`)
 
 Every GitHub Release includes a `SHA256SUMS.txt` file containing the SHA-256 digests of `HomePodForWindows.exe`, `HomePodForWindows-Setup-v1.5.0-x86_64.exe`, and the portable ZIP.
 
