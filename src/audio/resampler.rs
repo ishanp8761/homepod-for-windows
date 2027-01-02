@@ -80,8 +80,18 @@ impl StereoResampler {
                 )
             };
 
-            let l = hermite(p0[0], p1[0], p2[0], p3[0], t).clamp(-1.0, 1.0);
-            let r = hermite(p0[1], p1[1], p2[1], p3[1], t).clamp(-1.0, 1.0);
+            let l_raw = hermite(p0[0], p1[0], p2[0], p3[0], t);
+            let r_raw = hermite(p0[1], p1[1], p2[1], p3[1], t);
+            let l = if l_raw.is_finite() {
+                l_raw.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
+            let r = if r_raw.is_finite() {
+                r_raw.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            };
             out.push(l);
             out.push(r);
 
