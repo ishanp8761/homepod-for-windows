@@ -60,23 +60,30 @@ impl VoiceDucking {
         self.current_gain
     }
 
-    /// Returns true if a running process name matches a known voice/call app.
+    /// Returns true if a running process name matches a known voice/call app without allocating.
     pub fn is_voice_app(process_name: &str) -> bool {
-        let lower = process_name.to_ascii_lowercase();
-        DEFAULT_DUCK_APPS.iter().any(|app| lower.contains(app))
+        let bytes = process_name.as_bytes();
+        DEFAULT_DUCK_APPS.iter().any(|app| {
+            let needle = app.as_bytes();
+            bytes.len() >= needle.len()
+                && bytes
+                    .windows(needle.len())
+                    .any(|w| w.eq_ignore_ascii_case(needle))
+        })
     }
 
     /// Applies smoothed ducking gain in-place to interleaved stereo samples.
     #[inline]
     pub fn process_interleaved_stereo(&mut self, samples: &mut [f32]) {
-        if !self.enabled && (self.current_gain - 1.0).abs() < 1e-4 {
+        if (self.target_gain - 1.0).abs() < 1e-6 && (self.current_gain - 1.0).abs() < 1e-4 {
             self.current_gain = 1.0;
             return;
         }
         let s = self.smoothing;
+        let one_minus_s = 1.0 - s;
         let t = self.target_gain;
         for frame in samples.chunks_exact_mut(2) {
-            self.current_gain = self.current_gain * s + t * (1.0 - s);
+            self.current_gain = self.current_gain * s + t * one_minus_s;
             frame[0] *= self.current_gain;
             frame[1] *= self.current_gain;
         }
