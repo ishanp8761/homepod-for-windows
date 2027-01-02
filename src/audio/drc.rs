@@ -88,25 +88,31 @@ impl DynamicRangeCompressor {
         if !self.enabled {
             return;
         }
+        let attack = self.attack_coeff;
+        let release = self.release_coeff;
+        let one_minus_attack = 1.0 - attack;
+        let one_minus_release = 1.0 - release;
+        let exponent = (1.0 / self.ratio) - 1.0;
+
         for frame in samples.chunks_exact_mut(2) {
-            let peak = frame[0].abs().max(frame[1].abs());
-            let coeff = if peak > self.envelope {
-                self.attack_coeff
+            let l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+            let r = if frame[1].is_finite() { frame[1] } else { 0.0 };
+            let peak = l.abs().max(r.abs());
+            if peak > self.envelope {
+                self.envelope = attack * self.envelope + one_minus_attack * peak;
             } else {
-                self.release_coeff
-            };
-            self.envelope = coeff * self.envelope + (1.0 - coeff) * peak;
+                self.envelope = release * self.envelope + one_minus_release * peak;
+            }
 
             let gain = if self.envelope > self.threshold {
                 let over = self.envelope / self.threshold;
-                let compressed = over.powf((1.0 / self.ratio) - 1.0);
-                compressed * self.makeup_gain
+                over.powf(exponent) * self.makeup_gain
             } else {
                 self.makeup_gain
             };
 
-            frame[0] = (frame[0] * gain).clamp(-1.0, 1.0);
-            frame[1] = (frame[1] * gain).clamp(-1.0, 1.0);
+            frame[0] = (l * gain).clamp(-1.0, 1.0);
+            frame[1] = (r * gain).clamp(-1.0, 1.0);
         }
     }
 }
