@@ -33,7 +33,8 @@ impl AdaptiveJitterBuffer {
         }
     }
 
-    pub fn is_auto_mode(&self) -> bool {
+    #[inline]
+    pub const fn is_auto_mode(&self) -> bool {
         self.auto_mode
     }
 
@@ -44,7 +45,8 @@ impl AdaptiveJitterBuffer {
         }
     }
 
-    pub fn target_ms(&self) -> u32 {
+    #[inline]
+    pub const fn target_ms(&self) -> u32 {
         self.current_target_ms
     }
 
