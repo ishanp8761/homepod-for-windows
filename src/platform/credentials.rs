@@ -16,7 +16,12 @@ pub enum CredentialError {
 
 fn target_name(device_id: &str) -> Result<String, CredentialError> {
     let clean = device_id.trim();
-    if clean.is_empty() || clean.len() > 128 || clean.chars().any(char::is_control) {
+    if clean.is_empty()
+        || clean.len() > 128
+        || clean
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\'))
+    {
         return Err(CredentialError::InvalidKey);
     }
     Ok(format!("{CREDENTIAL_PREFIX}{clean}"))
