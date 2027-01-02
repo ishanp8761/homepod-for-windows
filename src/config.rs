@@ -221,8 +221,9 @@ impl AppConfig {
         self.muted = defaults.muted;
     }
 
-    pub fn remember_device(&mut self, dev: SavedDevice) {
-        if dev.host.trim().is_empty() || dev.port == 0 {
+    pub fn remember_device(&mut self, mut dev: SavedDevice) {
+        dev.host = dev.host.trim().to_string();
+        if dev.host.is_empty() || dev.port == 0 {
             return;
         }
         if let Some(existing) = self
