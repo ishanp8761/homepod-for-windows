@@ -35,9 +35,9 @@ pub fn build_add_rule_args(exe_path: &Path) -> Result<String, String> {
         .to_str()
         .ok_or_else(|| "Executable path is not valid UTF-8".to_string())?;
     if path_str.contains('"')
-        || path_str
-            .chars()
-            .any(|c| c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '^'))
+        || path_str.chars().any(|c| {
+            c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '^' | '%' | '$' | '`')
+        })
     {
         return Err("Executable path contains unsafe characters.".into());
     }
