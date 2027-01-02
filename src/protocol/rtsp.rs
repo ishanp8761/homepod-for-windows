@@ -122,7 +122,11 @@ pub fn read_response<R: Read>(reader: &mut BufReader<R>) -> Result<RtspResponse,
             break;
         }
         let (k, v) = line.split_once(':').ok_or(RtspError::MalformedHeaders)?;
-        headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+        let key = k.trim();
+        if key.is_empty() || !key.bytes().all(|b| b.is_ascii_graphic() && b != b':') {
+            return Err(RtspError::MalformedHeaders);
+        }
+        headers.insert(key.to_ascii_lowercase(), v.trim().to_string());
     }
     if !terminated {
         return Err(RtspError::MalformedHeaders);
