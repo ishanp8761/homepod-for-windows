@@ -110,6 +110,7 @@ impl RetransmitBuffer {
         }
     }
 
+    #[inline]
     pub fn get(&self, seq: u16) -> Option<&[u8]> {
         let idx = (seq as usize) & self.mask;
         match &self.slots[idx] {
@@ -118,6 +119,7 @@ impl RetransmitBuffer {
         }
     }
 
+    #[inline]
     pub fn clear(&mut self) {
         self.slots.fill(None);
     }
