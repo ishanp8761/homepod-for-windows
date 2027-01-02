@@ -44,6 +44,7 @@ pub fn audio_ring_buffer(min_samples: usize) -> (AudioRingProducer, AudioRingCon
 }
 
 impl AudioRingProducer {
+    #[inline]
     pub fn capacity(&self) -> usize {
         self.inner.capacity
     }
@@ -60,10 +61,18 @@ impl AudioRingProducer {
                 .fetch_add((samples.len() - to_write) as u64, Ordering::Relaxed);
         }
 
-        for (i, &sample) in samples[..to_write].iter().enumerate() {
-            let idx = head.wrapping_add(i) & self.inner.mask;
+        if to_write > 0 {
+            let start = head & self.inner.mask;
+            let first = to_write.min(self.inner.capacity - start);
+            let second = to_write - first;
+            // SAFETY: Single producer owns slots [head, head + to_write) and UnsafeCell<f32>
+            // is repr(transparent) with identical layout to f32.
             unsafe {
-                *self.inner.buf[idx].get() = sample;
+                let base = self.inner.buf.as_ptr() as *mut f32;
+                std::ptr::copy_nonoverlapping(samples.as_ptr(), base.add(start), first);
+                if second > 0 {
+                    std::ptr::copy_nonoverlapping(samples.as_ptr().add(first), base, second);
+                }
             }
         }
 
@@ -73,12 +82,14 @@ impl AudioRingProducer {
         to_write
     }
 
+    #[inline]
     pub fn overruns(&self) -> u64 {
         self.inner.overruns.load(Ordering::Relaxed)
     }
 }
 
 impl AudioRingConsumer {
+    #[inline]
     pub fn available_read(&self) -> usize {
         let head = self.inner.head.load(Ordering::Acquire);
         let tail = self.inner.tail.load(Ordering::Relaxed);
@@ -97,9 +108,19 @@ impl AudioRingConsumer {
                 .fetch_add((out.len() - to_read) as u64, Ordering::Relaxed);
         }
 
-        for (i, dst) in out[..to_read].iter_mut().enumerate() {
-            let idx = tail.wrapping_add(i) & self.inner.mask;
-            *dst = unsafe { *self.inner.buf[idx].get() };
+        if to_read > 0 {
+            let start = tail & self.inner.mask;
+            let first = to_read.min(self.inner.capacity - start);
+            let second = to_read - first;
+            // SAFETY: Single consumer owns slots [tail, tail + to_read) and UnsafeCell<f32>
+            // is repr(transparent) with identical layout to f32.
+            unsafe {
+                let base = self.inner.buf.as_ptr() as *const f32;
+                std::ptr::copy_nonoverlapping(base.add(start), out.as_mut_ptr(), first);
+                if second > 0 {
+                    std::ptr::copy_nonoverlapping(base, out.as_mut_ptr().add(first), second);
+                }
+            }
         }
 
         self.inner
