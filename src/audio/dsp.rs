@@ -212,20 +212,26 @@ impl StereoDsp {
             1.0
         };
 
-        let eq_active = self.enabled;
+        let eq_active = self.enabled && self.gains_db.iter().any(|&g| g.abs() >= 0.01);
         let apply_balance = (gain_l - 1.0).abs() > 1e-6 || (gain_r - 1.0).abs() > 1e-6;
         if !eq_active && !apply_balance {
             return;
         }
 
         for frame in samples.chunks_exact_mut(2) {
-            let mut l = frame[0];
-            let mut r = frame[1];
+            let mut l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+            let mut r = if frame[1].is_finite() { frame[1] } else { 0.0 };
             if eq_active {
                 for band in 0..EQ_BAND_COUNT {
-                    let (nl, nr) = self.states[band].process_sample(&self.coeffs[band], l, r);
-                    l = nl;
-                    r = nr;
+                    if self.gains_db[band].abs() >= 0.01 {
+                        let (nl, nr) = self.states[band].process_sample(&self.coeffs[band], l, r);
+                        if nl.is_finite() && nr.is_finite() {
+                            l = nl;
+                            r = nr;
+                        } else {
+                            self.states[band].reset();
+                        }
+                    }
                 }
             }
             frame[0] = (l * gain_l).clamp(-1.0, 1.0);
